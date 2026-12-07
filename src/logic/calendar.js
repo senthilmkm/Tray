@@ -1,0 +1,54 @@
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+function dayKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
+}
+
+function parseKey(key) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(year, month, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return null;
+  return { year, month, day };
+}
+
+function shiftMonth(year, month, delta) {
+  const next = new Date(year, month + delta, 1);
+  return { year: next.getFullYear(), month: next.getMonth() };
+}
+
+function monthGrid(year, month, savedKeys) {
+  const first = new Date(year, month, 1).getDay();
+  const days = new Date(year, month + 1, 0).getDate();
+  const saved = new Set();
+  (savedKeys || []).forEach((key) => {
+    const parsed = parseKey(key);
+    if (parsed && parsed.year === year && parsed.month === month) saved.add(parsed.day);
+  });
+  const cells = [];
+  for (let i = 0; i < first; i += 1) cells.push(null);
+  for (let day = 1; day <= days; day += 1) {
+    cells.push({ day, saved: saved.has(day) });
+  }
+  return {
+    title: MONTHS[month] + " " + year,
+    cells
+  };
+}
+
+function friendlyDay(key) {
+  const parsed = parseKey(key);
+  if (!parsed) return key || "";
+  return MONTHS[parsed.month] + " " + parsed.day + ", " + parsed.year;
+}
+
+module.exports = { dayKey, parseKey, shiftMonth, monthGrid, friendlyDay };

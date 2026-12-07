@@ -1,0 +1,310 @@
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const test = require("node:test");
+const { load } = require("./load");
+
+load();
+const { Tray } = globalThis;
+const document = global.document;
+
+function glass() {
+  return document.getElementById("glass").innerHTML;
+}
+
+function click(selector) {
+  const el = document.querySelector("#glass " + selector)
+    || document.querySelector("#flow " + selector)
+    || document.querySelector("#sizes " + selector)
+    || document.querySelector(selector);
+  assert.ok(el, selector);
+  el.click();
+}
+
+function press(html) {
+  const holder = document.createElement("div");
+  holder.innerHTML = html;
+  document.body.appendChild(holder);
+  holder.firstElementChild.click();
+  holder.remove();
+}
+
+function stubTimers() {
+  const queued = [];
+  const origSet = global.setTimeout;
+  const origClear = global.clearTimeout;
+  global.setTimeout = (fn) => {
+    queued.push(fn);
+    return queued.length;
+  };
+  global.clearTimeout = () => {};
+  return {
+    queued,
+    restore() {
+      global.setTimeout = origSet;
+      global.clearTimeout = origClear;
+    }
+  };
+}
+
+test.describe("unit", { concurrency: false }, () => {
+  test.beforeEach(() => {
+    Tray.reset();
+    location.hash = "";
+    Tray.boot();
+  });
+
+  test("left line, icons, tabs, phone, and task", () => {
+    assert.equal(Tray.leftLine(1), "1 match left.");
+    assert.equal(Tray.leftLine(3), "3 matches left.");
+    assert.match(Tray.icon("nope"), /jewel-studs.jpg/);
+    assert.match(Tray.icon("haar"), /jewel-haar.jpg/);
+    assert.match(Tray.tabs("Box"), /Box/);
+    assert.match(Tray.tabs("Match"), /data-match="1"/);
+    assert.match(Tray.tabs("Looks"), /Looks/);
+    assert.match(Tray.tabs("Settings"), /Settings/);
+    Tray.state.saved = true;
+    assert.match(Tray.tabs("Looks"), /data-go="looks"/);
+    Tray.state.saved = false;
+    assert.match(Tray.tabs("Looks"), /data-go="looks-empty"/);
+    Tray.state.toast = "Saved to Looks";
+    assert.match(Tray.phone("<p>Body</p>", "Box"), /Saved to Looks/);
+    Tray.state.toast = "";
+    assert.doesNotMatch(Tray.phone("<p>Body</p>", null), /class="toast"/);
+    Tray.state._close = "box";
+    assert.match(Tray.task("Title", "<p>x</p>", "<p>foot</p>"), /Title/);
+    Tray.state._close = "";
+    assert.match(Tray.task("Title", "<p>x</p>"), /data-go="box"/);
+  });
+
+  test("calendar uses the real month and marks only 7 December 2026", () => {
+    Tray.state.calendarHasLook = true;
+    Tray.state.calYear = 2026;
+    Tray.state.calMonth = 11;
+    assert.equal(Tray.monthTitle(), "December 2026");
+    let grid = Tray.calendarGrid();
+    assert.equal((grid.match(/<button class="day"/g) || []).length, 1);
+    assert.match(grid, /data-go="look">7</);
+    Tray.state.calMonth = 10;
+    assert.equal(Tray.monthTitle(), "November 2026");
+    grid = Tray.calendarGrid();
+    assert.equal((grid.match(/<button class="day"/g) || []).length, 0);
+    assert.equal((grid.match(/class="day"/g) || []).length, 30);
+    Tray.state.calendarHasLook = false;
+    Tray.state.calMonth = 11;
+    grid = Tray.calendarGrid();
+    assert.equal((grid.match(/<button class="day"/g) || []).length, 0);
+  });
+
+  test("every named screen renders, and an unknown screen says it is missing", () => {
+    for (const row of Tray.SCREENS) {
+      Tray.state.screen = row[1];
+      Tray.draw();
+      assert.doesNotMatch(glass(), /Missing screen/);
+      assert.match(document.getElementById("path").textContent, new RegExp(row[2]));
+    }
+    Tray.state.screen = "missing";
+    Tray.draw();
+    assert.match(glass(), /Missing screen/);
+    assert.equal(document.getElementById("path").textContent, "");
+  });
+
+  test("screen copy follows plan, face, one piece, and the calendar lead", () => {
+    Tray.state.screen = "waiting";
+    Tray.state.plan = "";
+    Tray.state.shownLeft = 1;
+    assert.match(Tray.screens(), /1 match left/);
+    Tray.state.plan = "year";
+    assert.doesNotMatch(Tray.screens(), /match left/);
+
+    Tray.state.plan = "";
+    Tray.state.screen = "suggestion";
+    Tray.state.boxCount = 8;
+    assert.doesNotMatch(Tray.screens(), /Your box has one piece/);
+    Tray.state.boxCount = 1;
+    assert.match(Tray.screens(), /Your box has one piece/);
+    Tray.state.screen = "offline";
+    assert.match(Tray.screens(), /Chosen on this iPhone/);
+
+    Tray.state.screen = "settings";
+    Tray.state.face = false;
+    Tray.state.plan = "";
+    assert.match(Tray.screens(), /Off\. The box stays unlocked/);
+    assert.match(Tray.screens(), /data-go="paywall"/);
+    Tray.state.face = true;
+    Tray.state.plan = "year";
+    assert.match(Tray.screens(), /On\. Tray asks/);
+    assert.match(Tray.screens(), /A year · \$29\.99/);
+    assert.match(Tray.screens(), /data-manage="1"/);
+    Tray.state.plan = "month";
+    assert.match(Tray.screens(), /A month · \$4\.99/);
+
+    Tray.state.screen = "calendar";
+    Tray.state.calendarHasLook = true;
+    Tray.state.calYear = 2026;
+    Tray.state.calMonth = 11;
+    assert.match(Tray.screens(), /The 7th is Red silk/);
+    assert.match(Tray.screens(), /data-go="looks"/);
+    Tray.state.calendarHasLook = false;
+    assert.match(Tray.screens(), /Nothing saved this month/);
+    assert.match(Tray.screens(), /data-go="looks-empty"/);
+    Tray.state.calendarHasLook = true;
+    Tray.state.calYear = 2025;
+    assert.match(Tray.screens(), /Nothing saved this month/);
+    Tray.state.calYear = 2026;
+    Tray.state.calMonth = 0;
+    assert.match(Tray.screens(), /Nothing saved this month/);
+
+    Tray.state.screen = "disclosure";
+    Tray.state.from = "";
+    assert.match(Tray.screens(), /data-go="box-empty"/);
+    Tray.state.screen = "privacy";
+    Tray.state.legalFrom = "";
+    assert.match(Tray.screens(), /data-go="settings"/);
+    Tray.state.screen = "terms";
+    assert.match(Tray.screens(), /\$29\.99 a year/);
+    assert.match(Tray.screens(), /until you pay again/);
+  });
+
+  test("match routing, spend, cancel, and a late answer", () => {
+    const timers = stubTimers();
+    try {
+      Tray.state.boxCount = 0;
+      Tray.state.disclosure = true;
+      Tray.matchGo();
+      assert.equal(Tray.state.screen, "tip");
+
+      Tray.reset();
+      Tray.state.boxCount = 8;
+      Tray.state.disclosure = false;
+      Tray.state.screen = "welcome";
+      Tray.matchGo();
+      assert.equal(Tray.state.from, "box-empty");
+      assert.equal(Tray.state.screen, "disclosure");
+
+      Tray.state.disclosure = false;
+      Tray.state.screen = "how";
+      Tray.matchGo();
+      assert.equal(Tray.state.from, "box-empty");
+
+      Tray.state.disclosure = false;
+      Tray.state.screen = "looks-empty";
+      Tray.matchGo();
+      assert.equal(Tray.state.from, "looks-empty");
+
+      Tray.state.disclosure = false;
+      Tray.state.screen = "looks";
+      Tray.matchGo();
+      assert.equal(Tray.state.from, "looks");
+
+      Tray.state.disclosure = false;
+      Tray.state.screen = "settings";
+      Tray.matchGo();
+      assert.equal(Tray.state.from, "settings");
+
+      Tray.state.disclosure = false;
+      Tray.state.screen = "";
+      Tray.matchGo();
+      assert.equal(Tray.state.from, "box");
+
+      Tray.state.disclosure = true;
+      Tray.state.boxCount = 8;
+      Tray.state.screen = "box";
+      Tray.matchGo();
+      assert.equal(Tray.state.screen, "outfit");
+
+      Tray.go("box");
+      Tray.go("box", { toast: "Saved to your box" });
+      assert.equal(Tray.state.toast, "Saved to your box");
+
+      Tray.state.pendingFree = false;
+      Tray.state.plan = "";
+      Tray.state.freeLeft = 3;
+      Tray.state.screen = "box";
+      Tray.go("suggestion", { spend: true });
+      assert.equal(Tray.state.freeLeft, 3);
+
+      Tray.state.pendingFree = true;
+      Tray.state.plan = "year";
+      Tray.state.freeLeft = 3;
+      Tray.state.screen = "waiting";
+      Tray.go("suggestion", { spend: true });
+      assert.equal(Tray.state.freeLeft, 3);
+      assert.equal(Tray.state.pendingFree, false);
+
+      Tray.state.pendingFree = true;
+      Tray.state.plan = "";
+      Tray.state.freeLeft = 2;
+      Tray.state.screen = "waiting";
+      Tray.go("box");
+      assert.equal(Tray.state.freeLeft, 2);
+      assert.equal(Tray.state.pendingFree, false);
+
+      Tray.state.screen = "waiting";
+      Tray.state.pendingFree = false;
+      Tray.go("waiting");
+      assert.equal(Tray.state.screen, "waiting");
+
+      Tray.state.pendingFree = true;
+      Tray.state.plan = "";
+      Tray.state.freeLeft = 3;
+      Tray.state.screen = "box";
+      Tray.go("waiting");
+      assert.equal(timers.queued.length > 0, true);
+      const late = timers.queued[timers.queued.length - 1];
+      Tray.state.screen = "box";
+      late();
+      assert.equal(Tray.state.freeLeft, 3);
+
+      Tray.state.pendingFree = true;
+      Tray.state.freeLeft = 3;
+      Tray.state.screen = "box";
+      Tray.go("waiting");
+      timers.queued[timers.queued.length - 1]();
+      assert.equal(Tray.state.screen, "suggestion");
+      assert.equal(Tray.state.freeLeft, 2);
+
+      const stale = timers.queued[timers.queued.length - 2];
+      stale();
+      assert.equal(Tray.state.freeLeft, 2);
+    } finally {
+      timers.restore();
+    }
+  });
+
+  test("help in the app matches support.html word for word", () => {
+    const support = fs.readFileSync(path.join(__dirname, "../docs/support.html"), "utf8");
+    const blocks = [...support.matchAll(/<h2>(.*?)<\/h2>\s*<p>(.*?)<\/p>/gs)];
+    assert.equal(blocks.length, Tray.HELP.length);
+    blocks.forEach((block, index) => {
+      assert.equal(block[1], Tray.HELP[index][0]);
+      assert.equal(block[2], Tray.HELP[index][1]);
+    });
+  });
+
+  test("boot reads a store hash, a screen hash, and an unknown hash", () => {
+    location.hash = "#store";
+    Tray.boot();
+    assert.equal(Tray.state.mode, "store");
+    assert.equal(document.getElementById("store").hidden, false);
+    assert.equal(document.querySelectorAll("#store article").length, 6);
+
+    location.hash = "#paywall";
+    Tray.reset();
+    location.hash = "#paywall";
+    Tray.boot();
+    assert.equal(Tray.state.screen, "paywall");
+    assert.match(glass(), /\$29\.99 a year/);
+
+    location.hash = "#no-such-screen";
+    Tray.boot();
+    assert.equal(Tray.state.screen, "paywall");
+
+    window.dispatchEvent(new window.Event("resize"));
+    Tray.state.mode = "flow";
+    Tray.fit();
+    Tray.state.mode = "store";
+    Tray.draw();
+    assert.equal(document.querySelectorAll("#store article").length, 6);
+  });
+});

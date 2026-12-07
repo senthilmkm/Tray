@@ -1,0 +1,43 @@
+const jpeg = require("jpeg-js");
+
+function clothingCrop(width, height) {
+  if (width < 1 || height < 2) return null;
+  const y = Math.round(height * 0.28);
+  return { x: 0, y, width, height: height - y };
+}
+
+function toneFromAverage(red, green, blue) {
+  if (red + green + blue < 54) return "dark";
+  if (red > blue + 12) return "warm";
+  if (blue > red + 12) return "cool";
+  return "neutral";
+}
+
+function inspectJpeg(buffer) {
+  try {
+    const decoded = jpeg.decode(buffer, { useTArray: true, formatAsRGBA: true });
+    const crop = clothingCrop(decoded.width, decoded.height);
+    if (!crop || !decoded.data) return { ok: false, reason: "bad" };
+    let red = 0;
+    let green = 0;
+    let blue = 0;
+    let count = 0;
+    const step = 16;
+    for (let y = crop.y; y < crop.y + crop.height; y += step) {
+      for (let x = 0; x < crop.width; x += step) {
+        const index = (y * decoded.width + x) * 4;
+        red += decoded.data[index];
+        green += decoded.data[index + 1];
+        blue += decoded.data[index + 2];
+        count += 1;
+      }
+    }
+    const tone = toneFromAverage(red / count, green / count, blue / count);
+    if (tone === "dark") return { ok: false, reason: "dark", tone };
+    return { ok: true, tone, crop };
+  } catch (error) {
+    return { ok: false, reason: "bad" };
+  }
+}
+
+module.exports = { clothingCrop, toneFromAverage, inspectJpeg };

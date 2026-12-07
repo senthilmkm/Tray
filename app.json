@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Tray",
+    "slug": "tray",
+    "scheme": "tray",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.tray.jewelry",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Tray uses the camera to photograph a piece or the outfit you have on.",
+        "NSPhotoLibraryUsageDescription": "Tray uses a photo you choose for a piece or an outfit.",
+        "NSFaceIDUsageDescription": "Tray uses Face ID to unlock your box on this iPhone.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-image-picker",
+      "expo-local-authentication",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Tray uses the camera to photograph a piece or the outfit you have on."
+        }
+      ],
+      "expo-sharing",
+      "expo-status-bar"
+    ],
+    "updates": {
+      "enabled": false
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
+  }
+}

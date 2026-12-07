@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tray — App Store listing</title>
+<style>
+  :root {
+    --ivory: #F4EFE8;
+    --paper: #FBF8F4;
+    --ink: #2A2118;
+    --soft: #6B5E52;
+    --gold: #A07948;
+    --deep: #6F4E2C;
+    --blush: #F0D9D2;
+    --line: rgba(42, 33, 24, 0.10);
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--ink);
+    background:
+      radial-gradient(1000px 420px at 8% -10%, #f6ebe3 0%, transparent 50%),
+      var(--ivory);
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 36px 20px 80px; }
+  .brand {
+    font-family: var(--serif);
+    letter-spacing: 0.22em;
+    font-size: 13px;
+    color: var(--gold);
+    margin: 0 0 8px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 40px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+  }
+  .intro { color: var(--soft); font-size: 17px; line-height: 1.45; margin: 0 0 28px; }
+  article {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+    margin: 0 0 14px;
+  }
+  .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 22px;
+    margin: 0;
+  }
+  .where { color: var(--soft); font-size: 13px; margin: 4px 0 0; }
+  .count { font-size: 13px; color: var(--soft); white-space: nowrap; }
+  .count.over { color: #8C2F2A; font-weight: 650; }
+  .copy {
+    margin: 14px 0 0;
+    font-size: 16px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  .name {
+    font-family: var(--serif);
+    font-size: 32px;
+    line-height: 1.1;
+    margin: 12px 0 0;
+  }
+  button.copy-btn {
+    margin-top: 12px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--deep);
+    font: 600 15px var(--sans);
+    cursor: pointer;
+  }
+  .note { color: var(--soft); font-size: 14px; line-height: 1.45; margin: 10px 0 0; }
+  .warn {
+    background: var(--blush);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 15px;
+    line-height: 1.4;
+    margin: 0 0 14px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">TRAY</p>
+  <h1>App Store listing</h1>
+  <p class="intro">Paste each block into the field named under it. The public copy never says Gemini. Prices are $29.99 a year and $4.99 a month.</p>
+  <div class="warn">Host docs/privacy.html, docs/terms.html, and docs/support.html, then replace PRIVACY_POLICY_URL in the description with the live privacy address. Apple requires that link for an auto-renewable subscription.</div>
+
+  <article>
+    <div class="row">
+      <div>
+        <h2>Name</h2>
+        <p class="where">App Store Connect → Name. 30 characters.</p>
+      </div>
+      <span class="count" data-for="name"></span>
+    </div>
+    <p class="name" id="name" data-limit="30">Tray</p>
+    <p class="note">If Tray is already taken, use Tray: Your Jewelry. That fallback is 19 characters. Subtitle stays the same.</p>
+    <button class="copy-btn" type="button" data-copy="name">Copy</button>
+  </article>
+
+  <article>
+    <div class="row">
+      <div>
+        <h2>Subtitle</h2>
+        <p class="where">App Store Connect → Subtitle. 30 characters. Shown under the name.</p>
+      </div>
+      <span class="count" data-for="subtitle"></span>
+    </div>
+    <p class="copy" id="subtitle" data-limit="30">The jewelry you already own</p>
+    <button class="copy-btn" type="button" data-copy="subtitle">Copy</button>
+  </article>
+
+  <article>
+    <div class="row">
+      <div>
+        <h2>Promotional text</h2>
+        <p class="where">App Store Connect → Promotional Text. 170 characters. This is the promotion line above the description. It can change without a new review.</p>
+      </div>
+      <span class="count" data-for="promo"></span>
+    </div>
+    <p class="copy" id="promo" data-limit="170">Photograph the outfit you have on. Tray chooses from the jewelry already on this iPhone. Three matches are included. Then $29.99 a year.</p>
+    <button class="copy-btn" type="button" data-copy="promo">Copy</button>
+  </article>
+
+  <article>
+    <div class="row">
+      <div>
+        <h2>Description</h2>
+        <p class="where">App Store Connect → Description. 4,000 characters.</p>
+      </div>
+      <span class="count" data-for="description"></span>
+    </div>
+    <p class="copy" id="description" data-limit="4000">The jewelry you already own.
+
+Photograph each piece once. It stays on this iPhone. Photograph the outfit you are already wearing. Tray sets out the pieces that go with it.
+
+One combination. A second appears only when it is lighter or stronger. Save a look to wear it again. Share a card with that combination, not the whole box.
+
+Your jewelry photos never leave this iPhone. When Tray chooses, it sends a cropped photo of the outfit with your face removed, and the names of a few pieces. There is no account and no feed.
+
+Three matches are included, once, with your Apple ID. Deleting a saved look, erasing the box, or deleting and reinstalling Tray does not bring them back. With no connection, Tray still chooses a combination on this iPhone.
+
+After the three matches
+$29.99 a year, or $4.99 a month. Payment is charged to your Apple ID. The plan renews unless you cancel at least 24 hours before the end of the period. Your account is charged for renewal within 24 hours before the period ends. You can manage or cancel in your Apple ID account settings.
+
+Terms of Use
+https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+
+Privacy Policy
+PRIVACY_POLICY_URL</p>
+    <button class="copy-btn" type="button" data-copy="description">Copy</button>
+  </article>
+
+  <article>
+    <div class="row">
+      <div>
+        <h2>Keywords</h2>
+        <p class="where">App Store Connect → Keywords. 100 characters. Commas, no spaces.</p>
+      </div>
+      <span class="count" data-for="keywords"></span>
+    </div>
+    <p class="copy" id="keywords" data-limit="100">jewelry,earrings,bangles,necklace,rings,outfit,styling,closet,gold,silver</p>
+    <button class="copy-btn" type="button" data-copy="keywords">Copy</button>
+  </article>
+
+  <article>
+    <div class="row">
+      <div>
+        <h2>Apple reviewer notes</h2>
+        <p class="where">App Store Connect → App Review Information → Notes. Not shown on the store. 4,000 characters.</p>
+      </div>
+      <span class="count" data-for="notes"></span>
+    </div>
+    <p class="copy" id="notes" data-limit="4000">Tray has no account. Please do not look for a sign-in. Skip on the first screen lands in an empty box.
+
+Subscriptions, in the group Tray Stylist. There is no StoreKit introductory free trial. The three stylist matches are an allowance in the app, not a trial period on the subscription.
+- tray.stylist.yearly — Tray Stylist Yearly — $29.99 — 1 year. This is the primary button.
+- tray.stylist.monthly — Tray Stylist Monthly — $4.99 — 1 month.
+
+Settings → Let Tray choose opens the paywall even when free matches remain, so you can review the purchase without using them. Not now returns to Settings. Canceling the Apple sheet returns to the paywall. Restore purchase is on Settings. Use a Sandbox Apple ID.
+
+The three free stylist matches are lifetime, not per install. The server stores the count against the StoreKit 2 AppTransaction id for that Apple ID, which stays the same after delete and reinstall. It also stores the count in Apple DeviceCheck bits on the device (0, 1, 2, or 3 used). Those bits remain after the app is deleted. Erase everything, deleting a saved look, and reinstalling do not return a match. A second Apple ID on the same iPhone does not get a new three once the device bits read 3 used. If this review device already used an earlier build, DeviceCheck may already show 3 used. The paywall from Settings still works. Please do not treat a reinstall as a reset.
+
+Until the server confirms a free match or an active subscription, the stylist is not called. The phone shows a combination labeled “Chosen on this iPhone.” That on-phone result does not spend a match. Turning off the network is not a way to refresh the three.
+
+How to test:
+1. Launch Tray. Tap Skip. There is no account prompt.
+2. Add a piece. Skip the photo tip, choose a photo from the library, keep the tags, and save. The photo stays on the device. Add a second piece so the result can be a pair.
+3. Open Match. The disclosure says the outfit photo is cropped and the face is removed on the device, and that jewelry photos are not sent. Not now returns without sending.
+4. Accept, then take or choose an outfit photo. Choosing leads to one suggestion. Save stays on that screen and adds a look. Share builds a card with the combination, not the whole box.
+5. Close a suggestion without saving. That stylist call stays spent.
+6. Delete the look, or use Settings → Erase everything. Pieces and looks are removed. The spent match remains spent. Erase does not cancel a subscription.
+7. Buy the year in Sandbox from Settings → Let Tray choose, then Restore purchase. The build number is the line at the bottom of Settings, Tray 1.0 (1). It is not a button. Save a copy makes a PDF of the box on the device. Looks has a calendar. Help lists the same questions as the support page.
+8. Delete Tray and install it again with the same Sandbox Apple ID. The box is empty, because photos lived only on the device. Free matches already used are still used. Restore purchase brings the subscription back.
+
+Privacy, for review:
+- No account, no tracking, no ads.
+- Camera and photo library are used only when the user takes or chooses a photo.
+- Jewelry photos and tags stay on the iPhone.
+- One server route receives a cropped outfit photo, face removed, plus the names of at most eight pieces. Jewelry photos are not in that request. The image is not kept as a gallery and is not used to train models.
+- The model is Gemini, called only from the server. The key is not in the app. The interface says Tray is choosing, and never says Gemini.
+- Face ID is off by default, optional, and handled by the system prompt. It locks the box on this iPhone. It is not sent anywhere.
+
+The app does not ship with sample jewelry. Please add at least two pieces before matching.</p>
+    <button class="copy-btn" type="button" data-copy="notes">Copy</button>
+  </article>
+</main>
+<script>
+function textOf(id) {
+  return document.getElementById(id).textContent.replace(/^\n/, "").replace(/\n$/, "");
+}
+document.querySelectorAll("[data-limit]").forEach((el) => {
+  const n = textOf(el.id).length;
+  const limit = Number(el.dataset.limit);
+  const label = document.querySelector(`[data-for="${el.id}"]`);
+  label.textContent = `${n} / ${limit}`;
+  if (n > limit) label.classList.add("over");
+});
+document.body.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-copy]");
+  if (!button) return;
+  const value = textOf(button.dataset.copy);
+  try {
+    await navigator.clipboard.writeText(value);
+    button.textContent = "Copied";
+  } catch (error) {
+    button.textContent = "Select the text";
+  }
+  setTimeout(() => { button.textContent = "Copy"; }, 1200);
+});
+</script>
+</body>
+</html>

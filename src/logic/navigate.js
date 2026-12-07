@@ -1,0 +1,138 @@
+function initialNav() {
+  return {
+    screen: "loading",
+    returnTo: "box",
+    sheet: null,
+    choosing: false,
+    waitToken: 0,
+    paywallFrom: "match",
+    shareFrom: "suggestion",
+    legalFrom: "settings",
+    dirty: false,
+    hasLooks: false,
+    toast: ""
+  };
+}
+
+function dismissTo(state) {
+  switch (state.screen) {
+    case "welcome":
+    case "how":
+    case "camera":
+    case "denied":
+    case "outfit":
+    case "bad":
+    case "suggestion":
+    case "offline":
+    case "search":
+    case "piece":
+    case "waiting":
+    case "discard":
+      return "box";
+    case "disclosure":
+      return state.returnTo || "box";
+    case "tip":
+    case "quality":
+      return "camera";
+    case "confirm":
+      return "discard";
+    case "storage":
+      return "confirm";
+    case "edit":
+      return state.dirty ? "discard" : "piece";
+    case "delete-piece":
+      return "piece";
+    case "set":
+      return state.returnTo || "confirm";
+    case "paywall":
+      return state.paywallFrom === "settings" ? "settings" : "offline";
+    case "calendar":
+    case "look":
+      return "looks";
+    case "delete-look":
+      return "look";
+    case "share":
+      return state.shareFrom || "suggestion";
+    case "privacy":
+    case "terms":
+      return state.legalFrom || "settings";
+    case "tips":
+    case "copy":
+    case "help":
+    case "erase1":
+    case "erase2":
+      return "settings";
+    default:
+      return "box";
+  }
+}
+
+function matchEntry({ count, disclosure, from }) {
+  if (count < 1) return { screen: "tip", returnTo: from || "box" };
+  if (!disclosure) return { screen: "disclosure", returnTo: from || "box" };
+  return { screen: "outfit", returnTo: from || "box" };
+}
+
+const KNOWN = new Set([
+  "welcome", "how", "disclosure", "box", "search", "tip", "camera", "denied",
+  "quality", "confirm", "discard", "storage", "piece", "edit", "delete-piece",
+  "set", "outfit", "bad", "waiting", "paywall", "suggestion", "offline",
+  "looks", "calendar", "look", "delete-look", "share", "settings", "privacy",
+  "tips", "copy", "help", "terms", "erase1", "erase2", "lock"
+]);
+
+function reduceNav(state, action) {
+  if (!action || !action.type) return state;
+  if (action.type === "boot") {
+    return {
+      ...state,
+      screen: action.seenWelcome ? "box" : "welcome",
+      sheet: null,
+      choosing: false,
+      toast: ""
+    };
+  }
+  if (action.type === "go") {
+    return {
+      ...state,
+      sheet: null,
+      screen: action.screen,
+      toast: action.toast || "",
+      returnTo: action.returnTo || state.returnTo,
+      paywallFrom: action.paywallFrom || state.paywallFrom,
+      shareFrom: action.shareFrom || state.shareFrom,
+      legalFrom: action.legalFrom || state.legalFrom,
+      choosing: action.screen === "waiting",
+      dirty: action.dirty === true
+    };
+  }
+  if (action.type === "dismiss") {
+    return {
+      ...state,
+      sheet: null,
+      choosing: false,
+      screen: dismissTo(state),
+      toast: "",
+      waitToken: state.screen === "waiting" ? state.waitToken + 1 : state.waitToken
+    };
+  }
+  if (action.type === "sheet") {
+    if (state.choosing) return state;
+    return { ...state, sheet: action.name || null };
+  }
+  if (action.type === "answer") {
+    if (action.token !== state.waitToken || !state.choosing) return state;
+    return { ...state, choosing: false, screen: action.onPhone ? "offline" : "suggestion", toast: "" };
+  }
+  if (action.type === "link") {
+    if (!KNOWN.has(action.screen)) return { ...state, sheet: null };
+    return { ...state, sheet: null, screen: action.screen, choosing: false };
+  }
+  return state;
+}
+
+function showTabs(screen) {
+  return screen === "box" || screen === "search" || screen === "piece" || screen === "looks" || screen === "look" || screen === "settings";
+}
+
+module.exports = { initialNav, dismissTo, matchEntry, reduceNav, showTabs, KNOWN };

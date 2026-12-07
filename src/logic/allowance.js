@@ -1,0 +1,50 @@
+function shutterDecision({ plan, freeLeft, connected, serverReady }) {
+  if (!connected || !serverReady) return "phone";
+  if (plan === "year" || plan === "month") return "call";
+  if (freeLeft == null) return "phone";
+  if (freeLeft <= 0) return "paywall";
+  return "call";
+}
+
+function acceptCall(state) {
+  if (state.plan === "year" || state.plan === "month") {
+    return { freeLeft: state.freeLeft, plan: state.plan, spent: false };
+  }
+  return {
+    freeLeft: Math.max(0, (state.freeLeft || 0) - 1),
+    plan: state.plan || "",
+    spent: true
+  };
+}
+
+function failAfterAccept(state) {
+  if (!state.spent) return { freeLeft: state.freeLeft, plan: state.plan || "", spent: false };
+  return { freeLeft: state.freeLeft + 1, plan: state.plan || "", spent: false };
+}
+
+function cancelBeforeAccept(state) {
+  return { freeLeft: state.freeLeft, plan: state.plan || "", spent: false };
+}
+
+function matchesLeftLine(value) {
+  const count = Math.max(0, Math.floor(Number(value) || 0));
+  return count === 1 ? "1 match left." : count + " matches left.";
+}
+
+function afterDeleteLook(state) {
+  return { freeLeft: state.freeLeft, plan: state.plan || "", spent: !!state.spent };
+}
+
+function ignoreClock(state) {
+  return { freeLeft: state.freeLeft, plan: state.plan || "" };
+}
+
+module.exports = {
+  shutterDecision,
+  acceptCall,
+  failAfterAccept,
+  cancelBeforeAccept,
+  matchesLeftLine,
+  afterDeleteLook,
+  ignoreClock
+};

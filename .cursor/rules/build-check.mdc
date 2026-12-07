@@ -1,0 +1,10 @@
+---
+description: Run docs/BUILD-CHECKLIST.md when the user asks to perform a build check
+alwaysApply: true
+---
+
+# Build check
+
+When the user asks to perform a build check, or says "perform build check", open `docs/BUILD-CHECKLIST.md` and carry out every step in order.
+
+Run the commands. Report each step as pass, fail, or skip, with the evidence. Do not stop at the first failure. A check this computer cannot run is a skip, not a pass. Do not change the app during the check unless the user also asked for fixes.
