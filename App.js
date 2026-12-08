@@ -6,14 +6,14 @@ const { SafeAreaProvider, SafeAreaView } = require("react-native-safe-area-conte
 const { StatusBar } = require("expo-status-bar");
 
 const { initialNav, reduceNav, showTabs, matchEntry, linkScreen, navigationHeld } = require("./src/logic/navigate");
-const { allowPress, tileWidth, markNavigation, pieceCountLine, listOverflows, welcomeFrame } = require("./src/logic/layout");
+const { allowPress, tileWidth, markNavigation, pieceCountLine, welcomeFrame } = require("./src/logic/layout");
 const { HELP } = require("./src/logic/help");
 const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT } = require("./src/logic/copy");
 const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece, alreadyAdded } = require("./src/logic/storage");
-const { shortlist, choose, replacePiece, describeCombo, swapPiece, filterPieces } = require("./src/logic/match");
+const { shortlist, choose, describeCombo, swapPiece, filterPieces, changeLine } = require("./src/logic/match");
 const { matchesLeftLine } = require("./src/logic/allowance");
 const { describedPiece, readAnswer } = require("./src/logic/answer");
-const { monthGrid, shiftMonth, dayKey, friendlyDay, looksOn } = require("./src/logic/calendar");
+const { monthGrid, shiftMonth, dayKey, friendlyDay, looksOn, savedWhen, historyOrder } = require("./src/logic/calendar");
 const { inspectJpeg, fitJpeg } = require("./src/logic/frame");
 const { cleanLine, outfitKey, describeRequestId } = require("./src/logic/contract");
 const { sendCall } = require("./src/io/call");
@@ -85,9 +85,6 @@ function Tray() {
   const storageFrom = useRef("confirm");
   const photoSource = useRef("");
   const discardBack = useRef("confirm");
-  const jewelryView = useRef(0);
-  const jewelryContent = useRef(0);
-  const [jewelryOverflow, setJewelryOverflow] = useState(false);
   const holdRef = useRef("");
   const [hold, setHold] = useState("");
 
@@ -208,13 +205,6 @@ function Tray() {
   function endHold() {
     holdRef.current = "";
     setHold("");
-  }
-
-  function noteJewelryFit(view, content) {
-    if (typeof view === "number") jewelryView.current = view;
-    if (typeof content === "number") jewelryContent.current = content;
-    const next = listOverflows(jewelryContent.current, jewelryView.current);
-    setJewelryOverflow((current) => (current === next ? current : next));
   }
 
   function startMatch(from) {
@@ -566,7 +556,7 @@ function Tray() {
     const box = boxNow();
     commit({ looks: saveLook(box.looks, look) });
     setLookId(look.id);
-    go({ type: "go", screen: "look", lookFrom: nav.screen, toast: PHRASES.savedLook });
+    setToast(PHRASES.savedLook);
   }
 
   if (!data) {
@@ -691,7 +681,7 @@ function Tray() {
                 </Tap>
               ) : null}
             />
-            {nav.screen === "box" && !chips.length && jewelryOverflow && data.pieces.length > 0 ? (
+            {nav.screen === "box" && !chips.length && data.pieces.length > 0 ? (
               <Text style={{ textAlign: "center", color: theme.soft, fontSize: 15, paddingBottom: 4 }}>{pieceCountLine(data.pieces.length)}</Text>
             ) : null}
           </View>
@@ -699,8 +689,6 @@ function Tray() {
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ padding: pad, paddingBottom: 24, flexGrow: 1 }}
-            onLayout={(event) => noteJewelryFit(event.nativeEvent.layout.height)}
-            onContentSizeChange={(_, height) => noteJewelryFit(undefined, height)}
           >
             {preserved ? <Text style={[soft, { marginBottom: 12 }]}>{PHRASES.unreadable}</Text> : null}
             {nav.screen === "search" ? (
@@ -735,7 +723,7 @@ function Tray() {
                 {shown.map((item) => (
                   <PieceTile key={item.id} piece={item} width={tileWidth(width, columns)} onPress={() => {
                     setSelectedId(item.id);
-                    go({ type: "go", screen: "piece" });
+                    go({ type: "go", screen: "piece", returnTo: "box" });
                   }} />
                 ))}
               </View>
@@ -1009,7 +997,7 @@ function Tray() {
       return (
         <View style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: pad }}>
-          <NavBar title="Piece" onClose={() => go({ type: "go", screen: "box" })} right={
+          <NavBar title="Piece" onClose={() => go({ type: "go", screen: nav.returnTo === "history" ? "history" : "box" })} right={
             <Tap label="Edit" onPress={() => {
               setEdit({
                 existing: piece.id,
@@ -1127,10 +1115,11 @@ function Tray() {
           <Button label="Back to your jewelry" onPress={dismiss} />
         );
       }
+      const change = changeLine(shown.pieces, data.pieces);
       return (
         <View style={{ flex: 1 }}>
           <View style={{ paddingHorizontal: pad }}>
-            <NavBar title={nav.screen === "offline" ? "On this iPhone" : "Wear this"} onClose={dismiss} right={
+            <NavBar title="Wear this" onClose={dismiss} right={
               <Tap label="Share" disabled={hold === "share"} onPress={() => shareText(shown ? [shown.sentence].concat(shown.pieces.map((item) => item.name)) : ["The jewelry for this outfit"])} style={{ minWidth: 44, paddingHorizontal: 4, alignItems: "center" }}>
                 {hold === "share" ? <Spinner /> : <Text style={{ fontSize: 16, color: theme.ink }}>Share</Text>}
               </Tap>
@@ -1147,48 +1136,29 @@ function Tray() {
             ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
               {shown.pieces.map((item) => (
-                <PieceTile key={item.id} piece={item} width={tileWidth(width, 2)} onPress={data.pieces.some((other) => other.category === item.category && other.id !== item.id) ? () => {
-                  swapCategory.current = item.category;
-                  go({ type: "sheet", name: "swap" });
-                } : undefined} />
+                <PieceTile key={item.id} piece={item} width={tileWidth(width, 2)} />
               ))}
             </View>
             <Text style={[soft, { marginVertical: 8 }]}>{shown.sentence}</Text>
             {shown.alt ? (
-              <Button kind="line" label={"Stronger · " + shown.alt[0].name} onPress={() => setCombo(Object.assign({}, shown, { pieces: shown.alt, alt: shown.pieces, sentence: describeCombo(shown.alt, draft && draft.tone) }))} />
+              <Button kind="line" label={"Wear the " + shown.alt[0].name + " instead"} onPress={() => setCombo(Object.assign({}, shown, { pieces: shown.alt, alt: shown.pieces, sentence: describeCombo(shown.alt, draft && draft.tone) }))} />
             ) : null}
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Button label="Save this look" onPress={saveCurrentLook} />
               </View>
-              {data.pieces.some((item) => shown.pieces.some((current) => current.category === item.category && current.id !== item.id)) ? (
+              {change ? (
                 <View style={{ flex: 1 }}>
-                  <Button kind="line" label="Swap" onPress={() => {
-                    swapCategory.current = "";
+                  <Button kind="line" label={change.label} onPress={() => {
+                    swapCategory.current = change.category;
                     go({ type: "sheet", name: "swap" });
                   }} />
                 </View>
               ) : null}
             </View>
-            {data.pieces.some((item) => shown.pieces.some((current) => current.category === item.category && current.id !== item.id)) ? (
-              <View>
-                <Button kind="ghost" label="Try another piece" onPress={() => {
-                  const pool = shortlist((dataRef.current || data).pieces, []);
-                  let next = { pieces: shown.pieces, last: true };
-                  shown.pieces.some((piece) => {
-                    const attempt = replacePiece(shown.pieces, pool, piece.id);
-                    if (attempt.last) return false;
-                    next = attempt;
-                    return true;
-                  });
-                  if (next.last) setToast(PHRASES.lastPiece);
-                  else setCombo(Object.assign({}, shown, { pieces: next.pieces, sentence: describeCombo(next.pieces, draft && draft.tone) }));
-                }} />
-              </View>
-            ) : null}
           </ScrollView>
           {nav.sheet === "swap" ? (
-            <Sheet title={swapCategory.current ? "Swap " + swapCategory.current.toLowerCase() : "Swap"} onClose={() => go({ type: "sheet", name: null })}>
+            <Sheet title={change ? change.label : "Choose a different piece"} onClose={() => go({ type: "sheet", name: null })}>
               {(() => {
                 const choices = data.pieces.filter((item) => {
                   if (swapCategory.current && item.category !== swapCategory.current) return false;
@@ -1381,8 +1351,44 @@ function Tray() {
         }} />
       );
     }
+    if (nav.screen === "history") {
+      const rows = historyOrder(data.pieces);
+      return (
+        <View style={{ flex: 1 }}>
+          <View style={{ paddingHorizontal: pad }}>
+            <NavBar title="History" onClose={() => go({ type: "go", screen: "settings" })} />
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: pad, flexGrow: 1 }}>
+            {rows.length === 0 ? (
+              <Text style={soft}>Pieces you save show up here.</Text>
+            ) : rows.map((item) => {
+              const when = savedWhen(item.createdAt);
+              return (
+                <Tap key={item.id} label={item.name} onPress={() => {
+                  setSelectedId(item.id);
+                  go({ type: "go", screen: "piece", returnTo: "history" });
+                }} style={{ marginBottom: 8 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: theme.paper, borderRadius: 14, borderWidth: 1, borderColor: theme.line, padding: 10 }}>
+                    {item.photo ? (
+                      <Image source={{ uri: item.photo }} style={{ width: 48, height: 48, borderRadius: 10, backgroundColor: "#F7F1E8" }} />
+                    ) : (
+                      <View style={{ width: 48, height: 48, borderRadius: 10, backgroundColor: "#F7F1E8" }} />
+                    )}
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={{ color: theme.ink, fontWeight: "600" }}>{item.name}</Text>
+                      {when ? <Text style={{ color: theme.soft, fontSize: 13, marginTop: 2 }}>{when}</Text> : null}
+                    </View>
+                  </View>
+                </Tap>
+              );
+            })}
+          </ScrollView>
+        </View>
+      );
+    }
     if (nav.screen === "settings") {
-      const planLine = data.plan === "year" ? "A year · $29.99" : data.plan === "month" ? "A month · $4.99" : "Three matches, once. Then $29.99 a year, or $4.99 a month.";
+      const planLabel = data.plan === "year" ? "Manage the year" : data.plan === "month" ? "Manage the month" : "$29.99 a year";
+      const planLine = data.plan === "year" || data.plan === "month" ? "Opens where you pay Apple." : "Or $4.99 a month. Three matches come first.";
       return (
         <View style={{ flex: 1 }}>
           <View style={{ paddingHorizontal: pad }}>
@@ -1396,7 +1402,7 @@ function Tray() {
               const faceId = !box.faceId;
               commit({ faceId });
             }} />
-            <Row label="Let Tray choose" detail={planLine} busy={hold === "manage"} disabled={!!hold} onPress={async () => {
+            <Row label={planLabel} detail={planLine} busy={hold === "manage"} disabled={!!hold} onPress={async () => {
               if (!data.plan) {
                 go({ type: "go", screen: "paywall", paywallFrom: "settings" });
                 return;
@@ -1424,6 +1430,7 @@ function Tray() {
                 endHold();
               }
             }} />
+            <Row label="History" detail="When each piece was saved" disabled={!!hold} onPress={() => go({ type: "go", screen: "history" })} />
             <Row label="Help" detail="Questions, and how to reach us" disabled={!!hold} onPress={() => go({ type: "go", screen: "help" })} />
             <Row label="Terms" disabled={!!hold} onPress={() => go({ type: "go", screen: "terms", legalFrom: "settings" })} />
             <Row label="Erase everything" danger disabled={!!hold} onPress={() => go({ type: "go", screen: "erase1" })} />

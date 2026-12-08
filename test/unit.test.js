@@ -112,13 +112,13 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.screen = "box";
     assert.match(Tray.screens(), /8 pieces/);
     Tray.state.size = "max";
-    assert.doesNotMatch(Tray.screens(), /8 pieces/);
+    assert.match(Tray.screens(), /8 pieces/);
     Tray.state.size = "se";
     assert.match(Tray.screens(), /8 pieces/);
     assert.equal(Tray.previewPieceCount("std", 0), "");
     assert.equal(Tray.previewPieceCount("std", -2), "");
-    assert.equal(Tray.previewPieceCount("std", 1), "");
-    assert.equal(Tray.previewPieceCount("std", 2), "");
+    assert.equal(Tray.previewPieceCount("std", 1), "1 piece");
+    assert.equal(Tray.previewPieceCount("std", 2), "2 pieces");
     assert.equal(Tray.previewPieceCount("nope", 8), "8 pieces");
     Tray.state.size = "std";
     Tray.state.screen = "missing";
@@ -183,20 +183,37 @@ test.describe("unit", { concurrency: false }, () => {
     assert.doesNotMatch(Tray.screens(), /You have one piece/);
     assert.match(Tray.screens(), /For this outfit/);
     Tray.state.screen = "offline";
-    assert.match(Tray.screens(), /Chosen on this iPhone/);
+    assert.match(Tray.screens(), /Chosen from your jewelry\. This does not use a match/);
+    assert.match(Tray.screens(), /Wear this/);
+    assert.doesNotMatch(Tray.screens(), /Try another piece/);
 
     Tray.state.screen = "settings";
     Tray.state.face = false;
     Tray.state.plan = "";
     assert.match(Tray.screens(), /class="off">Off\.<\/span> Your jewelry stays unlocked/);
+    assert.match(Tray.screens(), /\$29\.99 a year/);
+    assert.match(Tray.screens(), /Or \$4\.99 a month\. Three matches come first/);
+    assert.match(Tray.screens(), /When each piece was saved/);
     assert.match(Tray.screens(), /data-go="paywall"/);
+    assert.match(Tray.screens(), /Tray on this iPhone · 1\.0\.0 \(1\)/);
     Tray.state.face = true;
     Tray.state.plan = "year";
     assert.match(Tray.screens(), /class="on">On\.<\/span> Tray asks/);
-    assert.match(Tray.screens(), /A year · \$29\.99/);
+    assert.match(Tray.screens(), />Manage the year<small>Opens where you pay Apple\./);
     assert.match(Tray.screens(), /data-manage="1"/);
     Tray.state.plan = "month";
-    assert.match(Tray.screens(), /A month · \$4\.99/);
+    assert.match(Tray.screens(), />Manage the month<small>Opens where you pay Apple\./);
+
+    Tray.state.screen = "box";
+    Tray.draw();
+    click(".tile");
+    assert.equal(Tray.state.pieceFrom, "box");
+    Tray.state.screen = "history";
+    Tray.draw();
+    click(".history");
+    assert.equal(Tray.state.screen, "piece");
+    assert.equal(Tray.state.pieceFrom, "history");
+    assert.match(glass(), /data-go="history"/);
 
     Tray.state.screen = "calendar";
     Tray.state.calendarHasLook = true;

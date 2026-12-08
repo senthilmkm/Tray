@@ -14,7 +14,7 @@ const SCREENS = [
   ["Start", "how", "In clear daylight", "Continue → what is sent"],
   ["Start", "disclosure", "Photo disclosure", "Not now → previous screen"],
   ["Jewelry", "box-empty", "Empty jewelry", "Tabs only"],
-  ["Jewelry", "box", "Jewelry", "Tabs, search, filters. The piece count shows when the list scrolls"],
+  ["Jewelry", "box", "Jewelry", "Tabs, search, filters. The piece count shows under the title"],
   ["Jewelry", "search", "Search", "Back → jewelry"],
   ["Jewelry", "filters", "Filters", "Show pieces → jewelry"],
   ["Add", "add-choice", "One piece or all of them", "Back → jewelry"],
@@ -36,8 +36,8 @@ const SCREENS = [
   ["Match", "waiting", "Choosing", "Cancel → jewelry. The match is not spent"],
   ["Match", "paywall", "Paywall", "Not now → on-phone suggestion"],
   ["Match", "suggestion", "Suggestion", "Back → jewelry, not saved"],
-  ["Match", "offline", "Chosen on iPhone", "Back → jewelry"],
-  ["Match", "swap", "Swap", "Back → suggestion"],
+  ["Match", "offline", "Wear this", "Back → jewelry"],
+  ["Match", "swap", "Choose a different piece", "Back → suggestion"],
   ["Looks", "looks-empty", "Looks empty", "Match tab"],
   ["Looks", "looks", "Looks", "Open a look, or the calendar"],
   ["Looks", "calendar", "Calendar", "Back → looks. Only a saved day opens"],
@@ -48,6 +48,7 @@ const SCREENS = [
   ["Settings", "privacy", "What is sent", "Done → the screen that opened it"],
   ["Settings", "tips", "Photo tips", "Back → settings"],
   ["Settings", "copy", "Save a copy", "Back → settings"],
+  ["Settings", "history", "History", "Back → settings"],
   ["Settings", "help", "Help", "Back → settings"],
   ["Settings", "terms", "Terms", "Done → the screen that opened it"],
   ["Settings", "erase1", "Erase, first", "Cancel → settings"],
@@ -68,6 +69,7 @@ const initialState = {
   paywallFrom: "match",
   face: false,
   shareFrom: "suggestion",
+  pieceFrom: "box",
   legalFrom: "settings",
   calendarHasLook: true,
   boxCount: 8,
@@ -137,7 +139,7 @@ const HELP = [
   ["Can I photograph every piece at once?", "Yes. Tap Add a piece, then All of them. Leave space between each piece, on a plain table or floor, in clear daylight. A pair worn together stays together."],
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
-  ["What does \"Chosen on this iPhone.\" mean?", "Tray picked from the pieces on this iPhone. This does not use one of your three matches."],
+  ["What does \"Chosen from your jewelry.\" mean?", "Tray picked from the pieces on this iPhone. This does not use a match."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],
   ["If I delete Tray and install it again?", "The three matches do not come back. Your jewelry is gone, because the photos were only on this iPhone. Restore purchase brings a year or a month back."],
   ["If I get a new iPhone?", "A backup brings your jewelry and your saved looks with you. Deleting Tray removes the photos."],
@@ -178,17 +180,9 @@ function tabs(active) {
 }
 
 function previewPieceCount(size, count) {
-  const phones = { se: [375, 667], std: [393, 852], max: [430, 932] };
-  const phone = phones[size] || phones.std;
   const n = Math.max(0, Math.floor(Number(count) || 0));
-  if (n < 2) return "";
-  const columns = phone[0] >= 414 ? 3 : 2;
-  const tile = Math.floor((phone[0] - 32 - 10 * (columns - 1)) / columns);
-  const rows = Math.ceil(n / columns);
-  const content = rows * (tile + 56) + (rows - 1) * 10 + 176;
-  const view = phone[1] - 156;
-  if (!(content > view + 1)) return "";
-  return n + " pieces";
+  if (!(n > 0)) return "";
+  return n === 1 ? "1 piece" : n + " pieces";
 }
 
 function status() {
@@ -196,10 +190,9 @@ function status() {
 }
 
 function tile(p, dest) {
-  return `<button class="tile" type="button" data-go="${dest || "piece"}" data-piece="${p.id}">
-    <div class="art">${icon(p.id)}</div>
-    <b>${p.name}</b><span>${p.metal}</span>
-  </button>`;
+  const inner = `<div class="art">${icon(p.id)}</div><b>${p.name}</b><span>${p.metal}</span>`;
+  if (dest === "stay") return `<div class="tile">${inner}</div>`;
+  return `<button class="tile" type="button" data-go="${dest || "piece"}" data-piece="${p.id}">${inner}</button>`;
 }
 
 function phone(body, tab) {
@@ -276,7 +269,7 @@ function screens() {
       const countLine = previewPieceCount(state.size, p.length);
       return phone(`<div class="nav"><h2>Jewelry</h2>
           <button class="icon-btn" type="button" data-go="search" aria-label="Search">⌕</button></div>
-        ${countLine ? `<p class="count">${countLine}</p>` : ""}
+        <p class="count">${countLine}</p>
         <div class="scroll">
           <div class="chips">
             <button class="mini" type="button" data-go="filters">Filter</button>
@@ -420,7 +413,7 @@ function screens() {
         <button class="btn" type="button" data-go="confirm">OK</button>
       </div>`, null);
     case "piece":
-      return phone(`<div class="nav">${backBtn("box")}<h2>Piece</h2>
+      return phone(`<div class="nav">${backBtn(state.pieceFrom === "history" ? "history" : "box")}<h2>Piece</h2>
           <button class="icon-btn" type="button" data-go="edit" aria-label="Edit">✎</button></div>
         <div class="scroll">
           <div class="art" style="aspect-ratio:1;border-radius:18px;background:#F7F1E8;display:grid;place-items:center">${icon("jhumka")}</div>
@@ -478,7 +471,7 @@ function screens() {
         </div>
       </div>`, null);
     case "paywall":
-      return phone(`<div class="nav">${backBtn(state.paywallFrom === "settings" ? "settings" : "offline")}<h2>Let Tray choose.</h2><span style="width:44px"></span></div>
+      return phone(`<div class="nav">${backBtn(state.paywallFrom === "settings" ? "settings" : "offline")}<h2>A year with Tray.</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
         ${state.paywallFrom === "settings" ? "" : `<div class="silk" style="background-image:url('../assets/outfit-western.jpg');margin-bottom:12px"></div>`}
         <p class="lead">Three matches come with Tray, once. Then $29.99 a year, or $4.99 a month. A year is the main choice.</p>
@@ -516,34 +509,36 @@ function screens() {
         ? "For the evening, the jhumkas and the temple haar."
         : "Gold with this red. The neck is open, so the short chain and the small studs.";
       const other = stronger
-        ? `<button class="btn line" type="button" data-pair="quiet">Stronger · Small gold studs</button>`
-        : `<button class="btn line" type="button" data-pair="strong">Stronger · Jhumkas</button>`;
-      return phone(`<div class="nav">${backBtn("box")}<h2>${state.screen === "offline" ? "On this iPhone" : "Wear this"}</h2>
+        ? `<button class="btn line" type="button" data-pair="quiet">Wear the Small gold studs instead</button>`
+        : `<button class="btn line" type="button" data-pair="strong">Wear the Jhumkas instead</button>`;
+      return phone(`<div class="nav">${backBtn("box")}<h2>Wear this</h2>
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
-          ${state.screen === "offline" ? `<div class="banner">Chosen on this iPhone. This does not use one of your three matches.</div>` : ""}
+          ${state.screen === "offline" ? `<div class="banner">Chosen from your jewelry. This does not use a match.</div>` : ""}
           ${state.screen === "suggestion" && !state.plan ? `<div class="banner">${leftLine(state.freeLeft)}</div>` : ""}
           <div class="silk" style="background-image:url('../assets/outfit-western.jpg')"></div>
           <p class="meta">For this outfit.</p>
-          <div class="pair">${tile(first, "swap")}${tile(second, "swap")}</div>
+          <div class="pair">${tile(first, "stay")}${tile(second, "stay")}</div>
           <p class="reason">${reason}</p>
           ${state.boxCount > 1 ? other : ""}
           <div style="height:12px"></div>
           <div class="row-actions">
             <button class="btn" type="button" data-save="1">Save this look</button>
-            ${state.boxCount > 1 ? `<button class="btn line" type="button" data-go="swap">Swap</button>` : ""}
+            ${state.boxCount > 1 ? `<button class="btn line" type="button" data-go="swap">Choose a different piece</button>` : ""}
           </div>
-          ${state.boxCount > 1 ? `<button class="btn ghost" type="button" data-go="suggestion" data-toast="Another piece from your jewelry">Try another piece</button>` : ""}
         </div>`, null);
     }
-    case "swap":
+    case "swap": {
+      const shown = state.storePair === "stronger" ? [p[2], p[3]] : [p[0], p[1]];
+      const choices = p.filter((item) => shown.some((current) => current.cat === item.cat) && !shown.some((current) => current.id === item.id));
       return phone(`<div class="nav"><h2>Wear this</h2></div><div class="scroll"></div>
         <div class="dim" data-go="suggestion"></div>
         <div class="sheet">
           <div class="grab"></div>
-          <div class="nav">${backBtn("suggestion")}<h2 style="font-family:var(--serif);font-weight:500;margin:0">Swap earrings</h2><span style="width:44px"></span></div>
-          ${p.filter(x => x.cat === "Earrings").map(x => `<button class="rowlink" type="button" data-go="suggestion">${x.name}<small>${{ Delicate: "Fine", Everyday: "Simple", Festive: "Celebration", Statement: "Bold" }[x.weight]}</small></button>`).join("")}
+          <div class="nav">${backBtn("suggestion")}<h2 style="font-family:var(--serif);font-weight:500;margin:0">Choose a different piece</h2><span style="width:44px"></span></div>
+          ${choices.map(x => `<button class="rowlink" type="button" data-go="suggestion">${x.name}<small>${{ Delicate: "Fine", Everyday: "Simple", Festive: "Celebration", Statement: "Bold" }[x.weight]}</small></button>`).join("")}
         </div>`, null);
+    }
     case "looks-empty":
       return phone(`<div class="nav"><h2>Looks</h2><button class="icon-btn" type="button" data-go="calendar" aria-label="Calendar">Calendar</button></div>
         <div class="scroll" style="display:flex;flex-direction:column">
@@ -592,14 +587,15 @@ function screens() {
           <button class="rowlink" type="button" data-go="privacy">What leaves this iPhone<small>The outfit photo and the details of your pieces</small></button>
           <button class="rowlink" type="button" data-go="tips">Photo tips<small>Clear daylight. One piece, or all of them</small></button>
           <button class="rowlink" type="button" data-face="1">Face ID<small><span class="${state.face ? "on" : "off"}">${state.face ? "On." : "Off."}</span> ${state.face ? "Tray asks when you open it" : "Your jewelry stays unlocked"}</small></button>
-          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>Let Tray choose<small>${state.plan === "year" ? "A year · $29.99" : state.plan === "month" ? "A month · $4.99" : "Three matches, once. Then $29.99 a year, or $4.99 a month."}</small></button>
+          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>${state.plan === "year" ? "Manage the year" : state.plan === "month" ? "Manage the month" : "$29.99 a year"}<small>${state.plan === "year" || state.plan === "month" ? "Opens where you pay Apple." : "Or $4.99 a month. Three matches come first."}</small></button>
           <button class="rowlink" type="button" data-restore="1">Restore purchase<small>On this iPhone</small></button>
           <button class="rowlink" type="button" data-copy="1">Save a copy<small>A page of your jewelry</small></button>
+          <button class="rowlink" type="button" data-go="history">History<small>When each piece was saved</small></button>
           <button class="rowlink" type="button" data-go="help">Help<small>Questions, and how to reach us</small></button>
           <button class="rowlink" type="button" data-go="terms">Terms</button>
           <button class="rowlink danger" type="button" data-go="erase1">Erase everything</button>
         </div>
-        <p class="build">Tray 1.0.0(1)</p>`, "Settings");
+        <p class="build">Tray on this iPhone · 1.0.0 (1)</p>`, "Settings");
     case "privacy":
       return phone(`<div class="nav">${backBtn(state.legalFrom || "settings")}<h2>Privacy</h2><span style="width:44px"></span></div>
         <div class="scroll">
@@ -622,6 +618,16 @@ function screens() {
           ${HELP.map(([q, a]) => `<div class="step"><div><b>${q}</b><span>${a}</span></div></div><div style="height:8px"></div>`).join("")}
           <p class="lead">Write to <a href="mailto:senthil930@gmail.com">senthil930@gmail.com</a>.</p>
           <button class="btn" type="button" data-go="settings">Done</button>
+        </div>`, null);
+    case "history":
+      return phone(`<div class="nav">${backBtn("settings")}<h2>History</h2><span style="width:44px"></span></div>
+        <div class="scroll">
+          ${[
+            ["ring", "Rose gold ring", "December 8, 2026, 5:17 PM"],
+            ["nose", "Nose pin", "December 8, 2026, 4:02 PM"],
+            ["jhumka", "Jhumkas", "December 7, 2026, 11:20 AM"],
+            ["studs", "Small gold studs", "December 6, 2026, 9:05 AM"]
+          ].map(([id, name, when]) => `<button class="rowlink history" type="button" data-go="piece"><img class="thumb" src="../assets/jewel-${id}.jpg" alt=""><span>${name}<small>${when}</small></span></button>`).join("")}
         </div>`, null);
     case "copy":
       return phone(`<div class="nav">${backBtn("settings")}<h2>Save a copy</h2><span style="width:44px"></span></div>
@@ -872,6 +878,7 @@ document.body.addEventListener("click", (event) => {
     if (t.dataset.jump === "share") state.shareFrom = "suggestion";
     if (t.dataset.jump === "privacy" || t.dataset.jump === "terms") state.legalFrom = "settings";
     if (t.dataset.jump === "discard") state.discardFrom = "confirm";
+  if (t.dataset.jump === "piece") state.pieceFrom = "box";
     go(t.dataset.jump);
     return;
   }
@@ -913,6 +920,7 @@ document.body.addEventListener("click", (event) => {
     });
     return;
   }
+  if (t.dataset.go === "piece") state.pieceFrom = state.screen === "history" ? "history" : "box";
   if (t.dataset.go === "discard") state.discardFrom = state.screen === "table-found" ? "table-found" : "confirm";
   if (t.dataset.go === "share") state.shareFrom = state.screen === "look" ? "look" : "suggestion";
   if (t.dataset.go === "calendar") state.calendarHasLook = state.saved || state.screen === "looks";

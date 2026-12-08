@@ -64,4 +64,27 @@ function friendlyDay(key) {
   return MONTHS[parsed.month] + " " + parsed.day + ", " + parsed.year;
 }
 
-module.exports = { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay };
+function savedWhen(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return "";
+  let hour = date.getHours();
+  const suffix = hour >= 12 ? "PM" : "AM";
+  hour = hour % 12;
+  if (hour === 0) hour = 12;
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return MONTHS[date.getMonth()] + " " + date.getDate() + ", " + date.getFullYear() + ", " + hour + ":" + minutes + " " + suffix;
+}
+
+function historyOrder(pieces) {
+  return (Array.isArray(pieces) ? pieces : []).filter((piece) => piece && piece.id).slice().sort((a, b) => {
+    const left = Date.parse(a.createdAt);
+    const right = Date.parse(b.createdAt);
+    const aOk = Number.isFinite(left);
+    const bOk = Number.isFinite(right);
+    if (aOk && bOk && left !== right) return right - left;
+    if (aOk !== bOk) return aOk ? -1 : 1;
+    return 0;
+  });
+}
+
+module.exports = { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay, savedWhen, historyOrder };

@@ -72,6 +72,7 @@ function dismissTo(state) {
       return state.legalFrom || "settings";
     case "tips":
     case "copy":
+    case "history":
     case "help":
     case "erase1":
     case "erase2":
@@ -92,7 +93,7 @@ const KNOWN = new Set([
   "quality", "confirm", "discard", "storage", "piece", "edit", "delete-piece",
   "set", "outfit", "bad", "waiting", "paywall", "suggestion", "offline",
   "looks", "calendar", "look", "delete-look", "share", "settings", "privacy",
-  "tips", "copy", "help", "terms", "erase1", "erase2", "lock"
+  "tips", "copy", "history", "help", "terms", "erase1", "erase2", "lock"
 ]);
 
 function reduceNav(state, action) {

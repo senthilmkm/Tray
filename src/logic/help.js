@@ -5,7 +5,7 @@ const HELP = [
   ["Can I photograph every piece at once?", "Yes. Tap Add a piece, then All of them. Leave space between each piece, on a plain table or floor, in clear daylight. A pair worn together stays together."],
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
-  ["What does \"Chosen on this iPhone.\" mean?", "Tray picked from the pieces on this iPhone. This does not use one of your three matches."],
+  ["What does \"Chosen from your jewelry.\" mean?", "Tray picked from the pieces on this iPhone. This does not use a match."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],
   ["If I delete Tray and install it again?", "The three matches do not come back. Your jewelry is gone, because the photos were only on this iPhone. Restore purchase brings a year or a month back."],
   ["If I get a new iPhone?", "A backup brings your jewelry and your saved looks with you. Deleting Tray removes the photos."],

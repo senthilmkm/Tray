@@ -149,6 +149,19 @@ function replacePiece(combo, pool, id) {
   };
 }
 
+function changeLine(shownPieces, allPieces) {
+  const categories = [];
+  const shown = Array.isArray(shownPieces) ? shownPieces : [];
+  const all = Array.isArray(allPieces) ? allPieces : [];
+  shown.forEach((current) => {
+    if (!current || !current.category || categories.includes(current.category)) return;
+    if (all.some((item) => item && item.category === current.category && item.id !== current.id)) categories.push(current.category);
+  });
+  if (categories.length === 1) return { label: "Choose different " + String(categories[0]).toLowerCase(), category: categories[0] };
+  if (categories.length > 1) return { label: "Choose a different piece", category: "" };
+  return null;
+}
+
 function filterPieces(pieces, query, chips) {
   const text = (query || "").trim().toLowerCase();
   const selected = chips || [];
@@ -168,6 +181,7 @@ module.exports = {
   replacePiece,
   describeCombo,
   swapPiece,
+  changeLine,
   filterPieces,
   metalScore
 };

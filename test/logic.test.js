@@ -6,11 +6,11 @@ const jpeg = require("jpeg-js");
 const { HELP } = require("../src/logic/help");
 const { PAYWALL, PHRASES, visibleCopy, jargonIn } = require("../src/logic/copy");
 const { pagePadding, gridColumns, tileWidth, welcomeFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows } = require("../src/logic/layout");
-const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay } = require("../src/logic/calendar");
+const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay, savedWhen, historyOrder } = require("../src/logic/calendar");
 const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
 const contract = require("../src/logic/contract");
 const crypto = require("crypto");
-const { weightRank, shortlist, choose, replacePiece, describeCombo, swapPiece, filterPieces, metalScore } = require("../src/logic/match");
+const { weightRank, shortlist, choose, replacePiece, describeCombo, swapPiece, changeLine, filterPieces, metalScore } = require("../src/logic/match");
 const allowance = require("../src/logic/allowance");
 const answer = require("../src/logic/answer");
 const storage = require("../src/logic/storage");
@@ -58,7 +58,9 @@ test("visible words stay plain", () => {
   assert.match(PAYWALL.once, /once/);
   assert.match(PAYWALL.lead, /A year is the main choice/);
   assert.match(PAYWALL.renew, /within the day before it renews/);
-  assert.equal(PHRASES.onPhone, "Chosen on this iPhone.");
+  assert.equal(PHRASES.onPhone, "Chosen from your jewelry.");
+  assert.equal(PHRASES.onPhoneDetail, "This does not use a match.");
+  assert.equal(PAYWALL.title, "A year with Tray.");
   const spoken = visibleCopy().concat(HELP.flat());
   ["cropped", "crop", "pdf", "frame", "cloud", "gallery", "box", "set", "sets"].forEach((word) => {
     spoken.forEach((line) => assert.equal(new RegExp("\\b" + word + "\\b", "i").test(line), false, word + " in " + line));
@@ -66,7 +68,7 @@ test("visible words stay plain", () => {
   assert.equal(PHRASES.couldNotRead, "Tray could not read this photo. Type the details, then save.");
   assert.equal(PHRASES.nameEach, "Name each piece, then save.");
   assert.equal(PHRASES.alreadyThere, "These pieces are already in your jewelry.");
-  assert.equal(PHRASES.fromPhoto, "From this photo.");
+  assert.equal(PHRASES.fromPhoto, "This photo shows the other pieces too.");
   assert.equal(PHRASES.typeName, "Type a name, then save.");
 });
 
@@ -111,9 +113,9 @@ test("layout, presses, and the build line", () => {
   assert.equal(pressReady(1200), true);
   markNavigation();
   assert.equal(pressReady(0), false);
-  assert.equal(buildLabel("", ""), "Tray 1.0.0(1)");
-  assert.equal(buildLabel("1.0.0", "1", "Tray"), "Tray 1.0.0(1)");
-  assert.equal(buildLabel("1.0", "12"), "Tray 1.0(12)");
+  assert.equal(buildLabel("", ""), "Tray on this iPhone · 1.0.0 (1)");
+  assert.equal(buildLabel("1.0.0", "1", "Tray"), "Tray on this iPhone · 1.0.0 (1)");
+  assert.equal(buildLabel("1.0", "12"), "Tray on this iPhone · 1.0 (12)");
 });
 
 test("calendar math uses the real month", () => {
@@ -155,6 +157,27 @@ test("calendar math uses the real month", () => {
   assert.equal(friendlyDay("2028-02-29"), "February 29, 2028");
   assert.equal(friendlyDay("nope"), "nope");
   assert.equal(friendlyDay(), "");
+  const evening = new Date(2026, 11, 8, 17, 7);
+  const morning = new Date(2026, 11, 8, 9, 5);
+  assert.equal(savedWhen(evening), "December 8, 2026, 5:07 PM");
+  assert.equal(savedWhen(morning.toISOString()), "December 8, 2026, 9:05 AM");
+  assert.equal(savedWhen(new Date(2026, 11, 8, 12, 0)), "December 8, 2026, 12:00 PM");
+  assert.equal(savedWhen(new Date(2026, 11, 8, 0, 5)), "December 8, 2026, 12:05 AM");
+  assert.equal(savedWhen(""), "");
+  assert.equal(savedWhen(null), "");
+  assert.equal(savedWhen("nope"), "");
+  const ordered = historyOrder([
+    { id: "old", createdAt: morning.toISOString() },
+    null,
+    { createdAt: evening.toISOString() },
+    { id: "new", createdAt: evening.toISOString() },
+    { id: "same", createdAt: evening.toISOString() },
+    { id: "none" },
+    { id: "blank" }
+  ]);
+  assert.deepEqual(ordered.map((item) => item.id), ["new", "same", "old", "none", "blank"]);
+  assert.deepEqual(historyOrder([{ id: "none" }, { id: "new", createdAt: evening.toISOString() }]).map((item) => item.id), ["new", "none"]);
+  assert.deepEqual(historyOrder(null), []);
 });
 
 test("a dark frame is not usable and the clothing crop drops the top", () => {
@@ -277,6 +300,19 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(describeCombo([]), "");
   assert.equal(describeCombo([{}]), "");
   assert.equal(describeCombo([null]), "");
+  const earrings = changeLine(
+    [piece("studs", { category: "Earrings" })],
+    [piece("studs", { category: "Earrings" }), piece("hoops", { category: "Earrings" })]
+  );
+  assert.deepEqual(earrings, { label: "Choose different earrings", category: "Earrings" });
+  const both = changeLine(
+    [piece("studs", { category: "Earrings" }), piece("chain", { category: "Necklace" })],
+    [piece("studs"), piece("hoops", { category: "Earrings" }), piece("chain", { category: "Necklace" }), piece("haar", { category: "Necklace" })]
+  );
+  assert.deepEqual(both, { label: "Choose a different piece", category: "" });
+  assert.equal(changeLine([piece("only")], [piece("only")]), null);
+  assert.equal(changeLine(null, null), null);
+  assert.equal(changeLine([null, { id: "bare" }, piece("studs"), piece("studs")], [null, piece("hoops")]).label, "Choose different earrings");
   assert.equal(describeCombo([piece("a", { metal: "Gold" })]), "Gold with this color.");
   assert.equal(describeCombo([piece("a", { metal: "Gold" })], "warm"), "Gold with this warm color.");
   assert.equal(describeCombo([piece("a", { metal: "Silver" })], "cool"), "Silver with this cool color.");
@@ -644,6 +680,7 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "match" })), "offline");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "" })), "suggestion");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "look" })), "look");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "history" })), "settings");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "privacy", legalFrom: "" })), "settings");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "terms", legalFrom: "paywall" })), "paywall");
   assert.equal(nav.linkScreen(""), "");
@@ -1017,6 +1054,24 @@ test("the iPhone app is valid JavaScript", () => {
   assert.equal(/contentFit="cover"/.test(source), false);
   assert.match(source, /welcomeFrame\(width\)/);
   assert.match(source, /markColor=\{data\.faceId \? "#1B7F4E" : "#8C2F2A"\}/);
+  assert.match(source, /Wear the /);
+  assert.match(source, /\$29\.99 a year/);
+  assert.match(source, /Manage the year/);
+  assert.match(source, /Manage the month/);
+  assert.match(source, /Or \$4\.99 a month/);
+  assert.match(source, /When each piece was saved/);
+  assert.match(source, /returnTo: "history"/);
+  assert.equal(source.includes("Year or month"), false);
+  assert.equal(source.includes("jewelryOverflow"), false);
+  assert.match(source, /title="Wear this"/);
+  assert.equal(source.includes("Try another piece"), false);
+  assert.equal(source.includes("Let Tray choose"), false);
+  const saveLookFn = source.slice(source.indexOf("function saveCurrentLook"), source.indexOf("function saveCurrentLook") + 800);
+  assert.equal(saveLookFn.includes('screen: "look"'), false);
+  assert.match(saveLookFn, /PHRASES\.savedLook/);
+  const tiles = fs.readFileSync(path.join(__dirname, "..", "src", "ui", "parts.js"), "utf8");
+  assert.match(tiles, /piece\.photo \?/);
+  assert.equal(/piece\.shared \?/.test(tiles), false);
   const device = fs.readFileSync(path.join(__dirname, "..", "src", "io", "device.js"), "utf8");
   const config = fs.readFileSync(path.join(__dirname, "..", "app.json"), "utf8");
   assert.match(device, /Open your jewelry/);

@@ -1,5 +1,5 @@
 const PAYWALL = {
-  title: "Let Tray choose.",
+  title: "A year with Tray.",
   lead: "Three matches come with Tray, once. Then $29.99 a year, or $4.99 a month. A year is the main choice.",
   once: "Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.",
   renew: "Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your Apple ID is charged for the renewal within the day before it renews. Your jewelry stays on this iPhone.",
@@ -10,8 +10,8 @@ const PAYWALL = {
 };
 
 const PHRASES = {
-  onPhone: "Chosen on this iPhone.",
-  onPhoneDetail: "This does not use one of your three matches.",
+  onPhone: "Chosen from your jewelry.",
+  onPhoneDetail: "This does not use a match.",
   savedLook: "Saved to Looks.",
   savedPiece: "Saved with your jewelry.",
   lastPiece: "This is the last piece that fits.",
@@ -20,7 +20,7 @@ const PHRASES = {
   appleSubscriptions: "Opens where you pay Apple, in Settings.",
   yearToast: "A year with Tray.",
   monthToast: "A month with Tray.",
-  buildFallback: "Tray 1.0.0(1)",
+  buildFallback: "Tray on this iPhone · 1.0.0 (1)",
   matchesStay: "Matches already used stay used.",
   eraseKeepsPlan: "This does not cancel the year or the month.",
   unreadable: "Your jewelry is still on this iPhone. Tray will keep trying to open it.",
@@ -29,7 +29,7 @@ const PHRASES = {
   couldNotRead: "Tray could not read this photo. Type the details, then save.",
   nameEach: "Name each piece, then save.",
   alreadyThere: "These pieces are already in your jewelry.",
-  fromPhoto: "From this photo.",
+  fromPhoto: "This photo shows the other pieces too.",
   typeName: "Type a name, then save.",
   nothingSent: "Nothing was sent.",
   storeLater: "The year and the month open in Apple when Tray is installed from the App Store."

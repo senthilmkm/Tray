@@ -52,14 +52,14 @@ Match is one tap from any tab. If she has not accepted the photo disclosure, Mat
 - The photo tip can be skipped. The camera still opens.
 - Disclosure is one screen, the first time she matches. Not now returns her to where she was. Match asks again later.
 - Closing a suggestion does not ask “are you sure.” The outfit photo is simply not kept.
-- Swap and Not this stay on the phone. The outfit is not uploaded again.
+- Choosing a different piece stays on the phone. The outfit is not uploaded again.
 - The only two-step confirm is Erase everything.
 - Save is one tap. A line appears: “Saved to Looks.” She stays on the suggestion.
-- Adding and browsing work with no connection. Matching still shows a combination, labeled “Chosen on this iPhone.”
+- Adding and browsing work with no connection. Matching still shows a combination, labeled “Chosen from your jewelry. This does not use a match.”
 - Match with an empty box opens Add a piece, on the choice between one set and all of them. The camera stays closed, and a match is not spent. One set still gets a combination, with the line “Your box has one piece.”
 - After an outfit match, the iPhone remembers the outfit and the set ids that were chosen. The same outfit, while those sets are unchanged, opens the saved match and makes no Gemini call. A new outfit is one new call. Adding or removing a set matches that outfit again, once, and the new result replaces the saved one.
 - Three matches are included, once. The next one opens the paywall. The year is the primary button: $29.99 a year, or $4.99 a month.
-- Not now on the paywall still shows a combination, labeled “Chosen on this iPhone.” Opened from Settings, Not now returns to Settings.
+- Not now on the paywall still shows a combination, labeled “Chosen from your jewelry. This does not use a match.” Opened from Settings, Not now returns to Settings.
 - Restore stays on Settings. A line says the purchase is restored, or that there is nothing to restore. Erasing the box does not cancel the subscription, and it does not return a stylist match.
 
 ## iPhone sizes
@@ -82,7 +82,7 @@ Writing a description and matching an outfit are different calls.
 3. Otherwise the phone shortlists at most eight sets, then one Gemini call receives the cropped outfit and those eight descriptions. Jewelry photos are not in this call. The key stays on a server. Logs are not donated for training. The first three outfit calls are free, once. A description call is not one of those three. After the three, the stylist is $4.99 a month or $29.99 a year. The on-phone combination stays free and does not spend a match.
 4. The model returns ids only. The phone writes the sentence, fills a partner, and offers a lighter or heavier piece when one exists. She sees one combination: a single piece, or two from different categories. A second combination appears only when its weight is different. The iPhone stores the outfit, the chosen set ids, and the match.
 5. If a chosen piece is in a set, the phone fills an empty category with the partner.
-6. No connection, a bad answer, or a call that fails after it is accepted: the on-phone combination, with the line “Chosen on this iPhone.” A failed call gives the match back. Swap and Not this stay on the phone and do not send the outfit again.
+6. No connection, a bad answer, or a call that fails after it is accepted: the on-phone combination, with the line “Chosen from your jewelry. This does not use a match.” A failed call gives the match back. Choosing a different piece stays on the phone and does not send the outfit again.
 
 The screens never say Gemini, server, stylist, DeviceCheck, transaction, sandbox, or OTA. They say Tray is choosing from her box. A match, a year, a month, and Apple are enough.
 
@@ -150,9 +150,9 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Choosing | Arrives on its own at the suggestion. While any of the three remain, a line counts them: “2 matches left.” If this outfit was already matched with the same sets, Choosing does not open and the saved match is shown. If she cancels, an answer that arrives later is ignored | Cancel → Box. The request is dropped, and the match is not spent |
 | Paywall | $29.99 a year, or $4.99 a month. The screen also says the three matches are once, that deleting a look or deleting Tray does not bring them back, that jewelry stays on the iPhone, and that it renews until she cancels with Apple. Terms and Privacy open those screens | Not now → the on-phone suggestion. Cancelling the Apple sheet returns here. From Settings, Not now → Settings. Terms and Privacy return here when opened from here |
 | Suggestion | Save → stays here, adds to Looks. Share → Share card | Close → Box. Not saved. Outfit photo is not kept |
-| Chosen on this iPhone | Same as Suggestion. The only line is “Chosen on this iPhone.” | Close → Box |
-| Swap | Tap a piece in the same category → Suggestion | Close → Suggestion |
-| Not this | The phone replaces that piece from the shortlist | No extra screen. If nothing remains, the line says this is the last piece that fits |
+| Wear this, on this iPhone | Same as Suggestion. The title stays Wear this. The line is “Chosen from your jewelry. This does not use a match.” | Close → Box |
+| Choose a different piece | The button names one category when only that category can change, as in “Choose different earrings.” Otherwise it says “Choose a different piece.” Tap a piece in the list → Suggestion. The photos on Wear this are not buttons | Close → Suggestion |
+| Wear the other pairing | The button names the piece, as in “Wear the jhumkas instead.” | No extra screen |
 
 ### Looks
 
@@ -176,11 +176,12 @@ This is the viral loop. No account, no feed. The card is made to be posted. Jewe
 
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
-| Settings | Rows. Let Tray choose opens the paywall, or the Apple subscription sheet if she already pays. Restore stays here. The bottom line is the build, Tray 1.0.0(1), and it is not a button | Tabs |
+| Settings | Rows. $29.99 a year opens the paywall. The line under it says or $4.99 a month, and that three matches come first. After she pays, the row says Manage the year or Manage the month and opens the Apple subscription sheet. Restore stays here. The bottom line is the build, Tray on this iPhone · 1.0.0 (1), and it is not a button | Tabs |
 | What is sent | Done → the screen that opened it | Close → that same screen |
 | Photo tips | Done → Settings | Close → Settings |
 | Face ID | The switch. Off by default. Turning it on asks the next time she opens Tray | Leaving the screen keeps the switch where she put it. iOS cancel on the system prompt leaves it off |
 | Save a copy | Share the PDF of photos, names, and metals. Made on the phone | Close → Settings |
+| History | Each saved piece, newest first, with its photo and the time it was saved. Tap a piece → Piece. Back from that piece returns here | Close → Settings |
 | Help | The same questions as `docs/support.html` | Close → Settings |
 | Terms | The same facts as `docs/terms.html` | Done → the screen that opened it, Settings or the paywall |
 | Restore | Stays on Settings. A line says the purchase is restored, or that there is nothing to restore | The only action is that line |
@@ -206,7 +207,7 @@ A new person should understand every screen without a glossary. The app says mat
 
 React Native, iPhone only. One layout from the SE through the Pro Max, using the sizes above. Safe areas, Dynamic Type, and no button clipped off the bottom of an SE.
 
-When the project is created it includes Expo, `expo-updates`, `expo-application`, `expo-secure-store`, `expo-file-system`, `expo-camera`, `expo-image-picker`, `expo-local-authentication`, `expo-print`, `expo-sharing`, `react-native-gesture-handler`, `react-native-screens`, `react-native-safe-area-context`, and StoreKit. A press uses the gesture-handler press. EAS builds the store binary. `autoIncrement` raises the build number on each store build. The line at the bottom of Settings reads that number, as in Tray 1.0.0(1). An EAS Update ships a JavaScript change without a new build number and without touching the box.
+When the project is created it includes Expo, `expo-updates`, `expo-application`, `expo-secure-store`, `expo-file-system`, `expo-camera`, `expo-image-picker`, `expo-local-authentication`, `expo-print`, `expo-sharing`, `react-native-gesture-handler`, `react-native-screens`, `react-native-safe-area-context`, and StoreKit. A press uses the gesture-handler press. EAS builds the store binary. `autoIncrement` raises the build number on each store build. The line at the bottom of Settings reads that number, as in Tray on this iPhone · 1.0.0 (1). An EAS Update ships a JavaScript change without a new build number and without touching the box.
 
 A store build, an update, or an EAS Update does not clear the box, the looks, the photos, the Face ID choice, or a paid plan. There is no trial period. The three included matches are not a trial. If the saved shape changes, the app migrates the old files. It never deletes them and starts over. The first open, with an empty box, does not crash. An iPhone backup brings the box and the looks to a new phone. Deleting the app removes the photos, because they were never uploaded. The three matches and a purchase stay with Apple. Restore purchase brings the plan back. When a year or a month ends, the box stays, and choosing returns to the on-phone combination until she pays again.
 
@@ -241,7 +242,7 @@ An outfit call happens only when the outfit is new, or the descriptions have cha
 3. The phone builds a key from the resized crop plus each set’s id, category, metal, weight, and line. The same key opens the saved match. No call. Adding, removing, or editing a sent field changes the key, so the next time she matches that outfit is one new call, and the new result replaces the saved one. Editing a note that is not sent does not change the key.
 4. Until the function can confirm a free match or a plan, the phone shows its own combination and does not call.
 5. The phone shortlists at most eight sets. One call sends the crop, the tone, and those eight lines.
-6. Swap, Not this, save, share, and delete stay on the phone.
+6. Choosing a different piece, save, share, and delete stay on the phone.
 
 A description call does not use one of the three outfit matches. Cancel on Choosing, before the function accepts the outfit call, does not spend one. No connection before that acceptance does not spend one. A failed outfit call gives the match back. A limit on how often she can ask does not spend one, and it does not call the model.
 

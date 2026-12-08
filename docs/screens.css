@@ -509,6 +509,8 @@
     padding: 14px; margin-bottom: 8px; font-size: 16px; color: inherit;
     min-height: 50px;
   }
+  .rowlink.history { display: flex; align-items: center; gap: 12px; }
+  .rowlink.history .thumb { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: #F7F1E8; flex-shrink: 0; }
   .rowlink small { display: block; color: var(--soft); font-size: 13px; margin-top: 2px; }
   .rowlink small .on { color: #1B7F4E; font-weight: 600; }
   .rowlink small .off { color: #8C2F2A; font-weight: 600; }

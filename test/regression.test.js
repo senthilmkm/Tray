@@ -138,7 +138,9 @@ test.describe("regression", { concurrency: false }, () => {
       assert.match(paywall, /outfit-western\.jpg/);
       click('[data-paywall-dismiss="1"]');
       assert.equal(Tray.state.screen, "offline");
-      assert.match(glass(), /Chosen on this iPhone/);
+      assert.match(glass(), /Chosen from your jewelry/);
+      assert.match(glass(), /This does not use a match/);
+      assert.match(glass(), /Wear this/);
       Tray.state.paywallFrom = "match";
       Tray.state.screen = "paywall";
       Tray.draw();
@@ -340,7 +342,7 @@ test.describe("regression", { concurrency: false }, () => {
     assert.match(frames[2].innerHTML, /Short chain/);
     assert.match(frames[3].innerHTML, /Jhumkas/);
     assert.match(frames[3].innerHTML, /Temple haar/);
-    assert.match(frames[3].innerHTML, /Stronger · Small gold studs/);
+    assert.match(frames[3].innerHTML, /Wear the Small gold studs instead/);
     frames[2].querySelector("[data-pair]").click();
     assert.equal(Tray.state.storePair, "stronger");
     document.querySelectorAll("#store article")[3].querySelector("[data-pair]").click();
@@ -383,11 +385,17 @@ test.describe("regression", { concurrency: false }, () => {
 
   test("not this, swap, bad photo, denied camera, and quality stay on the phone", () => {
     click('[data-jump="suggestion"]');
-    press('<button class="btn ghost" type="button" data-go="suggestion" data-toast="Another piece from your jewelry">Try another piece</button>');
-    assert.match(glass(), /Another piece from your jewelry/);
+    assert.match(glass(), /Wear the Jhumkas instead/);
+    assert.match(glass(), /Choose a different piece/);
+    assert.doesNotMatch(glass(), /Try another piece/);
     assert.equal(Tray.state.freeLeft, 3);
     click('[data-go="swap"]');
     assert.equal(Tray.state.screen, "swap");
+    assert.match(glass(), /Choose a different piece/);
+    Tray.state.storePair = "stronger";
+    click('[data-jump="swap"]');
+    assert.match(glass(), /Small gold studs/);
+    Tray.state.storePair = "";
     click('[data-go="suggestion"]');
     click('[data-jump="bad"]');
     click('[data-go="outfit"]');

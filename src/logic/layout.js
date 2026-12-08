@@ -52,7 +52,7 @@ function buildLabel(version, build, name) {
   const safeName = name || "Tray";
   const safeVersion = version || "1.0.0";
   const safeBuild = build || "1";
-  return safeName + " " + safeVersion + "(" + safeBuild + ")";
+  return safeName + " on this iPhone · " + safeVersion + " (" + safeBuild + ")";
 }
 
 module.exports = { pagePadding, gridColumns, tileWidth, welcomeFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows };
