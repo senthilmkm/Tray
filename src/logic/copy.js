@@ -27,6 +27,9 @@ const PHRASES = {
   storageFull: "Nothing was saved. Your jewelry is unchanged.",
   tooDark: "That photo is too dark to read.",
   couldNotRead: "Tray could not read this photo. Type the details, then save.",
+  nameEach: "Name each piece, then save.",
+  alreadyThere: "These pieces are already in your jewelry.",
+  fromPhoto: "From this photo.",
   typeName: "Type a name, then save.",
   nothingSent: "Nothing was sent.",
   storeLater: "The year and the month open in Apple when Tray is installed from the App Store."

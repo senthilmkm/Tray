@@ -20,7 +20,7 @@ const SCREENS = [
   ["Add", "add-choice", "One piece or all of them", "Back → jewelry"],
   ["Add", "tip", "Photo tip", "Back → the choice"],
   ["Add", "table-tip", "All of them", "Back → the choice"],
-  ["Add", "table-found", "Sets she names", "Back → the choice"],
+  ["Add", "table-found", "Pieces in this photo", "Back → discard. The pieces are not added"],
   ["Add", "camera", "Piece camera", "Back → Add"],
   ["Add", "denied", "Camera denied", "Back → Add"],
   ["Add", "quality", "Quality warning", "Retake → camera"],
@@ -74,7 +74,8 @@ const initialState = {
   calYear: 2026,
   calMonth: 11,
   storePair: "",
-  look: "western"
+  look: "western",
+  discardFrom: "confirm"
 };
 const state = Object.assign({}, initialState);
 function reset() {
@@ -217,6 +218,19 @@ function task(title, body, footer) {
   `, null);
 }
 
+function foundPiece(name, category, metal, look) {
+  const chips = (values, selected) => values.map((value) =>
+    `<button class="mini${value === selected ? " on" : ""}" type="button" data-pick="one">${value}</button>`
+  ).join("");
+  return `<div class="found">
+    <div class="field"><label>Name</label><input value="${name}"></div>
+    <div class="field"><label>Category</label><div class="opts">${chips(["Earrings", "Necklace", "Bangles", "Ring", "Nose pin"], category)}</div></div>
+    <div class="field"><label>Metal</label><div class="opts">${chips(["Gold", "Silver", "Rose gold"], metal)}</div></div>
+    <div class="field"><label>How it looks</label><div class="opts">${chips(["Fine", "Simple", "Celebration", "Bold"], look)}</div></div>
+    <button class="remove" type="button" data-remove="1">Remove</button>
+  </div>`;
+}
+
 function screens() {
   const p = PIECES;
   switch (state.screen) {
@@ -226,7 +240,7 @@ function screens() {
         <p class="word">TRAY</p>
         <h1 class="t">The jewelry you already own.</h1>
         <p class="lead">Add it once, in clear daylight. Then photograph the outfit. Tray chooses what to wear with it, from the jewelry on this iPhone.</p>
-        <video class="welcome-clip" src="../assets/welcome-steps.mp4" autoplay muted loop playsinline aria-label="She photographs a piece, then the outfit, and Tray shows what to wear with it."></video>
+        <video class="welcome-clip" src="../assets/welcome-steps.mp4" autoplay muted loop playsinline aria-label="She photographs her jewelry, then the outfit, and Tray shows what to wear with it."></video>
         <div class="stack">
           <button class="btn" type="button" data-go="disclosure" data-skip-welcome="1">Continue</button>
         </div>
@@ -318,11 +332,17 @@ function screens() {
         </div>
       </div>`, null);
     case "table-found":
-      return phone(`<div class="nav">${backBtn("add-choice")}<h2>Pieces</h2><span style="width:44px"></span></div>
+      return phone(`<div class="nav">${backBtn("discard")}<h2>Pieces</h2><span style="width:44px"></span></div>
         <div class="scroll">
+          <img class="example" src="../assets/arrange-all.jpg" alt="Pieces spaced on a plain table, in clear daylight">
           <p class="lead">Name each piece in this photo.</p>
-          <p class="meta">Small gold studs · Gold · a pair</p>
-          <p class="meta">Short chain · Gold</p>
+          ${foundPiece("Small gold studs", "Earrings", "Gold", "Simple")}
+          ${foundPiece("Gold hoops", "Earrings", "Gold", "Simple")}
+          ${foundPiece("Silver hoops", "Earrings", "Silver", "Simple")}
+          ${foundPiece("Gold bangles", "Bangles", "Gold", "Simple")}
+          ${foundPiece("Short chain", "Necklace", "Gold", "Fine")}
+          ${foundPiece("Rose gold ring", "Ring", "Rose gold", "Fine")}
+          <button class="btn line" type="button">Another piece</button>
           <button class="btn" type="button" data-go="box" data-toast="Saved with your jewelry">Save</button>
         </div>`, null);
     case "tip":
@@ -381,14 +401,17 @@ function screens() {
           ${state.boxCount > 0 ? `<button class="rowlink" type="button" data-go="set">Worn with<small>None yet</small></button>` : ""}
           <button class="btn" type="button" data-go="box" data-toast="Saved with your jewelry">Save</button>
         </div>`, null);
-    case "discard":
-      return phone(`<div class="nav">${backBtn("confirm")}<span style="width:44px"></span><span style="width:44px"></span></div>
+    case "discard": {
+      const pieces = state.discardFrom === "table-found";
+      const back = pieces ? "table-found" : "confirm";
+      return phone(`<div class="nav">${backBtn(back)}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end">
         <h1 class="t">Discard this photo?</h1>
-        <p class="lead">The piece will not be added.</p>
-        <button class="btn" type="button" data-go="confirm">Keep editing</button>
+        <p class="lead">${pieces ? "The pieces will not be added." : "The piece will not be added."}</p>
+        <button class="btn" type="button" data-go="${back}">Keep editing</button>
         <button class="btn ghost danger" type="button" data-go="box">Discard photo</button>
       </div>`, null);
+    }
     case "storage":
       return phone(`<div class="nav">${backBtn("confirm")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end">
@@ -752,7 +775,7 @@ function draw() {
 }
 
 document.body.addEventListener("click", (event) => {
-  const t = event.target.closest("[data-go], [data-jump], [data-accept], [data-match], [data-save], [data-share], [data-copy], [data-size], [data-shutter], [data-plan], [data-paywall-dismiss], [data-restore], [data-manage], [data-face], [data-pick], [data-legal], [data-month], [data-look], [data-pair], #mode-flow, #mode-store");
+  const t = event.target.closest("[data-go], [data-jump], [data-accept], [data-match], [data-save], [data-share], [data-copy], [data-size], [data-shutter], [data-plan], [data-paywall-dismiss], [data-restore], [data-manage], [data-face], [data-pick], [data-legal], [data-month], [data-look], [data-pair], [data-remove], #mode-flow, #mode-store");
   if (!t || !$("glass")) return;
   if (t.dataset.clearSave) state.saved = false;
   if (t.dataset.fromSettings) state.paywallFrom = "settings";
@@ -848,6 +871,7 @@ document.body.addEventListener("click", (event) => {
     if (t.dataset.jump === "box") state.boxCount = 8;
     if (t.dataset.jump === "share") state.shareFrom = "suggestion";
     if (t.dataset.jump === "privacy" || t.dataset.jump === "terms") state.legalFrom = "settings";
+    if (t.dataset.jump === "discard") state.discardFrom = "confirm";
     go(t.dataset.jump);
     return;
   }
@@ -879,6 +903,17 @@ document.body.addEventListener("click", (event) => {
     draw();
     return;
   }
+  if (t.dataset.remove) {
+    const block = t.closest(".found");
+    if (block) block.remove();
+    const left = document.querySelectorAll(".found");
+    if (left.length < 2) left.forEach((node) => {
+      const button = node.querySelector("[data-remove]");
+      if (button) button.remove();
+    });
+    return;
+  }
+  if (t.dataset.go === "discard") state.discardFrom = state.screen === "table-found" ? "table-found" : "confirm";
   if (t.dataset.go === "share") state.shareFrom = state.screen === "look" ? "look" : "suggestion";
   if (t.dataset.go === "calendar") state.calendarHasLook = state.saved || state.screen === "looks";
   if (t.dataset.go === "privacy" || t.dataset.go === "terms") state.legalFrom = state.screen;

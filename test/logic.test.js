@@ -64,6 +64,9 @@ test("visible words stay plain", () => {
     spoken.forEach((line) => assert.equal(new RegExp("\\b" + word + "\\b", "i").test(line), false, word + " in " + line));
   });
   assert.equal(PHRASES.couldNotRead, "Tray could not read this photo. Type the details, then save.");
+  assert.equal(PHRASES.nameEach, "Name each piece, then save.");
+  assert.equal(PHRASES.alreadyThere, "These pieces are already in your jewelry.");
+  assert.equal(PHRASES.fromPhoto, "From this photo.");
   assert.equal(PHRASES.typeName, "Type a name, then save.");
 });
 
@@ -523,6 +526,25 @@ test("a later tap keeps the rest of the box readable", () => {
   assert.equal(missing.remembered.length, 1);
   assert.equal(storage.revise(storage.emptyData(), {}).seenWelcome, false);
   assert.equal(storage.revise(storage.emptyData()).plan, "");
+  const hash = "ab".repeat(32);
+  assert.equal(hash.length, 64);
+  assert.equal(storage.alreadyAdded(null, ""), false);
+  assert.equal(storage.alreadyAdded(box.pieces, "short"), false);
+  assert.equal(storage.alreadyAdded([{ source: hash }], hash), true);
+  assert.equal(storage.alreadyAdded([null, { source: "no" }], hash), false);
+  assert.equal(storage.alreadyAdded(null, hash), false);
+  const shared = storage.normalizePiece(piece("group", { shared: true, source: hash }));
+  assert.equal(shared.shared, true);
+  assert.equal(shared.source, hash);
+  const loose = storage.normalizePiece(piece("group", { shared: true, source: "not-a-hash" }));
+  assert.equal(loose.shared, true);
+  assert.equal(loose.source, "");
+  const alone = storage.normalizePiece(piece("group"));
+  assert.equal(alone.shared, false);
+  assert.equal(alone.source, "");
+  const keptGroup = storage.revise({ pieces: [piece("group", { shared: true, source: hash })] }, {});
+  assert.equal(keptGroup.pieces[0].shared, true);
+  assert.equal(keptGroup.pieces[0].source, hash);
 });
 
 test("navigation has one destination, and a late answer cannot win", () => {
@@ -603,7 +625,10 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage", returnTo: "edit" })), "edit");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage", returnTo: "table-found" })), "table-found");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage" })), "confirm");
-  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-found" })), "add-choice");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-found" })), "discard");
+  state = nav.reduceNav(Object.assign({}, nav.initialNav(), { screen: "table-found", returnTo: "box" }), { type: "dismiss" });
+  assert.equal(state.screen, "discard");
+  assert.equal(state.returnTo, "table-found");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "disclosure", returnTo: "" })), "box");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "edit", dirty: true })), "discard");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "edit", dirty: false })), "piece");
@@ -976,6 +1001,10 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /describeCombo\(picked, tone\)/);
   assert.match(source, /describeCombo\(shown\.alt, draft && draft\.tone\)/);
   assert.match(source, /size="large"/);
+  assert.match(source, /PHRASES\.nameEach/);
+  assert.match(source, /PHRASES\.alreadyThere/);
+  assert.match(source, /discardBack\.current = "table-found"/);
+  assert.match(source, /shared: true/);
   const device = fs.readFileSync(path.join(__dirname, "..", "src", "io", "device.js"), "utf8");
   const config = fs.readFileSync(path.join(__dirname, "..", "app.json"), "utf8");
   assert.match(device, /Open your jewelry/);

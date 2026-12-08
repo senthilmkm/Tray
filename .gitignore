@@ -11,3 +11,4 @@ credentials.json
 google-services.json
 GoogleService-Info.plist
 service-account*.json
+*.mp4

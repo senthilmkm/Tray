@@ -41,8 +41,15 @@ function normalizePiece(raw) {
     photo: String(raw.photo),
     setWith: raw.setWith ? String(raw.setWith) : "",
     createdAt: String(raw.createdAt || ""),
-    line: cleanLine(raw.line || raw.name || "Piece")
+    line: cleanLine(raw.line || raw.name || "Piece"),
+    source: /^[a-f0-9]{64}$/.test(String(raw.source || "")) ? String(raw.source) : "",
+    shared: raw.shared === true
   };
+}
+
+function alreadyAdded(pieces, source) {
+  if (!/^[a-f0-9]{64}$/.test(String(source || ""))) return false;
+  return (pieces || []).some((piece) => piece && piece.source === source);
 }
 
 function normalizeMemory(raw) {
@@ -225,6 +232,7 @@ module.exports = {
   keptPlan,
   photoFileName,
   normalizePiece,
+  alreadyAdded,
   migrate,
   revise,
   eraseBox,

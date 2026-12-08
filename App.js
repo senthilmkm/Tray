@@ -9,13 +9,13 @@ const { initialNav, reduceNav, showTabs, matchEntry, linkScreen, navigationHeld 
 const { allowPress, tileWidth, markNavigation, pieceCountLine, listOverflows } = require("./src/logic/layout");
 const { HELP } = require("./src/logic/help");
 const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT } = require("./src/logic/copy");
-const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece } = require("./src/logic/storage");
+const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece, alreadyAdded } = require("./src/logic/storage");
 const { shortlist, choose, replacePiece, describeCombo, swapPiece, filterPieces } = require("./src/logic/match");
 const { matchesLeftLine } = require("./src/logic/allowance");
 const { describedPiece, readAnswer } = require("./src/logic/answer");
 const { monthGrid, shiftMonth, dayKey, friendlyDay, looksOn } = require("./src/logic/calendar");
 const { inspectJpeg, fitJpeg } = require("./src/logic/frame");
-const { cleanLine, outfitKey } = require("./src/logic/contract");
+const { cleanLine, outfitKey, describeRequestId } = require("./src/logic/contract");
 const { sendCall } = require("./src/io/call");
 const { loadBox, saveBox, keepPhoto, holdFile } = require("./src/io/box");
 const { readBuildLabel, unlockBox, shareCopy, buyPlan, restorePlan, currentPlan, managePlan } = require("./src/io/device");
@@ -83,6 +83,8 @@ function Tray() {
   const preview = useRef(null);
   const swapCategory = useRef("");
   const storageFrom = useRef("confirm");
+  const photoSource = useRef("");
+  const discardBack = useRef("confirm");
   const jewelryView = useRef(0);
   const jewelryContent = useRef(0);
   const [jewelryOverflow, setJewelryOverflow] = useState(false);
@@ -230,6 +232,7 @@ function Tray() {
     markNavigation(now);
     flow.current += 1;
     setToast("");
+    if (navRef.current && navRef.current.screen === "table-found") discardBack.current = "table-found";
     setNav((current) => reduceNav(current, { type: "dismiss" }));
   }
 
@@ -264,11 +267,13 @@ function Tray() {
     }
     setDraft({ uri, kind, tone });
     if (dark) {
+      photoSource.current = bytes ? describeRequestId(bytes) : "";
       bytes = null;
       go({ type: "go", screen: kind === "outfit" ? "bad" : "quality", fromApp: true });
       return;
     }
     const fitted = bytes ? fitJpeg(bytes) : null;
+    photoSource.current = fitted ? describeRequestId(fitted) : "";
     bytes = null;
     if (kind === "outfit") {
       beginChoice(tone, fitted, ticket);
@@ -327,15 +332,20 @@ function Tray() {
 
   async function saveFoundSets() {
     const box = dataRef.current;
-    const named = foundSets.filter((item) => item.name.trim());
     if (!box || !draft || !draft.uri) return;
-    if (!named.length) {
-      setToast("Name each piece, then save.");
+    if (foundSets.some((item) => !(item.name || "").trim())) {
+      setToast(PHRASES.nameEach);
       return;
     }
+    if (alreadyAdded(box.pieces, photoSource.current)) {
+      setToast(PHRASES.alreadyThere);
+      return;
+    }
+    const named = foundSets.filter((item) => item.name.trim());
     if (!beginHold("save")) return;
     try {
       const stamp = Date.now();
+      const photo = await keepPhoto(draft.uri, photoSource.current ? "g" + photoSource.current.slice(0, 20) : stamp + "-table");
       const added = [];
       for (let index = 0; index < named.length; index += 1) {
         const item = named[index];
@@ -348,7 +358,9 @@ function Tray() {
           metal: item.metal,
           weight: item.weight || "Everyday",
           line: cleanLine(item.name),
-          photo: await keepPhoto(draft.uri, id),
+          photo,
+          source: photoSource.current,
+          shared: true,
           setWith: "",
           createdAt: new Date().toISOString()
         });
@@ -499,6 +511,10 @@ function Tray() {
       setToast(PHRASES.typeName);
       return;
     }
+    if (!edit.existing && alreadyAdded(box.pieces, photoSource.current)) {
+      setToast(PHRASES.alreadyThere);
+      return;
+    }
     if (!beginHold("save")) return;
     try {
       const id = edit.existing || String(Date.now());
@@ -511,6 +527,8 @@ function Tray() {
         weight: edit.weight,
         photo: await keepPhoto(draft ? draft.uri : edit.photo, id),
         line: cleanLine(edit.name || "Piece"),
+        source: edit.existing ? edit.source || "" : photoSource.current,
+        shared: edit.shared === true,
         setWith: edit.setWith || "",
         createdAt: edit.createdAt || new Date().toISOString()
       };
@@ -797,7 +815,10 @@ function Tray() {
       return (
         <View style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: pad }}>
-          <NavBar title="Pieces" onClose={hold === "save" ? null : () => go({ type: "go", screen: "add-choice" })} />
+          <NavBar title="Pieces" onClose={hold === "save" ? null : () => {
+            discardBack.current = "table-found";
+            go({ type: "go", screen: "discard" });
+          }} />
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
           {unread ? <Banner text={PHRASES.couldNotRead} /> : null}
@@ -811,6 +832,11 @@ function Tray() {
               <Choice label="Category" values={CATEGORIES} selected={item.category} onPick={(category) => setFoundSets((rows) => rows.map((row) => row.key === item.key ? Object.assign({}, row, { category }) : row))} />
               <Choice label="Metal" values={METALS} selected={item.metal} onPick={(metal) => setFoundSets((rows) => rows.map((row) => row.key === item.key ? Object.assign({}, row, { metal }) : row))} />
               <Choice label="How it looks" hint={WEIGHT_HINT} values={WEIGHTS} labels={WEIGHT_LABELS} selected={item.weight || "Everyday"} onPick={(weight) => setFoundSets((rows) => rows.map((row) => row.key === item.key ? Object.assign({}, row, { weight }) : row))} />
+              {foundSets.length > 1 ? (
+                <Tap label="Remove" onPress={() => setFoundSets((rows) => rows.filter((row) => row.key !== item.key))} style={{ alignSelf: "flex-start", marginTop: 4 }}>
+                  <Text style={{ color: "#8C2F2A", fontSize: 15 }}>Remove</Text>
+                </Tap>
+              ) : null}
             </View>
           ))}
           <Button kind="line" label="Another piece" onPress={() => setFoundSets((rows) => rows.concat(blankFound()))} />
@@ -904,7 +930,14 @@ function Tray() {
       return (
         <View style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: pad }}>
-          <NavBar title={editing ? "Edit" : "Save piece"} onClose={hold === "save" ? null : () => go({ type: "go", screen: editing && edit.dirty ? "discard" : editing ? "piece" : "discard" })} />
+          <NavBar title={editing ? "Edit" : "Save piece"} onClose={hold === "save" ? null : () => {
+            if (editing && !edit.dirty) {
+              go({ type: "go", screen: "piece" });
+              return;
+            }
+            discardBack.current = editing ? "edit" : "confirm";
+            go({ type: "go", screen: "discard" });
+          }} />
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
           {!editing && unread ? <Banner text={PHRASES.couldNotRead} /> : null}
@@ -928,13 +961,15 @@ function Tray() {
       );
     }
     if (nav.screen === "discard") {
+      const backScreen = discardBack.current === "table-found" ? "table-found" : discardBack.current === "edit" ? "edit" : "confirm";
+      const several = discardBack.current === "table-found";
       return page(
         page.end,
-        () => go({ type: "go", screen: edit.existing ? "edit" : "confirm" }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>{edit.existing ? "Discard these changes?" : "Discard this photo?"}</Text>,
-        <Text style={soft}>{edit.existing ? "Your changes will not be kept." : "The piece will not be added."}</Text>,
-        <Button label="Keep editing" onPress={() => go({ type: "go", screen: edit.existing ? "edit" : "confirm" })} />,
-        <Button kind="ghost" danger label={edit.existing ? "Discard changes" : "Discard photo"} onPress={() => go({ type: "go", screen: "box" })} />
+        () => go({ type: "go", screen: backScreen }),
+        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>{backScreen === "edit" ? "Discard these changes?" : "Discard this photo?"}</Text>,
+        <Text style={soft}>{backScreen === "edit" ? "Your changes will not be kept." : several ? "The pieces will not be added." : "The piece will not be added."}</Text>,
+        <Button label="Keep editing" onPress={() => go({ type: "go", screen: backScreen })} />,
+        <Button kind="ghost" danger label={backScreen === "edit" ? "Discard changes" : "Discard photo"} onPress={() => go({ type: "go", screen: "box" })} />
       );
     }
     if (nav.screen === "storage") {
@@ -984,6 +1019,8 @@ function Tray() {
                 metal: piece.metal,
                 weight: piece.weight,
                 photo: piece.photo,
+                source: piece.source || "",
+                shared: piece.shared === true,
                 setWith: piece.setWith,
                 createdAt: piece.createdAt,
                 dirty: false
@@ -996,6 +1033,7 @@ function Tray() {
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
           <Image source={{ uri: piece.photo }} style={{ width: "100%", aspectRatio: 1, borderRadius: 18, backgroundColor: "#F7F1E8" }} />
+          {piece.shared ? <Text style={soft}>{PHRASES.fromPhoto}</Text> : null}
           <Text style={[serif, { fontSize: 28, marginTop: 14 }]}>{piece.name}</Text>
           <Text style={soft}>{piece.category} · {piece.metal} · {WEIGHT_LABELS[piece.weight] || piece.weight}</Text>
           {(() => {
@@ -1577,6 +1615,8 @@ function blankEdit() {
     note: "",
     category: "Earrings",
     metal: "Gold",
+    source: "",
+    shared: false,
     weight: "Everyday",
     photo: "",
     setWith: "",
@@ -1642,7 +1682,7 @@ function WelcomeClip() {
       nativeControls={false}
       contentFit="cover"
       allowsPictureInPicture={false}
-      accessibilityLabel="She photographs a piece, then the outfit, and Tray shows what to wear with it."
+      accessibilityLabel="She photographs her jewelry, then the outfit, and Tray shows what to wear with it."
       style={{ width: "100%", height: 280, marginTop: 16, borderRadius: 18, backgroundColor: "#E7D3A1" }}
     />
   );

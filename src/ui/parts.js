@@ -135,7 +135,11 @@ function Chip({ label, on, onPress }) {
 function PieceTile({ piece, onPress, width }) {
   const body = (
     <View style={{ backgroundColor: theme.paper, borderRadius: 18, borderWidth: 1, borderColor: theme.line, overflow: "hidden" }}>
-      <Image source={{ uri: piece.photo }} style={{ width: "100%", aspectRatio: 1, backgroundColor: "#F7F1E8" }} />
+      {piece.shared ? (
+        <View style={{ width: "100%", aspectRatio: 1, backgroundColor: "#F7F1E8" }} />
+      ) : (
+        <Image source={{ uri: piece.photo }} style={{ width: "100%", aspectRatio: 1, backgroundColor: "#F7F1E8" }} />
+      )}
       <Text numberOfLines={2} style={{ color: theme.ink, fontWeight: "600", paddingHorizontal: 10, paddingTop: 8 }}>{piece.name}</Text>
       <Text style={{ color: theme.soft, paddingHorizontal: 10, paddingBottom: 10 }}>{piece.metal}</Text>
     </View>

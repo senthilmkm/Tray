@@ -485,8 +485,15 @@
   }
   .grab { width: 36px; height: 4px; border-radius: 4px; background: var(--line); margin: 6px auto 10px; }
   .dim { position: absolute; inset: 0; background: rgba(42, 33, 24, 0.28); }
+  .found { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .remove { background: transparent; border: 0; color: #8C2F2A; font-size: 15px; min-height: 44px; padding: 8px 0; text-align: left; }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 12px; color: var(--soft); margin-bottom: 6px; }
+  .field input {
+    width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 12px;
+    border: 1px solid var(--line); background: #fff; padding: 12px 14px;
+    font-size: 16px; color: var(--ink);
+  }
   .opts { display: flex; flex-wrap: wrap; gap: 6px; }
   .piece-top { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
   .piece-top .art {

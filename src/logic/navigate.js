@@ -42,8 +42,9 @@ function dismissTo(state) {
     case "look":
       return state.lookFrom === "suggestion" || state.lookFrom === "offline" ? state.lookFrom : "looks";
     case "table-tip":
-    case "table-found":
       return "add-choice";
+    case "table-found":
+      return "discard";
     case "tip":
       return "add-choice";
     case "quality":
@@ -127,6 +128,7 @@ function reduceNav(state, action) {
       choosing: false,
       screen: dismissTo(state),
       toast: "",
+      returnTo: state.screen === "table-found" ? "table-found" : state.returnTo,
       waitToken: state.screen === "waiting" ? state.waitToken + 1 : state.waitToken
     };
   }

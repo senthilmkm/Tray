@@ -131,6 +131,43 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.screen = "waiting";
     Tray.state.plan = "";
     Tray.state.freeLeft = 1;
+    Tray.state.screen = "table-found";
+    assert.match(Tray.screens(), /Name each piece in this photo/);
+    assert.match(Tray.screens(), /Small gold studs/);
+    assert.match(Tray.screens(), /Silver hoops/);
+    assert.match(Tray.screens(), /Rose gold ring/);
+    assert.match(Tray.screens(), /data-go="discard"/);
+    Tray.draw();
+    document.querySelector("#glass [data-go='discard']").click();
+    assert.equal(Tray.state.screen, "discard");
+    assert.equal(Tray.state.discardFrom, "table-found");
+    assert.match(glass(), /The pieces will not be added/);
+    Tray.state.screen = "confirm";
+    Tray.draw();
+    document.querySelector("#glass [data-go='discard']").click();
+    assert.equal(Tray.state.discardFrom, "confirm");
+    assert.match(glass(), /The piece will not be added/);
+    document.querySelector("[data-jump='discard']").click();
+    assert.equal(Tray.state.discardFrom, "confirm");
+    Tray.state.screen = "table-found";
+    Tray.draw();
+    const start = document.querySelectorAll("#glass .found").length;
+    document.querySelector("#glass [data-remove]").click();
+    assert.equal(document.querySelectorAll("#glass .found").length, start - 1);
+    while (document.querySelectorAll("#glass .found").length > 1) {
+      document.querySelector("#glass [data-remove]").click();
+    }
+    assert.equal(document.querySelectorAll("#glass [data-remove]").length, 0);
+    document.getElementById("glass").innerHTML = `<div class="found"></div><div class="found"><button type="button" data-remove="1">Remove</button></div>`;
+    document.querySelector("#glass [data-remove]").click();
+    assert.equal(document.querySelectorAll("#glass .found").length, 1);
+    const orphan = document.createElement("button");
+    orphan.setAttribute("data-remove", "1");
+    document.body.appendChild(orphan);
+    orphan.click();
+    orphan.remove();
+    Tray.state.discardFrom = "confirm";
+    Tray.state.screen = "waiting";
     assert.match(Tray.screens(), /class="spin"/);
     assert.match(Tray.screens(), /One moment/);
     assert.doesNotMatch(Tray.screens(), /match left/);
@@ -179,7 +216,7 @@ test.describe("unit", { concurrency: false }, () => {
 
     Tray.state.screen = "welcome";
     assert.match(Tray.screens(), /assets\/welcome-steps\.mp4/);
-    assert.match(Tray.screens(), /She photographs a piece, then the outfit/);
+    assert.match(Tray.screens(), /She photographs her jewelry, then the outfit/);
     Tray.state.screen = "disclosure";
     Tray.state.from = "";
     assert.match(Tray.screens(), /data-go="box-empty"/);
