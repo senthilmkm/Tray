@@ -975,7 +975,7 @@ function Tray() {
       return page(
         dismiss,
         draft && draft.uri ? <Image source={{ uri: draft.uri }} style={{ width: "100%", aspectRatio: 3 / 4, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 16 }} /> : null,
-        <Spinner />
+        <Spinner />,
         <Text style={[serif, { fontSize: 36 }]}>One moment.</Text>,
         <Text style={soft}>Looking at the dress and a few pieces.</Text>,
         <Button kind="ghost" label="Cancel" onPress={dismiss} />

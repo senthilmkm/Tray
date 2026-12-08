@@ -884,3 +884,10 @@ test("a returned answer is kept only when it names a set or a piece", () => {
   assert.equal(answer.readAnswer({ ok: true }).ok, false);
   assert.equal(answer.readAnswer({ ok: true, ids: ["a"], left: "2" }).left, null);
 });
+
+test("the iPhone app is valid JavaScript", () => {
+  const parser = require("@babel/parser");
+  const source = fs.readFileSync(path.join(__dirname, "..", "App.js"), "utf8");
+  const parsed = parser.parse(source, { sourceType: "unambiguous", plugins: ["jsx"] });
+  assert.equal(parsed.type, "File");
+});
