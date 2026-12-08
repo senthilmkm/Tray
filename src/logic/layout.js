@@ -10,10 +10,11 @@ function allowPress(previous, now) {
   return now - previous >= 350;
 }
 
-function buildLabel(version, build) {
-  const safeVersion = version || "1.0";
+function buildLabel(version, build, name) {
+  const safeName = name || "Tray";
+  const safeVersion = version || "1.0.0";
   const safeBuild = build || "1";
-  return "Tray " + safeVersion + " (" + safeBuild + ")";
+  return safeName + "\n" + safeVersion + "\nBuild " + safeBuild;
 }
 
 module.exports = { pagePadding, gridColumns, allowPress, buildLabel };

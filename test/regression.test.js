@@ -63,7 +63,7 @@ test.describe("regression", { concurrency: false }, () => {
     click('[data-skip-welcome="1"]');
     assert.equal(document.getElementById("story").hidden, true);
     assert.equal(Tray.state.screen, "disclosure");
-    assert.match(glass(), /The outfit photo is sent/);
+    assert.match(glass(), /The outfit photo leaves this iPhone/);
     click('[data-go="box-empty"]');
     assert.equal(Tray.state.screen, "box-empty");
     assert.equal(Tray.state.boxCount, 0);
@@ -128,6 +128,15 @@ test.describe("regression", { concurrency: false }, () => {
       assert.equal(Tray.state.screen, "paywall");
       assert.match(glass(), /\$29\.99 a year/);
       assert.match(glass(), /\$4\.99 a month/);
+      assert.match(glass(), /not a free trial/);
+      assert.match(glass(), /Naming a piece does not use a match/);
+      assert.match(glass(), /Your jewelry stays on this iPhone/);
+      const paywall = glass();
+      assert.ok(paywall.indexOf('data-plan="year"') < paywall.indexOf('data-legal="privacy"'));
+      assert.ok(paywall.indexOf('data-legal="privacy"') < paywall.indexOf('data-legal="terms"'));
+      assert.ok(paywall.indexOf('data-legal="terms"') < paywall.indexOf('data-restore="1"'));
+      assert.match(paywall, /Restore purchases/);
+      assert.match(paywall, /outfit-western\.jpg/);
       click('[data-paywall-dismiss="1"]');
       assert.equal(Tray.state.screen, "offline");
       assert.match(glass(), /Chosen on this iPhone/);
@@ -156,6 +165,7 @@ test.describe("regression", { concurrency: false }, () => {
     click('[data-from-settings="1"]');
     assert.equal(Tray.state.screen, "paywall");
     assert.equal(Tray.state.paywallFrom, "settings");
+    assert.doesNotMatch(glass(), /outfit-western/);
     click('[data-legal="terms"]');
     assert.equal(Tray.state.screen, "terms");
     click(".btn");
@@ -170,7 +180,7 @@ test.describe("regression", { concurrency: false }, () => {
     click('[data-restore="1"]');
     assert.match(glass(), /Restored on this iPhone/);
     click('[data-manage="1"]');
-    assert.match(glass(), /Opens your Apple subscriptions/);
+    assert.match(glass(), /Opens where you pay Apple, in Settings/);
 
     Tray.state.plan = "";
     Tray.draw();
@@ -213,7 +223,7 @@ test.describe("regression", { concurrency: false }, () => {
     click('[data-go="box"]');
     assert.equal(Tray.state.screen, "box");
     assert.equal(Tray.state.boxCount, 8);
-    assert.match(glass(), /Saved to your box/);
+    assert.match(glass(), /Saved with your jewelry/);
     click('[data-go="filters"]');
     press('<button class="mini" type="button" data-pick="many">Silver</button>');
     click('[data-go="box"]');
@@ -276,7 +286,7 @@ test.describe("regression", { concurrency: false }, () => {
     assert.equal(Tray.state.screen, "outfit");
     Tray.state.screen = "suggestion";
     Tray.draw();
-    assert.match(glass(), /Your box has one piece/);
+    assert.match(glass(), /You have one piece/);
   });
 
   test("face id, photo tips, sizes, and the two modes", () => {
@@ -362,8 +372,8 @@ test.describe("regression", { concurrency: false }, () => {
 
   test("not this, swap, bad photo, denied camera, and quality stay on the phone", () => {
     click('[data-jump="suggestion"]');
-    press('<button class="btn ghost" type="button" data-go="suggestion" data-toast="Replaced from your box">Try another piece</button>');
-    assert.match(glass(), /Replaced from your box/);
+    press('<button class="btn ghost" type="button" data-go="suggestion" data-toast="Another piece from your jewelry">Try another piece</button>');
+    assert.match(glass(), /Another piece from your jewelry/);
     assert.equal(Tray.state.freeLeft, 3);
     click('[data-go="swap"]');
     assert.equal(Tray.state.screen, "swap");
@@ -377,5 +387,52 @@ test.describe("regression", { concurrency: false }, () => {
     assert.match(glass(), /Keep/);
     click('[data-go="confirm"]');
     assert.equal(Tray.state.screen, "confirm");
+  });
+
+  test("each step names where it goes", () => {
+    Tray.state.screen = "welcome";
+    Tray.draw();
+    assert.match(glass(), /jewelry on this iPhone/);
+    assert.match(glass(), /data-skip-welcome="1"/);
+
+    Tray.state.screen = "how";
+    Tray.draw();
+    assert.match(glass(), /data-go="disclosure"/);
+    assert.doesNotMatch(glass(), />Skip</);
+
+    Tray.state.boxCount = 8;
+    Tray.state.screen = "disclosure";
+    Tray.draw();
+    assert.match(glass(), /Photograph the outfit/);
+    assert.match(glass(), /data-accept="1"/);
+    assert.doesNotMatch(glass(), /Add your jewelry/);
+
+    Tray.state.boxCount = 0;
+    Tray.draw();
+    assert.match(glass(), /Add your jewelry/);
+    assert.match(glass(), /data-go="add-choice"/);
+    assert.doesNotMatch(glass(), /Photograph the outfit/);
+
+    Tray.state.screen = "camera";
+    Tray.draw();
+    assert.match(glass(), /aria-label="Back"/);
+    assert.match(glass(), /data-go="tip"/);
+
+    Tray.state.screen = "box-empty";
+    Tray.draw();
+    assert.match(glass(), /Photograph a piece you own/);
+
+    Tray.state.screen = "box";
+    Tray.state.boxCount = 8;
+    Tray.draw();
+    assert.match(glass(), /When you are dressed, match an outfit/);
+    assert.match(glass(), /data-match="1"/);
+
+    Tray.state.screen = "suggestion";
+    Tray.draw();
+    assert.match(glass(), /For this outfit/);
+    assert.match(glass(), /outfit-western.jpg/);
+    assert.match(glass(), /Save this look if you want this outfit again/);
+    assert.match(glass(), /Save this look/);
   });
 });

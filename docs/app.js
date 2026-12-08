@@ -11,13 +11,13 @@ const PIECES = [
 
 const SCREENS = [
   ["Start", "welcome", "Welcome", "Skip → what is sent"],
-  ["Start", "how", "How it works", "Skip → what is sent"],
+  ["Start", "how", "How it works", "Continue → what is sent"],
   ["Start", "disclosure", "Photo disclosure", "Not now → previous screen"],
   ["Jewelry", "box-empty", "Empty jewelry", "Tabs only"],
   ["Jewelry", "box", "Jewelry", "Tabs, search, filters"],
   ["Jewelry", "search", "Search", "Back → jewelry"],
   ["Jewelry", "filters", "Filters", "Show pieces → jewelry"],
-  ["Add", "add-choice", "One set or all of them", "Back → jewelry"],
+  ["Add", "add-choice", "One piece or all of them", "Back → jewelry"],
   ["Add", "tip", "Photo tip", "Back → the choice"],
   ["Add", "table-tip", "All of them", "Back → the choice"],
   ["Add", "table-found", "Sets she names", "Back → the choice"],
@@ -131,20 +131,21 @@ function calendarGrid() {
   return `<div class="cal">${html}</div>`;
 }
 const HELP = [
-  ["Do my jewelry photos leave this iPhone?", "Once, when Tray writes a description of a set. The description stays here. An outfit match does not send the jewelry photos again."],
-  ["What is sent when Tray chooses?", "A cropped photo of the outfit, with your face removed, and the descriptions of your sets. The same outfit, with the same sets, is not sent again."],
-  ["Can I photograph every set at once?", "Yes. Add a piece, then All of them. Leave space between the sets on a plain table or floor."],
+  ["How do I match an outfit?", "Add the jewelry you own. Tap Match, then photograph the outfit. Tray shows what to wear with it. Save this look if you want that outfit again."],
+  ["Do my jewelry photos leave this iPhone?", "Once, when Tray writes the details of a piece. Those details stay here. An outfit match does not take the jewelry photos off this iPhone again."],
+  ["What leaves this iPhone when Tray chooses?", "A photo of the outfit, with your face left out, and the details of your pieces. The same outfit, with the same pieces, does not leave again."],
+  ["Can I photograph every piece at once?", "Yes. Add a piece, then All of them. Leave space between the pieces on a plain table or floor."],
   ["How many matches are included?", "Three, once, with your Apple ID."],
-  ["Does naming a set use a match?", "No. A match is only used when Tray chooses for an outfit."],
+  ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
   ["What does \"Chosen on this iPhone.\" mean?", "Tray picked from the pieces on this iPhone. That does not use one of the three matches."],
-  ["If I delete a saved look, do I get a match back?", "No."],
-  ["If I delete Tray and install it again?", "The three matches do not come back. The box is empty, because the photos were only on this iPhone. Restore purchase brings a paid plan back."],
-  ["If I get a new iPhone?", "A backup brings the box and the looks with you. Deleting Tray removes the photos."],
+  ["If I delete a saved look, do I get a match back?", "No. A look is an outfit you saved."],
+  ["If I delete Tray and install it again?", "The three matches do not come back. Your jewelry is gone, because the photos were only on this iPhone. Restore purchase brings a year or a month back."],
+  ["If I get a new iPhone?", "A backup brings your jewelry and your saved looks with you. Deleting Tray removes the photos."],
   ["What does it cost after that?", "$29.99 a year, or $4.99 a month. It renews until you cancel with Apple."],
-  ["Can I use it on a plane?", "Yes. Tray still shows a combination chosen on this iPhone. That does not use a match."],
-  ["Where is the calendar?", "In Looks, at the top."],
-  ["How do I keep a copy of my box?", "Settings, Save a copy. It is a PDF you can share."],
-  ["What is the line at the bottom of Settings?", "The version of Tray on this iPhone."]
+  ["Can I use it on a plane?", "Yes. Tray still shows jewelry it picked on this iPhone. That does not use a match."],
+  ["Where is the calendar?", "Open Looks. The calendar is at the top."],
+  ["How do I keep a copy of my jewelry?", "Settings, Save a copy. It is a page you can share."],
+  ["What is the line at the bottom of Settings?", "Which Tray is on this iPhone. It is not a button."]
 ];
 
 function icon(kind) {
@@ -209,7 +210,7 @@ function screens() {
         <img class="welcome-icon" src="../assets/icon-profile.png" alt="">
         <p class="word">TRAY</p>
         <h1 class="t">The jewelry you already own.</h1>
-        <p class="lead">Photograph the outfit you have on. Tray chooses from your box.</p>
+        <p class="lead">Add it once. Then photograph the outfit. Tray chooses what to wear with it, from the jewelry on this iPhone.</p>
         <div style="flex:1;display:grid;place-items:center">${icon("haar")}</div>
         <div class="stack">
           <button class="btn" type="button" data-go="how">Continue</button>
@@ -220,30 +221,29 @@ function screens() {
       return phone(`<div class="nav">${backBtn("welcome")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
         <p class="word">TWO STEPS</p>
-        <h1 class="t">Once, then each outfit.</h1>
-        <div class="step"><div class="num">1</div><div><b>Photograph your sets</b><span>Clear daylight. One set, or all of them with space between. Tray keeps a description of each.</span></div></div>
+        <h1 class="t">Your jewelry, then the outfit.</h1>
+        <div class="step"><div class="num">1</div><div><b>Photograph your jewelry</b><span>Clear daylight. One piece, or all of them with space between. Tray keeps the details of each.</span></div></div>
         <div style="height:10px"></div>
-        <div class="step"><div class="num">2</div><div><b>Photograph today’s outfit</b><span>Tray sets out what goes with it.</span></div></div>
+        <div class="step"><div class="num">2</div><div><b>Photograph the outfit</b><span>Tray shows what to wear with it.</span></div></div>
         <div class="stack">
           <button class="btn" type="button" data-go="disclosure" data-from="how">Continue</button>
-          <button class="btn ghost" type="button" data-go="disclosure">Skip</button>
         </div>
       </div>`, null);
     case "disclosure":
       return phone(`<div class="nav">${backBtn(state.from || "box-empty")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
         <p class="word">BEFORE A MATCH</p>
-        <h1 class="t">The outfit photo is sent, with your descriptions.</h1>
-        <p class="lead">Tray crops the dress and removes your face first. Jewelry photos are sent only when Tray writes a description. The same outfit, with the same sets, is not sent again.</p>
+        <h1 class="t">The outfit photo leaves this iPhone, with the details of your pieces.</h1>
+        <p class="lead">Tray uses the dress and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</p>
         <div class="stack">
-          <button class="btn" type="button" data-accept="1">Continue</button>
+          <button class="btn" type="button" ${state.boxCount < 1 ? `data-go="add-choice"` : `data-accept="1"`}>${state.boxCount < 1 ? "Add your jewelry" : "Photograph the outfit"}</button>
           <button class="btn ghost" type="button" data-go="${state.from || "box-empty"}">Not now</button>
         </div>
       </div>`, null);
     case "box-empty":
       return phone(`<div class="nav"><h2>Jewelry</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-          <p class="lead">Your pieces will live here. Add one set, or photograph all of them together.</p>
+          <p class="lead">Photograph a piece you own. Tray matches it to an outfit.</p>
           <div style="flex:1;display:grid;place-items:center">${icon("studs")}</div>
           <button class="btn" type="button" data-go="add-choice">Add a piece</button>
         </div>`, "Jewelry");
@@ -256,9 +256,11 @@ function screens() {
             <button class="mini" type="button" data-go="filters">Gold</button>
             <button class="mini" type="button" data-go="filters">Earrings</button>
           </div>
+          <p class="lead">When you are dressed, match an outfit.</p>
+          <button class="btn" type="button" data-match="1">Match an outfit</button>
           <div class="grid">${p.map(piece => tile(piece)).join("")}</div>
           <div style="height:12px"></div>
-          <button class="btn" type="button" data-go="add-choice">Add a piece</button>
+          <button class="btn line" type="button" data-go="add-choice">Add a piece</button>
         </div>`, "Jewelry");
     case "search":
       return phone(`<div class="nav">${backBtn("box")}<h2>Search</h2><span style="width:44px"></span></div>
@@ -284,44 +286,44 @@ function screens() {
       return phone(`<div class="nav">${backBtn(state.boxCount < 1 ? "box-empty" : "box")}<h2>Add</h2><span style="width:44px"></span></div>
         <div class="scroll">
           <h1 class="t">How do you want to add them?</h1>
-          <p class="lead">Tray writes a description of each set and keeps it on this iPhone.</p>
+          <p class="lead">Tray writes the details of each piece and keeps them on this iPhone.</p>
           <button class="choice" type="button" data-go="tip">
-            <img src="../assets/arrange-one.jpg" alt="One set on plain cloth, in clear daylight">
-            <b>One set</b>
+            <img src="../assets/arrange-one.jpg" alt="One piece on plain cloth, in clear daylight">
+            <b>One piece</b>
             <span>One piece on plain cloth, in clear daylight.</span>
           </button>
           <button class="choice" type="button" data-go="table-tip">
-            <img src="../assets/arrange-all.jpg" alt="Sets spaced on a plain table, in clear daylight">
+            <img src="../assets/arrange-all.jpg" alt="Pieces spaced on a plain table, in clear daylight">
             <b>All of them</b>
-            <span>Space between each set, on a plain table, in clear daylight.</span>
+            <span>Space between each piece, on a plain table, in clear daylight.</span>
           </button>
         </div>`, null);
     case "table-tip":
       return phone(`<div class="nav">${backBtn("add-choice")}<h2>All of them</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-        <img class="example" src="../assets/arrange-all.jpg" alt="Sets spaced on a plain table, in clear daylight">
+        <img class="example" src="../assets/arrange-all.jpg" alt="Pieces spaced on a plain table, in clear daylight">
         <p class="word">ALL OF THEM</p>
-        <h1 class="t">Space between each set.</h1>
-        <p class="lead">Plain table or floor. Clear daylight. A pair worn together sits together, with a gap before the next set.</p>
+        <h1 class="t">Space between each piece.</h1>
+        <p class="lead">Plain table or floor. Clear daylight. A pair worn together stays together, with a gap before the next piece.</p>
         <div class="stack">
           <button class="btn" type="button" data-go="table-found">Take photo</button>
         </div>
       </div>`, null);
     case "table-found":
-      return phone(`<div class="nav">${backBtn("add-choice")}<h2>Sets</h2><span style="width:44px"></span></div>
+      return phone(`<div class="nav">${backBtn("add-choice")}<h2>Pieces</h2><span style="width:44px"></span></div>
         <div class="scroll">
-          <p class="lead">Name each set in this photo. Each one stays on this iPhone.</p>
+          <p class="lead">Name each piece in this photo. Each one stays on this iPhone.</p>
           <p class="meta">Small gold studs · Gold · a pair</p>
           <p class="meta">Short chain · Gold</p>
-          <button class="btn" type="button" data-go="box" data-toast="Saved to your box">Save</button>
+          <button class="btn" type="button" data-go="box" data-toast="Saved with your jewelry">Save</button>
         </div>`, null);
     case "tip":
-      return phone(`<div class="nav">${backBtn("add-choice")}<h2>One set</h2><span style="width:44px"></span></div>
+      return phone(`<div class="nav">${backBtn("add-choice")}<h2>One piece</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-        <img class="example" src="../assets/arrange-one.jpg" alt="One set on plain cloth, in clear daylight">
+        <img class="example" src="../assets/arrange-one.jpg" alt="One piece on plain cloth, in clear daylight">
         <p class="word">A GOOD PHOTO</p>
         <h1 class="t">One piece. Plain cloth. Daylight.</h1>
-        <p class="lead">Fill the frame. A pair of earrings is one piece. A stack of bangles shot together is one piece.</p>
+        <p class="lead">Let the piece fill the photo. A pair of earrings is one piece. A stack of bangles in one photo is one piece.</p>
         <div class="stack">
           <button class="btn" type="button" data-go="camera">Take photo</button>
         </div>
@@ -329,10 +331,10 @@ function screens() {
     case "camera":
       state._close = "box";
       return `${status()}<div class="app" style="background:#1a1614">
-        <div class="nav">${backBtn("box")}<span style="width:44px"></span><span style="width:44px"></span></div>
-        <div class="camera gold"><div class="hint">One piece, filling the frame.</div></div>
+        <div class="nav">${backBtn("tip")}<span style="width:44px"></span><span style="width:44px"></span></div>
+        <div class="camera gold"><div class="hint">One piece, filling the photo.</div></div>
         <div class="shutter-row">
-          <button class="label-btn" type="button" data-go="confirm">Library</button>
+          <button class="label-btn" type="button" data-go="confirm">Photos</button>
           <div style="display:flex;flex-direction:column;align-items:center">
             <button class="shutter" type="button" data-go="quality" aria-label="Take photo"></button>
             <span style="color:#FBF8F4;font-size:13px;margin-top:6px">Take photo</span>
@@ -348,14 +350,14 @@ function screens() {
         <p class="lead">You can still choose a photo you already took.</p>
         <div class="stack">
           <button class="btn" type="button" data-go="denied" data-toast="Opens iPhone Settings">Open Settings</button>
-          <button class="btn line" type="button" data-go="confirm">Use photo library</button>
+          <button class="btn line" type="button" data-go="confirm">Choose a photo</button>
         </div>
       </div>`, null);
     case "quality":
       return phone(`<div class="nav">${backBtn("camera")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
         <p class="word">CHECK</p>
-        <h1 class="t">This frame is very dark.</h1>
+        <h1 class="t">This photo is very dark.</h1>
         <p class="lead">A brighter photo makes the piece easier to find later. You can keep this one.</p>
           <div class="art" style="aspect-ratio:1;border-radius:18px;background:#F7F1E8;display:grid;place-items:center;margin-bottom:12px">${icon("studs")}</div>
         <div class="stack">
@@ -371,7 +373,7 @@ function screens() {
           <div class="field"><label>Metal</label><div class="opts"><button class="mini on" type="button" data-pick="one">Gold</button><button class="mini" type="button" data-pick="one">Silver</button><button class="mini" type="button" data-pick="one">Rose gold</button></div></div>
           <div class="field"><label>How it looks</label><p class="meta">Fine is small. Simple is for most days. Celebration is dressy. Bold is the one people notice.</p><div class="opts"><button class="mini" type="button" data-pick="one">Fine</button><button class="mini on" type="button" data-pick="one">Simple</button><button class="mini" type="button" data-pick="one">Celebration</button><button class="mini" type="button" data-pick="one">Bold</button></div></div>
           <button class="rowlink" type="button" data-go="set">Worn with<small>None yet</small></button>
-          <button class="btn" type="button" data-go="box" data-toast="Saved to your box">Save</button>
+          <button class="btn" type="button" data-go="box" data-toast="Saved with your jewelry">Save</button>
         </div>`, null);
     case "discard":
       return phone(`<div class="nav">${backBtn("confirm")}<span style="width:44px"></span><span style="width:44px"></span></div>
@@ -385,7 +387,7 @@ function screens() {
       return phone(`<div class="nav">${backBtn("confirm")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end">
         <h1 class="t">This iPhone is out of space.</h1>
-        <p class="lead">Nothing was saved. The box is unchanged.</p>
+        <p class="lead">Nothing was saved. Your jewelry is unchanged.</p>
         <button class="btn" type="button" data-go="confirm">OK</button>
       </div>`, null);
     case "piece":
@@ -394,7 +396,7 @@ function screens() {
         <div class="scroll">
           <div class="art" style="aspect-ratio:1;border-radius:18px;background:#F7F1E8;display:grid;place-items:center">${icon("jhumka")}</div>
           <h1 class="t" style="font-size:28px;margin-top:14px">Jhumkas</h1>
-          <p class="meta">Earrings · Gold · Celebration<br>Set with Temple haar<br>Note · weddings and silk</p>
+          <p class="meta">Earrings · Gold · Celebration<br>Worn with Temple haar<br>Note · weddings and silk</p>
           <div style="height:16px"></div>
           <button class="btn line danger" type="button" data-go="delete-piece">Delete piece</button>
         </div>`, "Jewelry");
@@ -428,7 +430,7 @@ function screens() {
         <div class="nav">${backBtn("box")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="camera"><div class="hint">Step back so the neckline, sleeves, and color show.</div></div>
         <div class="shutter-row">
-          <button class="label-btn" type="button" data-go="bad">Library</button>
+          <button class="label-btn" type="button" data-go="bad">Photos</button>
           <div style="display:flex;flex-direction:column;align-items:center">
             <button class="shutter" type="button" data-shutter="1" aria-label="Take photo"></button>
             <span style="color:#FBF8F4;font-size:13px;margin-top:6px">Take photo</span>
@@ -447,32 +449,32 @@ function screens() {
         </div>
       </div>`, null);
     case "paywall":
-      return phone(`<div class="nav">${backBtn(state.paywallFrom === "settings" ? "settings" : "offline")}<span style="width:44px"></span><span style="width:44px"></span></div>
+      return phone(`<div class="nav">${backBtn(state.paywallFrom === "settings" ? "settings" : "offline")}<h2>Let Tray choose.</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-        <div class="silk" style="background-image:url('../assets/outfit-western.jpg');margin-bottom:12px"></div>
+        ${state.paywallFrom === "settings" ? "" : `<div class="silk" style="background-image:url('../assets/outfit-western.jpg');margin-bottom:12px"></div>`}
         <p class="word">TRAY</p>
         <h1 class="t">Let Tray choose.</h1>
         <p class="lead">Three matches come with Tray, once. Then $29.99 a year, or $4.99 a month. A year is the main choice.</p>
-        <p class="meta">Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a set does not use a match.</p>
+        <p class="meta">Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.</p>
         <p class="meta">Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your jewelry stays on this iPhone.</p>
-        <div class="legal-row">
-          <button type="button" data-legal="terms">Terms</button>
-          <button type="button" data-legal="privacy">Privacy</button>
-        </div>
         <div class="stack">
           <button class="btn" type="button" data-plan="year">$29.99 a year</button>
           <button class="btn line" type="button" data-plan="month">$4.99 a month</button>
-          <button class="btn ghost" type="button" data-restore="1">Restore purchase</button>
           <button class="btn ghost" type="button" data-paywall-dismiss="1">Not now</button>
         </div>
-      </div>`, null);
+      </div>
+        <div class="paywall-foot">
+          <button type="button" data-legal="privacy">Privacy</button>
+          <button type="button" data-legal="terms">Terms</button>
+          <button type="button" data-restore="1">Restore purchases</button>
+        </div>`, null);
     case "waiting":
       return phone(`<div class="nav">${backBtn("box")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
         ${state.plan ? "" : `<div class="banner">${leftLine(state.shownLeft)}</div>`}
-        <div class="silk" style="background-image:url('../assets/outfit-western.jpg')"><i>Choosing from your box</i></div>
+        <div class="silk" style="background-image:url('../assets/outfit-western.jpg')"><i>Choosing from your jewelry</i></div>
         <h1 class="t">One moment.</h1>
-        <p class="lead">Looking at the dress and the descriptions of your sets.</p>
+        <p class="lead">Looking at the dress and a few pieces.</p>
         <div class="stack">
           <button class="btn ghost" type="button" data-go="box">Cancel</button>
         </div>
@@ -493,19 +495,20 @@ function screens() {
           <button class="icon-btn" type="button" data-go="share" aria-label="Share">↗</button></div>
         <div class="scroll">
           ${state.screen === "offline" ? `<div class="banner">Chosen on this iPhone. This does not use one of your three matches.</div>` : ""}
-          ${state.boxCount === 1 ? `<div class="banner">Your box has one piece.</div>` : ""}
-          <div class="silk"></div>
+          ${state.boxCount === 1 ? `<div class="banner">You have one piece.</div>` : ""}
+          <div class="silk" style="background-image:url('../assets/outfit-western.jpg')"></div>
+          <p class="meta">For this outfit.</p>
           <p class="kicker">${kicker}</p>
           <div class="pair">${tile(first, "swap")}${tile(second, "swap")}</div>
           <p class="reason">${reason}</p>
-          <p class="meta">This outfit is remembered on this iPhone. The same sets are not sent again.</p>
+          <p class="meta">Save this look if you want this outfit again.</p>
           ${other}
           <div style="height:12px"></div>
           <div class="row-actions">
-            <button class="btn" type="button" data-save="1">Save</button>
+            <button class="btn" type="button" data-save="1">Save this look</button>
             <button class="btn line" type="button" data-go="swap">Swap</button>
           </div>
-          <button class="btn ghost" type="button" data-go="suggestion" data-toast="Replaced from your box">Try another piece</button>
+          <button class="btn ghost" type="button" data-go="suggestion" data-toast="Another piece from your jewelry">Try another piece</button>
         </div>`, null);
     }
     case "swap":
@@ -519,13 +522,14 @@ function screens() {
     case "looks-empty":
       return phone(`<div class="nav"><h2>Looks</h2><button class="icon-btn" type="button" data-go="calendar" aria-label="Calendar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-          <p class="lead">Combinations you save will wait here.</p>
+          <p class="lead">Saved outfits wait here. A look is one you saved.</p>
           <div style="flex:1"></div>
           <button class="btn" type="button" data-match="1">Match an outfit</button>
         </div>`, "Looks");
     case "looks":
       return phone(`<div class="nav"><h2>Looks</h2><button class="icon-btn" type="button" data-go="calendar" aria-label="Calendar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button></div>
         <div class="scroll">
+          <button class="btn" type="button" data-match="1">Match an outfit</button>
           <button class="rowlink look-row" type="button" data-go="look"><span class="look-photos">${icon("studs")}${icon("chain")}</span><span>Red silk<small>Studs and short chain · today</small></span></button>
         </div>`, "Looks");
     case "calendar":
@@ -565,31 +569,31 @@ function screens() {
     case "settings":
       return phone(`<div class="nav"><h2>Settings</h2></div>
         <div class="scroll">
-          <button class="rowlink" type="button" data-go="privacy">What is sent<small>Outfit photo and set descriptions</small></button>
-          <button class="rowlink" type="button" data-go="tips">Photo tips<small>Clear daylight. One set, or all of them</small></button>
-          <button class="rowlink" type="button" data-face="1">Face ID<small>${state.face ? "On. Tray asks when you open it" : "Off. The box stays unlocked"}</small></button>
-          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>Let Tray choose<small>${state.plan === "year" ? "A year · $29.99" : state.plan === "month" ? "A month · $4.99" : "3 matches, once. Then $4.99 a month or $29.99 a year"}</small></button>
+          <button class="rowlink" type="button" data-go="privacy">What leaves this iPhone<small>The outfit photo and the details of your pieces</small></button>
+          <button class="rowlink" type="button" data-go="tips">Photo tips<small>Clear daylight. One piece, or all of them</small></button>
+          <button class="rowlink" type="button" data-face="1">Face ID<small>${state.face ? "On. Tray asks when you open it" : "Off. Your jewelry stays unlocked"}</small></button>
+          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>Let Tray choose<small>${state.plan === "year" ? "A year · $29.99" : state.plan === "month" ? "A month · $4.99" : "Three matches, once. Then $29.99 a year, or $4.99 a month."}</small></button>
           <button class="rowlink" type="button" data-restore="1">Restore purchase<small>On this iPhone</small></button>
-          <button class="rowlink" type="button" data-go="copy">Save a copy<small>A PDF of your box</small></button>
+          <button class="rowlink" type="button" data-go="copy">Save a copy<small>A page of your jewelry</small></button>
           <button class="rowlink" type="button" data-go="help">Help<small>Questions, and how to reach us</small></button>
           <button class="rowlink" type="button" data-go="terms">Terms</button>
           <button class="rowlink danger" type="button" data-go="erase1">Erase everything</button>
         </div>
-        <p class="build">Tray 1.0 (1)</p>`, "Settings");
+        <p class="build">Tray<br>1.0.0<br>Build 1</p>`, "Settings");
     case "privacy":
       return phone(`<div class="nav">${backBtn(state.legalFrom || "settings")}<h2>Privacy</h2><span style="width:44px"></span></div>
         <div class="scroll">
-          <p class="lead">A photo of a set is sent once, so Tray can write a description. That description stays on this iPhone. When Tray chooses, it sends a cropped photo of the outfit and those descriptions. Your face is removed first. The same outfit, with the same sets, is not sent again.</p>
-          <p class="lead">Three matches come with your Apple ID. Deleting Tray deletes the box. It does not return those matches, and installing Tray again does not start them over. A backup brings the box and the looks to a new iPhone.</p>
-          <p class="lead">When a year or a month ends, the box stays, and Tray chooses on this iPhone until you pay again.</p>
+          <p class="lead">A photo of a piece leaves this iPhone once, so Tray can write its details. Those details stay on this iPhone. When Tray chooses, it sends a photo of the outfit, with your face left out, and those details. The same outfit, with the same pieces, does not leave again.</p>
+          <p class="lead">Three matches come with your Apple ID. Deleting Tray deletes your jewelry. It does not return those matches, and installing Tray again does not start them over. A backup brings your jewelry and your saved looks to a new iPhone. An update does not erase your jewelry, your saved looks, or a year or a month you already pay for.</p>
+          <p class="lead">When a year or a month ends, your jewelry stays, and Tray chooses on this iPhone until you pay again.</p>
           <button class="btn" type="button" data-go="${state.legalFrom || "settings"}">Done</button>
         </div>`, null);
     case "terms":
       return phone(`<div class="nav">${backBtn(state.legalFrom || "settings")}<h2>Terms</h2><span style="width:44px"></span></div>
         <div class="scroll">
           <p class="lead">Three matches come with Tray, once. After that, Tray is $29.99 a year or $4.99 a month.</p>
-          <p class="lead">Payment is charged to your Apple ID. It renews until you cancel in your Apple ID settings, at least a day before the period ends.</p>
-          <p class="lead">Your jewelry stays on this iPhone, with a description of each set. Deleting a look, or deleting Tray, does not bring a match back. When a year or a month ends, the box stays, and Tray chooses on this iPhone until you pay again.</p>
+          <p class="lead">Payment is charged to your Apple ID. A year or a month renews until you cancel in your Apple ID settings, at least a day before it renews.</p>
+          <p class="lead">Your jewelry stays on this iPhone, with the details of each piece. Deleting a saved look, or deleting Tray, does not bring a match back. Restore purchase, in Settings, brings a year or a month back onto this iPhone. When a year or a month ends, your jewelry stays, and Tray chooses on this iPhone until you pay again.</p>
           <button class="btn" type="button" data-go="${state.legalFrom || "settings"}">Done</button>
         </div>`, null);
     case "help":
@@ -602,7 +606,7 @@ function screens() {
     case "copy":
       return phone(`<div class="nav">${backBtn("settings")}<h2>Save a copy</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-          <p class="lead">A PDF of your photos, names, and metals. Tray makes it on this iPhone. Nothing leaves this iPhone.</p>
+          <p class="lead">A page of your photos, names, and metals. Tray makes it on this iPhone. Nothing leaves this iPhone.</p>
           <div class="stack">
             <button class="btn" type="button" data-go="copy" data-toast="Copy ready to share">Share the copy</button>
           </div>
@@ -610,11 +614,11 @@ function screens() {
     case "tips":
       return phone(`<div class="nav">${backBtn("settings")}<h2>Photo tips</h2><span style="width:44px"></span></div>
         <div class="scroll">
-          <img class="example" src="../assets/arrange-one.jpg" alt="One set on plain cloth, in clear daylight">
-          <div class="step"><div class="num">1</div><div><b>One set</b><span>Plain cloth, daylight. A pair is one photo. A bangle stack is one photo.</span></div></div>
+          <img class="example" src="../assets/arrange-one.jpg" alt="One piece on plain cloth, in clear daylight">
+          <div class="step"><div class="num">1</div><div><b>One piece</b><span>Plain cloth, daylight. A pair is one photo. A bangle stack is one photo.</span></div></div>
           <div style="height:8px"></div>
-          <img class="example" src="../assets/arrange-all.jpg" alt="Sets spaced on a plain table, in clear daylight">
-          <div class="step"><div class="num">2</div><div><b>All of them</b><span>Space between each set, on a plain table or floor, in the same light.</span></div></div>
+          <img class="example" src="../assets/arrange-all.jpg" alt="Pieces spaced on a plain table, in clear daylight">
+          <div class="step"><div class="num">2</div><div><b>All of them</b><span>Space between each piece, on a plain table or floor, in the same light.</span></div></div>
           <div style="height:8px"></div>
           <div class="step"><div class="num">3</div><div><b>For an outfit, step back</b><span>Neckline, sleeves, and color.</span></div></div>
           <div style="height:16px"></div>
@@ -623,7 +627,7 @@ function screens() {
     case "erase1":
       return phone(`<div class="nav">${backBtn("settings")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end">
-        <h1 class="t">Erase the box?</h1>
+        <h1 class="t">Erase your jewelry?</h1>
         <p class="lead">Every piece and every saved look on this iPhone will be deleted. Matches already used stay used.</p>
         <button class="btn" type="button" data-go="erase2">Continue</button>
         <button class="btn ghost" type="button" data-go="settings">Cancel</button>
@@ -632,7 +636,7 @@ function screens() {
       return phone(`<div class="nav">${backBtn("settings")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end">
         <h1 class="t">This cannot be undone.</h1>
-        <p class="lead">There is no account to restore from. This does not cancel the year or the month.</p>
+        <p class="lead">You do not sign in, so the photos cannot be brought back. This does not cancel the year or the month.</p>
         <button class="btn" type="button" data-go="box-empty" data-clear-save="1">Erase everything</button>
         <button class="btn ghost" type="button" data-go="settings">Cancel</button>
       </div>`, null);
@@ -681,7 +685,7 @@ function drawStore() {
     ["Photograph the dress.", "outfit"],
     ["The pieces that go with it.", "suggestion", ""],
     ["A quieter pair, and a heavier one.", "suggestion", "stronger"],
-    ["Send the combination, not the whole box.", "share", ""],
+    ["Share the jewelry for this outfit, not every piece.", "share", ""],
     ["Your jewelry stays on this iPhone.", "privacy", ""]
   ];
   const saved = state.screen;
@@ -772,7 +776,7 @@ document.body.addEventListener("click", (event) => {
     return;
   }
   if (t.dataset.manage) {
-    state.toast = "Opens your Apple subscriptions";
+    state.toast = "Opens where you pay Apple, in Settings";
     draw();
     return;
   }

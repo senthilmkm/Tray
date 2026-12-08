@@ -1,32 +1,32 @@
 const PAYWALL = {
   title: "Let Tray choose.",
   lead: "Three matches come with Tray, once. Then $29.99 a year, or $4.99 a month. A year is the main choice.",
-  once: "Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a set does not use a match.",
+  once: "Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.",
   renew: "Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your jewelry stays on this iPhone.",
   year: "$29.99 a year",
   month: "$4.99 a month",
-  restore: "Restore purchase",
+  restore: "Restore purchases",
   later: "Not now"
 };
 
 const PHRASES = {
   onPhone: "Chosen on this iPhone.",
   onPhoneDetail: "This does not use one of your three matches.",
-  onePiece: "Your box has one piece.",
+  onePiece: "You have one piece.",
   savedLook: "Saved to Looks.",
-  savedPiece: "Saved to your box.",
+  savedPiece: "Saved with your jewelry.",
   lastPiece: "This is the last piece that fits.",
   restored: "Restored on this iPhone.",
   nothingToRestore: "Nothing to restore.",
-  appleSubscriptions: "Opens your Apple subscriptions.",
+  appleSubscriptions: "Opens where you pay Apple, in Settings.",
   yearToast: "A year with Tray.",
   monthToast: "A month with Tray.",
   faceOn: "Tray will ask the next time you open it.",
-  buildFallback: "Tray 1.0 (1)",
+  buildFallback: "Tray\n1.0.0\nBuild 1",
   matchesStay: "Matches already used stay used.",
   eraseKeepsPlan: "This does not cancel the year or the month.",
-  unreadable: "Your box is still on this iPhone. Tray will keep trying to read it.",
-  storageFull: "Nothing was saved. The box is unchanged.",
+  unreadable: "Your jewelry is still on this iPhone. Tray will keep trying to open it.",
+  storageFull: "Nothing was saved. Your jewelry is unchanged.",
   tooDark: "That photo is too dark to read.",
   couldNotRead: "Tray could not read this photo. Type the details, then save.",
   typeName: "Type a name, then save.",
@@ -58,7 +58,7 @@ const BANNED = [
 ];
 
 function visibleCopy() {
-  return [PAYWALL.title, PAYWALL.lead, PAYWALL.once, PAYWALL.renew, PAYWALL.year, PAYWALL.month, PAYWALL.later, WEIGHT_HINT]
+  return [PAYWALL.title, PAYWALL.lead, PAYWALL.once, PAYWALL.renew, PAYWALL.year, PAYWALL.month, PAYWALL.restore, PAYWALL.later, WEIGHT_HINT]
     .concat(Object.values(PHRASES), Object.values(WEIGHT_LABELS));
 }
 

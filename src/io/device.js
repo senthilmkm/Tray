@@ -4,12 +4,12 @@ async function readBuildLabel() {
   try {
     const Application = require("expo-application");
     if (Application.nativeApplicationVersion && Application.nativeBuildVersion) {
-      return buildLabel(Application.nativeApplicationVersion, Application.nativeBuildVersion);
+      return buildLabel(Application.nativeApplicationVersion, Application.nativeBuildVersion, Application.applicationName);
     }
   } catch (error) {}
   try {
     const app = require("../../app.json");
-    return buildLabel(app.expo.version, app.expo.ios && app.expo.ios.buildNumber);
+    return buildLabel(app.expo.version, app.expo.ios && app.expo.ios.buildNumber, app.expo.name);
   } catch (error) {
     return buildLabel("", "");
   }

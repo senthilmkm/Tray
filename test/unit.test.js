@@ -120,16 +120,16 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.plan = "";
     Tray.state.screen = "suggestion";
     Tray.state.boxCount = 8;
-    assert.doesNotMatch(Tray.screens(), /Your box has one piece/);
+    assert.doesNotMatch(Tray.screens(), /You have one piece/);
     Tray.state.boxCount = 1;
-    assert.match(Tray.screens(), /Your box has one piece/);
+    assert.match(Tray.screens(), /You have one piece/);
     Tray.state.screen = "offline";
     assert.match(Tray.screens(), /Chosen on this iPhone/);
 
     Tray.state.screen = "settings";
     Tray.state.face = false;
     Tray.state.plan = "";
-    assert.match(Tray.screens(), /Off\. The box stays unlocked/);
+    assert.match(Tray.screens(), /Off\. Your jewelry stays unlocked/);
     assert.match(Tray.screens(), /data-go="paywall"/);
     Tray.state.face = true;
     Tray.state.plan = "year";
@@ -217,8 +217,8 @@ test.describe("unit", { concurrency: false }, () => {
       assert.equal(Tray.state.screen, "outfit");
 
       Tray.go("box");
-      Tray.go("box", { toast: "Saved to your box" });
-      assert.equal(Tray.state.toast, "Saved to your box");
+      Tray.go("box", { toast: "Saved with your jewelry" });
+      assert.equal(Tray.state.toast, "Saved with your jewelry");
 
       Tray.state.pendingFree = false;
       Tray.state.plan = "";

@@ -106,7 +106,7 @@ function choose(pieces, tone) {
       pieces: [list[0]],
       onePiece: true,
       alt: null,
-      sentence: "Your box has one piece.",
+      sentence: "You have one piece.",
       onPhone: true
     };
   }
@@ -121,6 +121,21 @@ function choose(pieces, tone) {
     sentence: sentence(combo, tone),
     onPhone: true
   };
+}
+
+function describeCombo(pieces) {
+  if (!pieces || !pieces.length || !pieces[0] || !pieces[0].metal) return "";
+  return pieces[0].metal + " with this color.";
+}
+
+function swapPiece(combo, chosen) {
+  if (!chosen || !combo) return combo || [];
+  let replaced = false;
+  return combo.map((current) => {
+    if (replaced || !current || current.category !== chosen.category || current.id === chosen.id) return current;
+    replaced = true;
+    return chosen;
+  });
 }
 
 function replacePiece(combo, pool, id) {
@@ -138,7 +153,8 @@ function filterPieces(pieces, query, chips) {
   const text = (query || "").trim().toLowerCase();
   const selected = chips || [];
   return (pieces || []).filter((piece) => {
-    const haystack = (piece.name + " " + piece.note).toLowerCase();
+    if (!piece || typeof piece.name !== "string") return false;
+    const haystack = (piece.name + " " + (piece.note || "")).toLowerCase();
     if (text && !haystack.includes(text)) return false;
     if (!selected.length) return true;
     return selected.some((chip) => piece.metal === chip || piece.category === chip);
@@ -150,6 +166,8 @@ module.exports = {
   shortlist,
   choose,
   replacePiece,
+  describeCombo,
+  swapPiece,
   filterPieces,
   metalScore
 };

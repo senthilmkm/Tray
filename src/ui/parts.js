@@ -1,5 +1,5 @@
 const React = require("react");
-const { View, Text, Image, TextInput, useWindowDimensions } = require("react-native");
+const { View, Text, Image, TextInput, ActivityIndicator, useWindowDimensions } = require("react-native");
 const { LegacyPressable: Pressable } = require("react-native-gesture-handler");
 const { theme } = require("../theme");
 const { pagePadding, gridColumns } = require("../logic/layout");
@@ -19,13 +19,18 @@ function Tap({ label, onPress, style, children, disabled }) {
   );
 }
 
-function Button({ label, onPress, kind }) {
+function Spinner({ color }) {
+  return <ActivityIndicator color={color || theme.deep} />;
+}
+
+function Button({ label, onPress, kind, busy, disabled }) {
   const background = kind === "line" || kind === "ghost" ? "transparent" : theme.deep;
   const color = kind === "line" || kind === "ghost" ? theme.deep : theme.paper;
   const border = kind === "line" ? theme.deep : "transparent";
   return (
-    <Tap label={label} onPress={onPress} style={{ marginTop: 8 }}>
-      <View style={{ minHeight: 50, borderRadius: 14, backgroundColor: background, borderWidth: kind === "line" ? 1 : 0, borderColor: border, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 }}>
+    <Tap label={label} onPress={onPress} disabled={disabled || busy} style={{ marginTop: 8 }}>
+      <View style={{ minHeight: 50, borderRadius: 14, backgroundColor: background, borderWidth: kind === "line" ? 1 : 0, borderColor: border, alignItems: "center", justifyContent: "center", flexDirection: "row", paddingHorizontal: 16 }}>
+        {busy ? <View style={{ marginRight: 8 }}><Spinner color={color} /></View> : null}
         <Text style={{ color, fontSize: 17, fontWeight: "600" }}>{label}</Text>
       </View>
     </Tap>
@@ -95,4 +100,4 @@ function PieceTile({ piece, onPress, width }) {
   );
 }
 
-module.exports = { Tap, Button, useLayout, NavBar, Tabs, Chip, PieceTile, BackButton };
+module.exports = { Tap, Button, Spinner, useLayout, NavBar, Tabs, Chip, PieceTile, BackButton };

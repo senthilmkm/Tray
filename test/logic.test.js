@@ -6,11 +6,11 @@ const jpeg = require("jpeg-js");
 const { HELP } = require("../src/logic/help");
 const { PAYWALL, PHRASES, visibleCopy, jargonIn } = require("../src/logic/copy");
 const { pagePadding, gridColumns, allowPress, buildLabel } = require("../src/logic/layout");
-const { dayKey, parseKey, shiftMonth, monthGrid, friendlyDay } = require("../src/logic/calendar");
+const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay } = require("../src/logic/calendar");
 const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
 const contract = require("../src/logic/contract");
 const crypto = require("crypto");
-const { weightRank, shortlist, choose, replacePiece, filterPieces, metalScore } = require("../src/logic/match");
+const { weightRank, shortlist, choose, replacePiece, describeCombo, swapPiece, filterPieces, metalScore } = require("../src/logic/match");
 const allowance = require("../src/logic/allowance");
 const answer = require("../src/logic/answer");
 const storage = require("../src/logic/storage");
@@ -57,6 +57,12 @@ test("visible words stay plain", () => {
   assert.match(PAYWALL.month, /\$4\.99/);
   assert.match(PAYWALL.once, /once/);
   assert.equal(PHRASES.onPhone, "Chosen on this iPhone.");
+  const spoken = visibleCopy().concat(HELP.flat());
+  ["cropped", "crop", "pdf", "frame", "cloud", "gallery", "box", "set", "sets"].forEach((word) => {
+    spoken.forEach((line) => assert.equal(new RegExp("\\b" + word + "\\b", "i").test(line), false, word + " in " + line));
+  });
+  assert.equal(PHRASES.couldNotRead, "Tray could not read this photo. Type the details, then save.");
+  assert.equal(PHRASES.typeName, "Type a name, then save.");
 });
 
 test("layout, presses, and the build line", () => {
@@ -66,8 +72,9 @@ test("layout, presses, and the build line", () => {
   assert.equal(gridColumns(414), 3);
   assert.equal(allowPress(0, 349), false);
   assert.equal(allowPress(0, 350), true);
-  assert.equal(buildLabel("", ""), "Tray 1.0 (1)");
-  assert.equal(buildLabel("1.0", "12"), "Tray 1.0 (12)");
+  assert.equal(buildLabel("", ""), "Tray\n1.0.0\nBuild 1");
+  assert.equal(buildLabel("1.0.0", "1", "Tray"), "Tray\n1.0.0\nBuild 1");
+  assert.equal(buildLabel("1.0", "12"), "Tray\n1.0\nBuild 12");
 });
 
 test("calendar math uses the real month", () => {
@@ -87,6 +94,14 @@ test("calendar math uses the real month", () => {
   const november = monthGrid(2026, 10, ["2026-12-07", "2025-12-07"]);
   assert.equal(november.cells.filter((cell) => cell && cell.saved).length, 0);
   assert.equal(new Date(2028, 2, 0).getDate(), 29);
+  assert.deepEqual(looksOn(null, "").map((look) => look.id), []);
+  assert.equal(looksOn(null, "2026-12-07").length, 0);
+  assert.deepEqual(looksOn([
+    { id: "a", savedOn: "2026-12-07" },
+    null,
+    { id: "b", savedOn: "2026-12-08" },
+    { id: "c", savedOn: "2026-12-07" }
+  ], "2026-12-07").map((look) => look.id), ["a", "c"]);
   assert.equal(friendlyDay("2026-12-07"), "December 7, 2026");
   assert.equal(friendlyDay("nope"), "nope");
   assert.equal(friendlyDay(), "");
@@ -172,7 +187,7 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(choose([], "warm"), null);
   const only = choose([piece("one")], "warm");
   assert.equal(only.onePiece, true);
-  assert.equal(only.sentence, "Your box has one piece.");
+  assert.equal(only.sentence, "You have one piece.");
   const box = [
     piece("studs", { metal: "Gold", weight: "Everyday", setWith: "bangles" }),
     piece("chain", { category: "Necklace", metal: "Gold", weight: "Everyday" }),
@@ -208,6 +223,23 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(stuck.last, true);
   const missing = replacePiece([piece("only")], null, "nope");
   assert.equal(missing.last, false);
+  assert.equal(describeCombo(null), "");
+  assert.equal(describeCombo([]), "");
+  assert.equal(describeCombo([{}]), "");
+  assert.equal(describeCombo([null]), "");
+  assert.equal(describeCombo([piece("a", { metal: "Gold" })]), "Gold with this color.");
+  const swapped = swapPiece(
+    [piece("studs"), piece("hoops"), piece("chain", { category: "Necklace" }), null],
+    piece("jhumka")
+  );
+  assert.equal(swapped[0].id, "jhumka");
+  assert.equal(swapped[1].id, "hoops");
+  assert.equal(swapped[2].id, "chain");
+  assert.equal(swapped[3], null);
+  assert.equal(swapPiece(null, piece("a")).length, 0);
+  assert.equal(swapPiece(null, null).length, 0);
+  assert.equal(swapPiece([piece("studs")], null)[0].id, "studs");
+  assert.equal(swapPiece([piece("studs")], piece("studs"))[0].id, "studs");
   const found = filterPieces(box, "chain", ["Gold"]);
   assert.equal(found.length, 1);
   assert.equal(filterPieces().length, 0);
@@ -216,6 +248,7 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(filterPieces(box, "", ["Ring"]).length, 0);
   assert.equal(filterPieces(box, "  ", []).length, box.length);
   assert.equal(filterPieces(box, "", ["Necklace"]).length, 1);
+  assert.equal(filterPieces([null, { note: "chain" }, { name: "Chain", metal: "Gold", category: "Necklace" }], "chain").length, 1);
 });
 
 test("a match is spent only after it is accepted, and a failure gives it back", () => {
@@ -270,7 +303,7 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   });
   assert.equal(kept.data.pieces[0].category, "Earrings");
   assert.equal(kept.data.pieces[0].metal, "Gold");
-  assert.equal(kept.data.pieces[0].setWith, "b");
+  assert.equal(kept.data.pieces[0].setWith, "");
   assert.equal(kept.data.looks.length, 2);
   assert.equal(kept.data.pieces[1].name, "Studs");
   assert.equal(kept.data.pieces[1].line, "Studs");
@@ -296,6 +329,37 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   assert.equal(month.data.plan, "month");
   assert.equal(storage.migrate({ plan: "lifetime" }).data.plan, "");
   assert.equal(storage.migrate({ pieces: [{ id: "a" }] }).ok, false);
+  const junkLooks = storage.migrate({
+    pieces: [{ id: "a", photo: "a.jpg" }],
+    looks: [null, "x", { savedOn: "2026-12-07" }]
+  });
+  assert.equal(junkLooks.ok, true);
+  assert.equal(junkLooks.data.pieces.length, 1);
+  assert.equal(junkLooks.data.looks.length, 0);
+  const unreadableLooks = storage.migrate({
+    plan: "month",
+    faceId: true,
+    disclosure: true,
+    seenWelcome: true,
+    pieces: [{ id: "a", photo: "a.jpg", name: "Studs" }],
+    looks: [null, "x", { savedOn: "2026-12-07" }, { id: "gone" }],
+    remembered: [{ key: "k", ids: ["a"], sentence: "Gold." }]
+  });
+  assert.equal(unreadableLooks.ok, false);
+  assert.equal(unreadableLooks.preserved, true);
+  assert.equal(unreadableLooks.data, null);
+  assert.equal(storage.keptPlan("year", false, ""), "year");
+  assert.equal(storage.keptPlan("month", false, "year"), "month");
+  assert.equal(storage.keptPlan("", false, "year"), "");
+  assert.equal(storage.keptPlan("lifetime", true, ""), "");
+  assert.equal(storage.keptPlan("year", true, ""), "year");
+  assert.equal(storage.keptPlan("", true, "year"), "year");
+  assert.equal(storage.keptPlan("month", true, "year"), "year");
+  assert.equal(storage.keptPlan("year", true, "month"), "month");
+  assert.equal(storage.photoFileName("12-0"), "12-0.jpg");
+  assert.equal(storage.photoFileName("a/b c"), "abc.jpg");
+  assert.equal(storage.photoFileName(""), "");
+  assert.equal(storage.photoFileName("***"), "");
   const cleared = storage.eraseBox(storage.emptyData());
   assert.equal(cleared.plan, "");
   assert.equal(cleared.disclosure, false);
@@ -343,6 +407,77 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   }, "k");
   assert.equal(two.onePiece, false);
   assert.equal(two.sentence, "Gold.");
+});
+
+test("a later tap keeps the rest of the box readable", () => {
+  const box = storage.revise({
+    plan: "year",
+    disclosure: true,
+    faceId: true,
+    seenWelcome: true,
+    pieces: [piece("a", { setWith: "b", category: "Hat" }), { id: "bare" }, piece("b", { setWith: "missing" }), piece("a", { name: "Second" })],
+    looks: [
+      { id: "l", savedOn: "2026-12-07", pieceIds: ["a", "gone"], title: "Red silk" },
+      { id: "l", savedOn: "2026-12-07", pieceIds: ["b"] },
+      { id: "only", savedOn: "2026-12-07", pieceIds: ["gone"] }
+    ],
+    remembered: [
+      { key: "k", ids: ["a", "b", "c"], sentence: "Gold." },
+      { key: "k", ids: ["b"], sentence: "Later." }
+    ]
+  }, {});
+  assert.equal(box.plan, "year");
+  assert.equal(box.disclosure, true);
+  assert.equal(box.faceId, true);
+  assert.equal(box.seenWelcome, true);
+  assert.equal(box.pieces.length, 2);
+  assert.equal(box.pieces[0].name, "a");
+  assert.equal(box.pieces[0].category, "Earrings");
+  assert.equal(box.pieces[0].setWith, "b");
+  assert.equal(box.pieces[1].setWith, "");
+  assert.equal(box.looks.length, 1);
+  assert.deepEqual(box.looks[0].pieceIds, ["a"]);
+  assert.equal(box.looks[0].title, "a");
+  const renamed = storage.revise(box, {
+    pieces: box.pieces.map((item) => item.id === "a" ? Object.assign({}, item, { name: "Studs" }) : item)
+  });
+  assert.equal(renamed.pieces[0].name, "Studs");
+  assert.equal(renamed.looks[0].title, "Studs");
+  assert.deepEqual(box.remembered, [{ key: "k", ids: ["a", "b"], sentence: "Gold." }]);
+  const kept = storage.revise(box, {
+    pieces: [{ id: "x" }],
+    looks: [{ id: "bad" }],
+    remembered: [{ key: "lost" }],
+    plan: "nope",
+    disclosure: "yes",
+    faceId: false,
+    seenWelcome: false
+  });
+  assert.equal(kept.pieces.length, 2);
+  assert.equal(kept.looks.length, 1);
+  assert.equal(kept.remembered.length, 1);
+  assert.equal(kept.plan, "year");
+  assert.equal(kept.disclosure, false);
+  assert.equal(kept.faceId, false);
+  assert.equal(kept.seenWelcome, false);
+  const cleared = storage.revise(kept, { plan: "month", pieces: [], looks: [], remembered: [] });
+  assert.equal(cleared.plan, "month");
+  assert.equal(cleared.pieces.length, 0);
+  assert.equal(cleared.looks.length, 0);
+  assert.equal(cleared.remembered.length, 0);
+  const fresh = storage.revise(null, { seenWelcome: true, faceId: true, disclosure: true });
+  assert.equal(fresh.seenWelcome, true);
+  assert.equal(fresh.faceId, true);
+  assert.equal(fresh.disclosure, true);
+  assert.equal(fresh.plan, "");
+  assert.equal(storage.revise([], { plan: "year" }).plan, "year");
+  assert.equal(storage.revise({ plan: "year" }, {}).pieces.length, 0);
+  const missing = storage.revise(box, { pieces: null, looks: null, remembered: null });
+  assert.equal(missing.pieces.length, 2);
+  assert.equal(missing.looks.length, 1);
+  assert.equal(missing.remembered.length, 1);
+  assert.equal(storage.revise(storage.emptyData(), {}).seenWelcome, false);
+  assert.equal(storage.revise(storage.emptyData()).plan, "");
 });
 
 test("navigation has one destination, and a late answer cannot win", () => {
@@ -393,6 +528,17 @@ test("navigation has one destination, and a late answer cannot win", () => {
     assert.equal(typeof next, "string");
   });
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "add-choice" })), "box");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "add-choice", returnTo: "looks" })), "looks");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "outfit", returnTo: "looks" })), "looks");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "waiting", returnTo: "looks" })), "looks");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "tip" })), "tip");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "table-tip" })), "table-tip");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "denied", returnTo: "box" })), "box");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "look", lookFrom: "suggestion" })), "suggestion");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "look", lookFrom: "offline" })), "offline");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "look" })), "looks");
+  state = nav.reduceNav(nav.initialNav(), { type: "go", screen: "look", lookFrom: "suggestion" });
+  assert.equal(state.lookFrom, "suggestion");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-tip" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-found" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "disclosure", returnTo: "" })), "box");
@@ -405,6 +551,15 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "look" })), "look");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "privacy", legalFrom: "" })), "settings");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "terms", legalFrom: "paywall" })), "paywall");
+  assert.equal(nav.linkScreen(""), "");
+  assert.equal(nav.linkScreen("https://example.com/help"), "");
+  assert.equal(nav.linkScreen("tray://%"), "");
+  assert.equal(nav.linkScreen("tray://erase2"), "");
+  assert.equal(nav.linkScreen("tray://Help?from=mail"), "help");
+  assert.equal(nav.linkScreen("tray://box"), "box");
+  state = nav.reduceNav(Object.assign({}, nav.initialNav(), { screen: "box", sheet: "filters" }), { type: "link", screen: nav.linkScreen("tray://help") });
+  assert.equal(state.screen, "help");
+  assert.equal(state.sheet, null);
 });
 
 test("a call is hashed, capped, and refused before the model is armed", async () => {

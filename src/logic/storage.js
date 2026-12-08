@@ -17,6 +17,18 @@ function emptyData() {
   };
 }
 
+function keptPlan(stored, checked, incoming) {
+  const local = stored === "year" || stored === "month" ? stored : "";
+  if (checked !== true) return local;
+  if (incoming === "year" || incoming === "month") return incoming;
+  return local;
+}
+
+function photoFileName(id) {
+  const safe = String(id || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return safe ? safe + ".jpg" : "";
+}
+
 function normalizePiece(raw) {
   if (!raw || typeof raw !== "object" || !raw.id || !raw.photo) return null;
   return {
@@ -55,6 +67,83 @@ function normalizeLook(raw) {
   };
 }
 
+function pieceList(raw, previous) {
+  if (!Array.isArray(raw)) return previous;
+  if (!raw.length) return [];
+  const next = [];
+  const seen = {};
+  raw.forEach((item) => {
+    const piece = normalizePiece(item);
+    if (!piece || seen[piece.id]) return;
+    seen[piece.id] = true;
+    next.push(piece);
+  });
+  return next.length ? next : previous;
+}
+
+function linkPieces(pieces) {
+  const ids = {};
+  pieces.forEach((piece) => { ids[piece.id] = true; });
+  return pieces.map((piece) => Object.assign({}, piece, { setWith: ids[piece.setWith] ? piece.setWith : "" }));
+}
+
+function trimLooks(looks, ids, pieces) {
+  return looks.map((look) => {
+    const pieceIds = look.pieceIds.filter((id) => ids[id]);
+    if (!pieceIds.length) return null;
+    const title = pieceIds.map((id) => pieces.find((piece) => piece.id === id).name).join(" and ");
+    return Object.assign({}, look, { pieceIds, title });
+  }).filter(Boolean);
+}
+
+function lookList(raw, previous, ids, pieces) {
+  const source = Array.isArray(raw) ? raw : previous;
+  if (!source.length) return [];
+  const readable = [];
+  source.forEach((item) => {
+    const look = normalizeLook(item);
+    if (look && !readable.some((row) => row.id === look.id)) readable.push(look);
+  });
+  if (!readable.length) return trimLooks(previous, ids, pieces);
+  return trimLooks(readable, ids, pieces);
+}
+
+function memoryList(raw, previous) {
+  const source = Array.isArray(raw) ? raw : previous;
+  if (!source.length) return [];
+  const next = [];
+  source.forEach((item) => {
+    const row = normalizeMemory(item);
+    if (!row || next.some((kept) => kept.key === row.key)) return;
+    next.push(row);
+  });
+  return next.length ? next : previous;
+}
+
+function planValue(incoming, previous) {
+  if (incoming === "year" || incoming === "month") return incoming;
+  if (previous === "year" || previous === "month") return previous;
+  return "";
+}
+
+function revise(current, changes) {
+  const base = current && typeof current === "object" && !Array.isArray(current) ? current : emptyData();
+  const incoming = Object.assign({}, base, changes || {});
+  const pieces = linkPieces(pieceList(incoming.pieces, Array.isArray(base.pieces) ? base.pieces : []));
+  const ids = {};
+  pieces.forEach((piece) => { ids[piece.id] = true; });
+  return {
+    schema: 1,
+    pieces,
+    looks: lookList(incoming.looks, Array.isArray(base.looks) ? base.looks : [], ids, pieces),
+    disclosure: incoming.disclosure === true,
+    faceId: incoming.faceId === true,
+    seenWelcome: incoming.seenWelcome === true,
+    plan: planValue(incoming.plan, base.plan),
+    remembered: memoryList(incoming.remembered, Array.isArray(base.remembered) ? base.remembered : [])
+  };
+}
+
 function migrate(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, preserved: true, data: null };
@@ -64,11 +153,15 @@ function migrate(raw) {
   if (hadPieces && pieces.length === 0) {
     return { ok: false, preserved: true, data: null };
   }
+  const hadLooks = Array.isArray(raw.looks) && raw.looks.some((item) => item && typeof item === "object" && item.id);
   const looks = Array.isArray(raw.looks) ? raw.looks.map(normalizeLook).filter(Boolean) : [];
+  if (hadLooks && looks.length === 0) {
+    return { ok: false, preserved: true, data: null };
+  }
   return {
     ok: true,
     preserved: false,
-    data: {
+    data: revise({
       schema: 1,
       pieces,
       looks,
@@ -77,7 +170,7 @@ function migrate(raw) {
       seenWelcome: raw.seenWelcome === true,
       plan: raw.plan === "year" || raw.plan === "month" ? raw.plan : "",
       remembered: Array.isArray(raw.remembered) ? raw.remembered.map(normalizeMemory).filter(Boolean) : []
-    }
+    }, {})
   };
 }
 
@@ -129,8 +222,11 @@ module.exports = {
   METALS,
   WEIGHTS,
   emptyData,
+  keptPlan,
+  photoFileName,
   normalizePiece,
   migrate,
+  revise,
   eraseBox,
   saveLook,
   removeLook,

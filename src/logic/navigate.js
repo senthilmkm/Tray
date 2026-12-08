@@ -8,31 +8,39 @@ function initialNav() {
     paywallFrom: "match",
     shareFrom: "suggestion",
     legalFrom: "settings",
+    lookFrom: "looks",
     dirty: false,
     hasLooks: false,
     toast: ""
   };
 }
 
+function startedFrom(state) {
+  return state.returnTo === "looks" ? "looks" : "box";
+}
+
 function dismissTo(state) {
   switch (state.screen) {
     case "welcome":
     case "how":
+    case "search":
+    case "piece":
+    case "discard":
+      return "box";
     case "camera":
     case "denied":
+      return state.returnTo === "tip" || state.returnTo === "table-tip" ? state.returnTo : "box";
     case "outfit":
     case "bad":
     case "suggestion":
     case "offline":
-    case "search":
-    case "piece":
     case "waiting":
-    case "discard":
-      return "box";
+    case "add-choice":
+      return startedFrom(state);
     case "disclosure":
       return state.returnTo || "box";
-    case "add-choice":
-      return "box";
+    case "look":
+      return state.lookFrom === "suggestion" || state.lookFrom === "offline" ? state.lookFrom : "looks";
     case "table-tip":
     case "table-found":
       return "add-choice";
@@ -52,7 +60,6 @@ function dismissTo(state) {
     case "paywall":
       return state.paywallFrom === "settings" ? "settings" : "offline";
     case "calendar":
-    case "look":
       return "looks";
     case "delete-look":
       return "look";
@@ -107,6 +114,7 @@ function reduceNav(state, action) {
       paywallFrom: action.paywallFrom || state.paywallFrom,
       shareFrom: action.shareFrom || state.shareFrom,
       legalFrom: action.legalFrom || state.legalFrom,
+      lookFrom: action.lookFrom || state.lookFrom,
       choosing: action.screen === "waiting",
       dirty: action.dirty === true
     };
@@ -140,4 +148,18 @@ function showTabs(screen) {
   return screen === "box" || screen === "search" || screen === "piece" || screen === "looks" || screen === "look" || screen === "settings";
 }
 
-module.exports = { initialNav, dismissTo, matchEntry, reduceNav, showTabs, KNOWN };
+const LINK_SCREENS = new Set(["box", "looks", "settings", "help", "privacy", "terms", "tips"]);
+
+function linkScreen(url) {
+  const matched = String(url || "").match(/^tray:\/\/([^?#/]+)/i);
+  if (!matched) return "";
+  let name = "";
+  try {
+    name = decodeURIComponent(matched[1]).toLowerCase();
+  } catch (error) {
+    return "";
+  }
+  return LINK_SCREENS.has(name) ? name : "";
+}
+
+module.exports = { initialNav, dismissTo, matchEntry, reduceNav, showTabs, linkScreen, KNOWN };

@@ -45,10 +45,15 @@ function monthGrid(year, month, savedKeys) {
   };
 }
 
+function looksOn(looks, key) {
+  if (!key) return [];
+  return (looks || []).filter((look) => look && look.savedOn === key);
+}
+
 function friendlyDay(key) {
   const parsed = parseKey(key);
   if (!parsed) return key || "";
   return MONTHS[parsed.month] + " " + parsed.day + ", " + parsed.year;
 }
 
-module.exports = { dayKey, parseKey, shiftMonth, monthGrid, friendlyDay };
+module.exports = { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay };
