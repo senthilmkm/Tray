@@ -12,6 +12,7 @@ const contract = require("../src/logic/contract");
 const crypto = require("crypto");
 const { weightRank, shortlist, choose, replacePiece, filterPieces, metalScore } = require("../src/logic/match");
 const allowance = require("../src/logic/allowance");
+const answer = require("../src/logic/answer");
 const storage = require("../src/logic/storage");
 const nav = require("../src/logic/navigate");
 
@@ -535,4 +536,83 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
   assert.equal(body.reason, "unproven");
   await entry.tray(null, res);
   assert.equal(body.reason, "unproven");
+  const apple = require("../function/apple");
+  assert.equal(apple.askApple("user"), null);
+  assert.equal(await apple.confirmInstall({}), false);
+  assert.equal(await apple.confirmInstall({ "x-tray-assertion": "a", "x-tray-key-id": "b" }), false);
+  assert.equal(await apple.writeDeviceBits("token", 1), false);
+  const previousFetch = global.fetch;
+  const previousSecret = process.env.REVENUECAT_SECRET;
+  try {
+    process.env.APPLE_TEAM_ID = "TEAM";
+    process.env.APPLE_BUNDLE_ID = "app.tray.jewelry";
+    assert.equal(await apple.confirmInstall({ "x-tray-assertion": "a", "x-tray-key-id": "b" }), false);
+    process.env.REVENUECAT_SECRET = "test-secret";
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "tray.stylist.yearly", expires_date: "2999-01-01T00:00:00Z" } } } })
+    });
+    assert.deepEqual(await apple.askApple("anon"), { plan: "year" });
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "tray.stylist.monthly:monthly", expires_date: "2999-01-01T00:00:00Z" } } } })
+    });
+    assert.deepEqual(await apple.askApple("anon"), { plan: "month" });
+    global.fetch = async () => ({ ok: false, json: async () => ({}) });
+    assert.equal(await apple.askApple("anon"), null);
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "tray.stylist.yearly", expires_date: "2000-01-01T00:00:00Z" } } } })
+    });
+    assert.equal(await apple.askApple("anon"), null);
+    global.fetch = async () => ({ ok: true, json: async () => ({ subscriber: { entitlements: {} } }) });
+    assert.equal(await apple.askApple("anon"), null);
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "other" } } } })
+    });
+    assert.equal(await apple.askApple("anon"), null);
+    const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    process.env.APPLE_KEY_ID = "KEY";
+    process.env.APPLE_DEVICECHECK_KEY = privateKey.export({ type: "pkcs8", format: "pem" });
+    global.fetch = async () => ({ ok: true });
+    assert.equal(await apple.writeDeviceBits("token", 1), true);
+    assert.equal(await apple.writeDeviceBits("token", 0), true);
+    assert.equal(await apple.writeDeviceBits("token", 3), true);
+    assert.equal(await apple.writeDeviceBits("", 2), false);
+    global.fetch = async () => { throw new Error("down"); };
+    assert.equal(await apple.writeDeviceBits("token", "nope"), false);
+  } finally {
+    if (previousSecret == null) delete process.env.REVENUECAT_SECRET;
+    else process.env.REVENUECAT_SECRET = previousSecret;
+    delete process.env.APPLE_TEAM_ID;
+    delete process.env.APPLE_BUNDLE_ID;
+    delete process.env.APPLE_KEY_ID;
+    delete process.env.APPLE_DEVICECHECK_KEY;
+    global.fetch = previousFetch;
+  }
+});
+
+test("a returned answer is kept only when it names a set or a piece", () => {
+  assert.equal(answer.describedPiece(null), null);
+  assert.equal(answer.describedPiece("studs"), null);
+  assert.equal(answer.describedPiece({ line: "   " }), null);
+  assert.equal(answer.describedPiece({}), null);
+  assert.deepEqual(answer.describedPiece({ line: "Small gold studs", category: "Earrings", metal: "Gold", weight: "Everyday" }), {
+    name: "Small gold studs",
+    line: "Small gold studs",
+    category: "Earrings",
+    metal: "Gold",
+    weight: "Everyday"
+  });
+  assert.equal(answer.describedPiece({ line: "Temple jhumkas", category: "Other", metal: "Brass", weight: "Heavy" }).category, "Earrings");
+  assert.deepEqual(answer.readAnswer(null), { ok: false, reason: "unproven", sets: null, ids: null, left: null });
+  assert.equal(answer.readAnswer({ ok: false }).reason, "unproven");
+  assert.equal(answer.readAnswer({ ok: false, reason: "denied" }).reason, "denied");
+  assert.equal(answer.readAnswer({ ok: true, sets: [] }).ok, true);
+  const ids = answer.readAnswer({ ok: true, ids: [1, 2, 3], left: 2 });
+  assert.deepEqual(ids.ids, ["1", "2"]);
+  assert.equal(ids.left, 2);
+  assert.equal(answer.readAnswer({ ok: true }).ok, false);
+  assert.equal(answer.readAnswer({ ok: true, ids: ["a"], left: "2" }).left, null);
 });

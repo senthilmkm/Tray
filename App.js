@@ -9,12 +9,14 @@ const { initialNav, reduceNav, showTabs, matchEntry } = require("./src/logic/nav
 const { allowPress } = require("./src/logic/layout");
 const { HELP } = require("./src/logic/help");
 const { PAYWALL, PHRASES } = require("./src/logic/copy");
-const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch } = require("./src/logic/storage");
+const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember } = require("./src/logic/storage");
 const { shortlist, choose, replacePiece, filterPieces } = require("./src/logic/match");
-const { shutterDecision } = require("./src/logic/allowance");
+const { matchesLeftLine } = require("./src/logic/allowance");
+const { describedPiece, readAnswer } = require("./src/logic/answer");
 const { monthGrid, shiftMonth, dayKey, friendlyDay } = require("./src/logic/calendar");
 const { inspectJpeg, fitJpeg } = require("./src/logic/frame");
 const { cleanLine, outfitKey } = require("./src/logic/contract");
+const { sendCall } = require("./src/io/call");
 const { loadBox, saveBox } = require("./src/io/box");
 const { readBuildLabel, unlockBox, shareCopy, buyPlan, restorePlan, currentPlan, managePlan } = require("./src/io/device");
 const { theme } = require("./src/theme");
@@ -52,6 +54,7 @@ function Tray() {
   const [locked, setLocked] = useState(false);
   const [draft, setDraft] = useState(null);
   const [combo, setCombo] = useState(null);
+  const [matchesLeft, setMatchesLeft] = useState(null);
   const [query, setQuery] = useState("");
   const [chips, setChips] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -153,12 +156,17 @@ function Tray() {
       go({ type: "go", screen: kind === "outfit" ? "bad" : "quality" });
       return;
     }
-    if (kind === "outfit") beginChoice(tone, bytes);
-    else if (kind === "table") openTableReview();
-    else {
-      setEdit(blankEdit());
-      go({ type: "go", screen: "confirm" });
+    if (kind === "outfit") {
+      beginChoice(tone, bytes);
+      return;
     }
+    const named = await nameFromPhoto(bytes, kind === "table" ? "all" : "one");
+    if (kind === "table") {
+      openTableReview(named);
+      return;
+    }
+    setEdit(named && named[0] ? Object.assign(blankEdit(), named[0]) : blankEdit());
+    go({ type: "go", screen: "confirm" });
   }
 
   function openCamera(kind) {
@@ -166,9 +174,25 @@ function Tray() {
     go({ type: "go", screen: "camera" });
   }
 
-  function openTableReview() {
-    setFoundSets([blankFound()]);
+  function openTableReview(named) {
+    if (named && named.length) {
+      setFoundSets(named.map((item) => {
+        foundKey += 1;
+        return { key: String(foundKey), name: item.name, category: item.category, metal: item.metal, weight: item.weight };
+      }));
+    } else {
+      setFoundSets([blankFound()]);
+    }
     apply({ type: "go", screen: "table-found" });
+  }
+
+  async function nameFromPhoto(bytes, mode) {
+    const fitted = bytes ? fitJpeg(bytes) : null;
+    if (!fitted) return null;
+    const answer = await sendCall({ kind: "describe", mode, bytes: fitted });
+    if (!answer.ok || !answer.sets) return null;
+    const named = answer.sets.map(describedPiece).filter(Boolean);
+    return named.length ? named : null;
   }
 
   function saveFoundSets() {
@@ -188,7 +212,7 @@ function Tray() {
         note: "",
         category: item.category,
         metal: item.metal,
-        weight: "Everyday",
+        weight: item.weight || "Everyday",
         line: cleanLine(item.name),
         photo: draft.uri,
         setWith: "",
@@ -218,7 +242,7 @@ function Tray() {
     }
   }
 
-  function beginChoice(tone, bytes) {
+  async function beginChoice(tone, bytes) {
     const box = dataRef.current;
     if (!box) return;
     const listed = shortlist(box.pieces, box.looks[0] ? box.looks[0].pieceIds : []);
@@ -231,31 +255,54 @@ function Tray() {
         return;
       }
     }
-    const decision = shutterDecision({
-      plan: box.plan,
-      freeLeft: null,
-      connected: true,
-      serverReady: false
-    });
-    if (decision === "paywall") {
-      apply({ type: "go", screen: "paywall", paywallFrom: "match" });
-      return;
-    }
     const token = nav.waitToken;
     const result = choose(listed, tone || "neutral");
     if (!result) {
       apply({ type: "go", screen: "box" });
       return;
     }
-    setCombo(result);
     apply({ type: "go", screen: "waiting" });
-    setTimeout(() => {
-      if (!alive.current) return;
+    const answer = fitted ? await sendCall({ kind: "match", bytes: fitted, sets: listed, tone }) : readAnswer(null);
+    if (!alive.current) return;
+    const picked = answer.ok && answer.ids
+      ? answer.ids.map((id) => (dataRef.current || box).pieces.find((piece) => piece.id === id)).filter(Boolean)
+      : [];
+    if (picked.length && picked.length === answer.ids.length && fitted) {
+      const sentence = picked[0].metal + " with this color.";
+      const latest = dataRef.current || box;
+      commit(Object.assign({}, latest, {
+        remembered: remember(latest.remembered, {
+          key: outfitKey(fitted, listed),
+          ids: answer.ids.slice(0, 2),
+          sentence
+        })
+      }));
+      if (typeof answer.left === "number") setMatchesLeft(answer.left);
+      setCombo({
+        pieces: picked,
+        onePiece: picked.length === 1 && latest.pieces.length === 1,
+        alt: null,
+        sentence,
+        onPhone: false
+      });
       setNav((current) => {
         if (!current.choosing || current.waitToken !== token) return current;
-        return reduceNav(current, { type: "answer", token, onPhone: true });
+        return reduceNav(current, { type: "answer", token, onPhone: false });
       });
-    }, 350);
+      return;
+    }
+    if (answer.reason === "denied") {
+      setNav((current) => {
+        if (!current.choosing || current.waitToken !== token) return current;
+        return reduceNav(current, { type: "go", screen: "paywall", paywallFrom: "match" });
+      });
+      return;
+    }
+    setCombo(result);
+    setNav((current) => {
+      if (!current.choosing || current.waitToken !== token) return current;
+      return reduceNav(current, { type: "answer", token, onPhone: true });
+    });
   }
 
   function savePiece() {
@@ -708,6 +755,7 @@ function Tray() {
               </Tap>
             } />
             {nav.screen === "offline" ? <Banner text={PHRASES.onPhone} /> : null}
+            {nav.screen === "suggestion" && typeof matchesLeft === "number" ? <Banner text={matchesLeftLine(matchesLeft)} /> : null}
             {shown.onePiece ? <Banner text={PHRASES.onePiece} /> : null}
             <Text style={[soft, { marginVertical: 8 }]}>{shown.sentence}</Text>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
