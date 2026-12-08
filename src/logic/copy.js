@@ -20,7 +20,7 @@ const PHRASES = {
   appleSubscriptions: "Opens where you pay Apple, in Settings.",
   yearToast: "A year with Tray.",
   monthToast: "A month with Tray.",
-  buildFallback: "Tray\n1.0.0\nBuild 1",
+  buildFallback: "Tray 1.0.0(1)",
   matchesStay: "Matches already used stay used.",
   eraseKeepsPlan: "This does not cancel the year or the month.",
   unreadable: "Your jewelry is still on this iPhone. Tray will keep trying to open it.",

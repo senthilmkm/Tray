@@ -45,7 +45,7 @@ function buildLabel(version, build, name) {
   const safeName = name || "Tray";
   const safeVersion = version || "1.0.0";
   const safeBuild = build || "1";
-  return safeName + "\n" + safeVersion + "\nBuild " + safeBuild;
+  return safeName + " " + safeVersion + "(" + safeBuild + ")";
 }
 
 module.exports = { pagePadding, gridColumns, tileWidth, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows };

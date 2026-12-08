@@ -1,5 +1,5 @@
 const { run, modelLines, MAX_BODY } = require("./contract");
-const { askApple, confirmInstall, writeDeviceBits } = require("./apple");
+const { askApple, confirmInstall, readDeviceBits, writeDeviceBits } = require("./apple");
 
 const DESCRIBE_INSTRUCTION = "JSON only. sets run left to right. A pair sitting together is one set. A gap is not a set. category is Earrings, Necklace, Bangles, Ring, or Nose pin. metal is Gold, Silver, or Rose gold. weight is Delicate, Everyday, Festive, or Statement. line is at most 8 words, shape and size only. slot starts at 1. No other keys.";
 const MATCH_INSTRUCTION = "JSON only. ids is one id, or two ids from different categories, chosen from the list. No other keys.";
@@ -34,8 +34,8 @@ const MATCH_SCHEMA = {
   required: ["ids"]
 };
 
-function proven() {
-  return false;
+function proven(verified) {
+  return verified === true;
 }
 
 function armed() {
@@ -194,13 +194,18 @@ async function tray(req, res) {
       res.status(200).json({ ok: false, reason: "too-large" });
       return;
     }
-    const attested = (await confirmInstall(headers)) && proven();
+    const attested = proven(await confirmInstall(headers));
     const requestId = String(headers["x-tray-request-id"] || "");
     const row = attested ? await readRow(requestId) : null;
     const identity = attested ? String(headers["x-tray-key-id"] || "") : "";
     const stamps = attested ? await readStamps(identity) : [];
     const pending = attested ? askApple(headers["x-tray-app-user"]) : null;
-    const apple = pending && typeof pending.then === "function" ? await pending : pending;
+    let apple = pending && typeof pending.then === "function" ? await pending : pending;
+    const paid = apple && (apple.plan === "year" || apple.plan === "month");
+    if (attested && !paid && String(headers["x-tray-kind"] || "") === "match") {
+      const counted = await readDeviceBits(headers["x-tray-device"]);
+      if (counted) apple = counted;
+    }
     const decision = await run({
       kind: String(headers["x-tray-kind"] || ""),
       mode: String(headers["x-tray-mode"] || ""),

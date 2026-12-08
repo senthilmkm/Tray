@@ -75,9 +75,34 @@ async function postOnce(bytes, headers) {
   return postFromFetch(bytes, headers);
 }
 
+async function proofHeaders(requestId) {
+  const empty = {
+    "x-tray-assertion": "",
+    "x-tray-key-id": "",
+    "x-tray-device": "",
+    "x-tray-attestation": "",
+    "x-tray-attest-challenge": ""
+  };
+  try {
+    const native = require("tray-attest");
+    const proof = await native.proof(String(requestId || ""));
+    if (!proof || !proof.assertion || !proof.keyId) return empty;
+    return {
+      "x-tray-assertion": String(proof.assertion),
+      "x-tray-key-id": String(proof.keyId),
+      "x-tray-device": proof.device ? String(proof.device) : "",
+      "x-tray-attestation": proof.attestation ? String(proof.attestation) : "",
+      "x-tray-attest-challenge": proof.challenge ? String(proof.challenge) : ""
+    };
+  } catch (error) {
+    return empty;
+  }
+}
+
 async function sendCall({ kind, mode, bytes, sets, tone }) {
   if (!bytes || !bytes.length) return readAnswer(null);
   const requestId = kind === "describe" ? describeRequestId(bytes) : outfitKey(bytes, sets || []);
+  const proof = await proofHeaders(requestId);
   const headers = {
     "Content-Type": "image/jpeg",
     "x-tray-kind": kind === "describe" ? "describe" : "match",
@@ -86,9 +111,11 @@ async function sendCall({ kind, mode, bytes, sets, tone }) {
     "x-tray-tone": tone || "",
     "x-tray-sets": JSON.stringify((sets || []).slice(0, 8)),
     "x-tray-app-user": await appUserId(),
-    "x-tray-assertion": "",
-    "x-tray-key-id": "",
-    "x-tray-device": ""
+    "x-tray-assertion": proof["x-tray-assertion"],
+    "x-tray-key-id": proof["x-tray-key-id"],
+    "x-tray-device": proof["x-tray-device"],
+    "x-tray-attestation": proof["x-tray-attestation"],
+    "x-tray-attest-challenge": proof["x-tray-attest-challenge"]
   };
   try {
     let answer = await postOnce(bytes, headers);

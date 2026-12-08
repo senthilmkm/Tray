@@ -24,19 +24,19 @@ function Tap({ label, onPress, style, children, disabled, hitSlop }) {
   );
 }
 
-function Spinner({ color }) {
-  return <ActivityIndicator color={color || theme.deep} />;
+function Spinner({ color, size }) {
+  return <ActivityIndicator color={color || theme.deep} size={size || "small"} />;
 }
 
-function Button({ label, onPress, kind, busy, disabled }) {
+function Button({ label, onPress, kind, busy, disabled, danger }) {
   const background = kind === "line" || kind === "ghost" ? "transparent" : theme.deep;
-  const color = kind === "line" || kind === "ghost" ? theme.deep : theme.paper;
-  const border = kind === "line" ? theme.deep : "transparent";
+  const color = danger ? "#8C2F2A" : kind === "ghost" ? theme.ink : kind === "line" ? theme.deep : theme.paper;
+  const border = kind === "line" ? theme.gold : "transparent";
   return (
     <Tap label={label} onPress={onPress} disabled={disabled || busy} style={{ marginTop: 8 }}>
       <View style={{ minHeight: 50, borderRadius: 14, backgroundColor: background, borderWidth: kind === "line" ? 1 : 0, borderColor: border, alignItems: "center", justifyContent: "center", flexDirection: "row", paddingHorizontal: 16 }}>
         {busy ? <View style={{ marginRight: 8 }}><Spinner color={color} /></View> : null}
-        <Text style={{ color, fontSize: 17, fontWeight: "600", textAlign: "center", flexShrink: 1 }}>{label}</Text>
+        <Text style={{ color, fontSize: 16, fontWeight: "600", textAlign: "center", flexShrink: 1 }}>{label}</Text>
       </View>
     </Tap>
   );
@@ -67,15 +67,54 @@ function NavBar({ title, onClose, right }) {
   );
 }
 
+function TabMark({ name, color }) {
+  if (name === "Jewelry") {
+    return (
+      <View style={{ width: 20, height: 20, alignItems: "center" }}>
+        <View style={{ width: 10, height: 6, marginTop: 1, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderWidth: 1.6, borderBottomWidth: 0, borderColor: color }} />
+        <View style={{ width: 16, height: 11, marginTop: -1, borderRadius: 2, borderWidth: 1.6, borderColor: color }} />
+      </View>
+    );
+  }
+  if (name === "Match") {
+    return (
+      <View style={{ width: 20, height: 20, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 1.6, borderColor: color, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 4.4, height: 4.4, borderRadius: 2.2, backgroundColor: color }} />
+        </View>
+      </View>
+    );
+  }
+  if (name === "Looks") {
+    return (
+      <View style={{ width: 20, height: 20, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 12, height: 14, borderWidth: 1.6, borderColor: color, paddingTop: 3, paddingHorizontal: 2 }}>
+          <View style={{ height: 1.6, backgroundColor: color, marginBottom: 2 }} />
+          <View style={{ height: 1.6, backgroundColor: color }} />
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ width: 20, height: 20, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ position: "absolute", width: 1.6, height: 18, backgroundColor: color }} />
+      <View style={{ position: "absolute", width: 18, height: 1.6, backgroundColor: color }} />
+      <View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 1.6, borderColor: color, backgroundColor: theme.paper }} />
+    </View>
+  );
+}
+
 function Tabs({ current, onTab }) {
   const items = [["Jewelry", "box"], ["Match", "match"], ["Looks", "looks"], ["Settings", "settings"]];
   return (
-    <View style={{ height: 49, borderTopWidth: 1, borderTopColor: theme.line, flexDirection: "row", backgroundColor: theme.ivory }}>
+    <View style={{ height: 64, paddingBottom: 10, borderTopWidth: 1, borderTopColor: theme.line, flexDirection: "row", backgroundColor: "rgba(251,248,244,0.94)" }}>
       {items.map(([label, id]) => {
         const on = current === id || (id === "box" && (current === "search" || current === "piece")) || (id === "looks" && current === "look");
+        const color = on ? theme.deep : theme.soft;
         return (
-          <Tap key={id} label={label} onPress={() => onTab(id)} style={{ flex: 1, alignItems: "center" }}>
-            <Text numberOfLines={1} style={{ color: on ? theme.deep : theme.soft, fontSize: 12, fontWeight: on ? "700" : "500" }}>{label}</Text>
+          <Tap key={id} label={label} onPress={() => onTab(id)} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+            <TabMark name={label} color={color} />
+            <Text numberOfLines={1} style={{ color, fontSize: 11, fontWeight: on ? "600" : "500", marginTop: 3 }}>{label}</Text>
           </Tap>
         );
       })}

@@ -226,7 +226,7 @@ function screens() {
         <p class="word">TRAY</p>
         <h1 class="t">The jewelry you already own.</h1>
         <p class="lead">Add it once, in clear daylight. Then photograph the outfit. Tray chooses what to wear with it, from the jewelry on this iPhone.</p>
-        <div style="flex:1;display:grid;place-items:center">${icon("haar")}</div>
+        <video class="welcome-clip" src="../assets/welcome-steps.mp4" autoplay muted loop playsinline aria-label="She photographs a piece, then the outfit, and Tray shows what to wear with it."></video>
         <div class="stack">
           <button class="btn" type="button" data-go="disclosure" data-skip-welcome="1">Continue</button>
         </div>
@@ -474,10 +474,12 @@ function screens() {
         </div>`, null);
     case "waiting":
       return phone(`<div class="nav">${backBtn("box")}<span style="width:44px"></span><span style="width:44px"></span></div>
-        <div class="scroll" style="display:flex;flex-direction:column">
-        <div class="silk" style="background-image:url('../assets/outfit-western.jpg')"></div>
-        <h1 class="t">One moment.</h1>
-        <p class="lead">Looking at the dress and a few pieces.</p>
+        <div class="scroll wait">
+        <div class="wait-mid">
+          <div class="spin" aria-hidden="true"></div>
+          <h1 class="t">One moment.</h1>
+          <p class="lead">Looking at the dress and a few pieces.</p>
+        </div>
         <div class="stack">
           <button class="btn ghost" type="button" data-go="box">Cancel</button>
         </div>
@@ -574,7 +576,7 @@ function screens() {
           <button class="rowlink" type="button" data-go="terms">Terms</button>
           <button class="rowlink danger" type="button" data-go="erase1">Erase everything</button>
         </div>
-        <p class="build">Tray<br>1.0.0<br>Build 1</p>`, "Settings");
+        <p class="build">Tray 1.0.0(1)</p>`, "Settings");
     case "privacy":
       return phone(`<div class="nav">${backBtn(state.legalFrom || "settings")}<h2>Privacy</h2><span style="width:44px"></span></div>
         <div class="scroll">
@@ -704,9 +706,30 @@ function drawStore() {
   state.storePair = savedPair;
 }
 
+function renderAll(root) {
+  if (!root) return;
+  const savedScreen = state.screen;
+  const savedToast = state.toast;
+  let html = "";
+  let last = "";
+  SCREENS.forEach(([group, id, name, where]) => {
+    if (group !== last) {
+      html += `<h2>${group}</h2>`;
+      last = group;
+    }
+    state.screen = id;
+    state.toast = "";
+    html += `<article class="frame" id="${id}"><h3>${name}</h3><p class="where">${where}</p><div class="device" data-size="std"><div class="glass">${screens()}</div></div></article>`;
+  });
+  root.innerHTML = html;
+  state.screen = savedScreen;
+  state.toast = savedToast;
+}
+
 function fit() {
   const device = $("device");
   const stage = $("stage");
+  if (!device || !stage) return;
   device.style.transform = "none";
   const rect = device.getBoundingClientRect();
   const scale = Math.min(1, (stage.clientWidth - 8) / rect.width, (stage.clientHeight - 8) / rect.height);
@@ -730,7 +753,7 @@ function draw() {
 
 document.body.addEventListener("click", (event) => {
   const t = event.target.closest("[data-go], [data-jump], [data-accept], [data-match], [data-save], [data-share], [data-copy], [data-size], [data-shutter], [data-plan], [data-paywall-dismiss], [data-restore], [data-manage], [data-face], [data-pick], [data-legal], [data-month], [data-look], [data-pair], #mode-flow, #mode-store");
-  if (!t) return;
+  if (!t || !$("glass")) return;
   if (t.dataset.clearSave) state.saved = false;
   if (t.dataset.fromSettings) state.paywallFrom = "settings";
   if (t.dataset.share) {
@@ -869,6 +892,11 @@ document.body.addEventListener("click", (event) => {
 });
 
 function boot() {
+  const gallery = $("gallery");
+  if (gallery) {
+    renderAll(gallery);
+    return;
+  }
   const hash = location.hash.replace("#", "");
   if (hash === "store") {
     state.mode = "store";
@@ -909,6 +937,7 @@ globalThis.Tray = {
   draw,
   drawFlow,
   drawStore,
+  renderAll,
   fit,
   boot,
   reset

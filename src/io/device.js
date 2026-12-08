@@ -22,7 +22,7 @@ async function unlockBox() {
     const enrolled = hardware && await Local.isEnrolledAsync();
     if (!enrolled) return { ok: false, unavailable: true };
     const result = await Local.authenticateAsync({
-      promptMessage: "Unlock your box",
+      promptMessage: "Open your jewelry",
       cancelLabel: "Not now",
       disableDeviceFallback: false
     });

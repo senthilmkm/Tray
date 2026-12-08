@@ -101,9 +101,9 @@ test("layout, presses, and the build line", () => {
   assert.equal(pressReady(1200), true);
   markNavigation();
   assert.equal(pressReady(0), false);
-  assert.equal(buildLabel("", ""), "Tray\n1.0.0\nBuild 1");
-  assert.equal(buildLabel("1.0.0", "1", "Tray"), "Tray\n1.0.0\nBuild 1");
-  assert.equal(buildLabel("1.0", "12"), "Tray\n1.0\nBuild 12");
+  assert.equal(buildLabel("", ""), "Tray 1.0.0(1)");
+  assert.equal(buildLabel("1.0.0", "1", "Tray"), "Tray 1.0.0(1)");
+  assert.equal(buildLabel("1.0", "12"), "Tray 1.0(12)");
 });
 
 test("calendar math uses the real month", () => {
@@ -268,6 +268,9 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(describeCombo([{}]), "");
   assert.equal(describeCombo([null]), "");
   assert.equal(describeCombo([piece("a", { metal: "Gold" })]), "Gold with this color.");
+  assert.equal(describeCombo([piece("a", { metal: "Gold" })], "warm"), "Gold with this warm color.");
+  assert.equal(describeCombo([piece("a", { metal: "Silver" })], "cool"), "Silver with this cool color.");
+  assert.equal(describeCombo([piece("a", { metal: "Gold" })], "neutral"), "Gold with this color.");
   const swapped = swapPiece(
     [piece("studs"), piece("hoops"), piece("chain", { category: "Necklace" }), null],
     piece("jhumka")
@@ -699,7 +702,7 @@ test("a call is hashed, capped, and refused before the model is armed", async ()
   assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match" }).reason, "limited");
   assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: [] }).reason, "limited");
   assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: nine }).reason, "limited");
-  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1) }).reason, "denied");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1) }).reason, "unproven");
   assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1), apple: { freeLeft: 0 } }).reason, "denied");
   assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1), apple: { plan: "year" }, armed: false }).reason, "unproven");
   const reserved = contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1), apple: { freeLeft: 2 }, armed: true, requestId: "r" });
@@ -817,7 +820,19 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
     const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
     process.env.APPLE_KEY_ID = "KEY";
     process.env.APPLE_DEVICECHECK_KEY = privateKey.export({ type: "pkcs8", format: "pem" });
-    global.fetch = async () => ({ ok: true });
+    global.fetch = async () => ({ ok: true, json: async () => ({}) });
+    assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 3 });
+    global.fetch = async () => ({ ok: true, json: async () => ({ bit0: true, bit1: false }) });
+    assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 2 });
+    global.fetch = async () => ({ ok: true, json: async () => ({ bit0: false, bit1: true }) });
+    assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 1 });
+    global.fetch = async () => ({ ok: true, json: async () => ({ bit0: true, bit1: true }) });
+    assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 0 });
+    global.fetch = async () => ({ ok: false, json: async () => ({}) });
+    assert.equal(await apple.readDeviceBits("token"), null);
+    assert.equal(await apple.readDeviceBits(""), null);
+    global.fetch = async () => ({ ok: true, json: async () => { throw new Error("down"); } });
+    assert.equal(await apple.readDeviceBits("token"), null);
     assert.equal(await apple.writeDeviceBits("token", 1), true);
     assert.equal(await apple.writeDeviceBits("token", 0), true);
     assert.equal(await apple.writeDeviceBits("token", 3), true);
@@ -832,6 +847,71 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
     delete process.env.APPLE_KEY_ID;
     delete process.env.APPLE_DEVICECHECK_KEY;
     global.fetch = previousFetch;
+  }
+});
+
+test("a signed proof opens the gate and a replay does not", async () => {
+  const apple = require("../function/apple");
+  const entry = require("../function");
+  function cborText(value) {
+    const bytes = Buffer.from(value);
+    return Buffer.concat([Buffer.from([0x60 + bytes.length]), bytes]);
+  }
+  function cborBytes(bytes) {
+    if (bytes.length < 24) return Buffer.concat([Buffer.from([0x40 + bytes.length]), bytes]);
+    return Buffer.concat([Buffer.from([0x58, bytes.length]), bytes]);
+  }
+  function cborMap(pairs) {
+    const parts = [Buffer.from([0xa0 + pairs.length])];
+    pairs.forEach(([key, value]) => {
+      parts.push(cborText(key));
+      parts.push(value);
+    });
+    return Buffer.concat(parts);
+  }
+  const nonce = Buffer.alloc(32, 7);
+  const packed = Buffer.concat([
+    Buffer.from("06092a864886f763640802", "hex"),
+    Buffer.from([0x04, 0x22]),
+    Buffer.from([0x04, 0x20]),
+    nonce
+  ]);
+  assert.equal(apple.certificateNonce(packed).equals(nonce), true);
+  assert.equal(apple.certificateNonce(Buffer.from("nope")), null);
+  assert.equal(entry.proven(), false);
+  assert.equal(entry.proven(false), false);
+  assert.equal(entry.proven(true), true);
+  const source = fs.readFileSync(path.join(__dirname, "../function/index.js"), "utf8");
+  assert.match(source, /proven\(await confirmInstall\(headers\)\)/);
+  assert.match(source, /readDeviceBits\(headers\["x-tray-device"\]\)/);
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const requestId = "photo-1";
+  const rp = crypto.createHash("sha256").update("TEAM.app.tray.jewelry").digest();
+  const counter = Buffer.alloc(4);
+  counter.writeUInt32BE(1);
+  const auth = Buffer.concat([rp, Buffer.from([0x05]), counter]);
+  const client = crypto.createHash("sha256").update(requestId).digest();
+  const signature = crypto.sign("sha256", Buffer.concat([auth, client]), { key: privateKey, dsaEncoding: "ieee-p1363" });
+  const broken = Buffer.from(signature);
+  broken[0] ^= 1;
+  const headersFor = (sig, id) => ({
+    "x-tray-assertion": cborMap([["signature", cborBytes(sig)], ["authenticatorData", cborBytes(auth)]]).toString("base64"),
+    "x-tray-key-id": "test-key",
+    "x-tray-request-id": id
+  });
+  apple.useMemoryStore();
+  apple.noteKey("test-key", publicKey.export({ type: "spki", format: "pem" }), 0);
+  process.env.APPLE_TEAM_ID = "TEAM";
+  process.env.APPLE_BUNDLE_ID = "app.tray.jewelry";
+  try {
+    assert.equal(await apple.confirmInstall(headersFor(broken, requestId)), false);
+    assert.equal(await apple.confirmInstall(headersFor(signature, "other-photo")), false);
+    assert.equal(await apple.confirmInstall(headersFor(signature, requestId)), true);
+    assert.equal(await apple.confirmInstall(headersFor(signature, requestId)), false);
+  } finally {
+    apple.resetAttest();
+    delete process.env.APPLE_TEAM_ID;
+    delete process.env.APPLE_BUNDLE_ID;
   }
 });
 
@@ -890,4 +970,16 @@ test("the iPhone app is valid JavaScript", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "App.js"), "utf8");
   const parsed = parser.parse(source, { sourceType: "unambiguous", plugins: ["jsx"] });
   assert.equal(parsed.type, "File");
+  ["TRAY", "BEFORE A MATCH", "CAMERA", "CHECK", "OUTFIT", "None yet", "Note ·", "Save a copy", "The outfit", "Reading this photo."].forEach((line) => {
+    assert.equal(source.includes(line), true, line);
+  });
+  assert.match(source, /describeCombo\(picked, tone\)/);
+  assert.match(source, /describeCombo\(shown\.alt, draft && draft\.tone\)/);
+  assert.match(source, /size="large"/);
+  const device = fs.readFileSync(path.join(__dirname, "..", "src", "io", "device.js"), "utf8");
+  const config = fs.readFileSync(path.join(__dirname, "..", "app.json"), "utf8");
+  assert.match(device, /Open your jewelry/);
+  assert.equal(/unlock your box/i.test(device), false);
+  assert.match(config, /Tray uses Face ID to open your jewelry on this iPhone\./);
+  assert.equal(/unlock your box/i.test(config), false);
 });

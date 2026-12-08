@@ -52,7 +52,7 @@ Pass when the screen shows all of these, and each control has a destination:
 
 Read the Settings screen in `App.js` and `readBuildLabel` in `src/io/device.js`.
 
-Pass when the line sits under the Settings rows, above the tabs, is not a button, and falls back to `Tray 1.0 (1)`. `eas.json` has `autoIncrement` on the store build.
+Pass when the line sits under the Settings rows, above the tabs, is not a button, and falls back to `Tray 1.0.0(1)`. `eas.json` has `autoIncrement` on the store build.
 
 ## 8. Saved box
 

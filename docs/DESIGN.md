@@ -176,7 +176,7 @@ This is the viral loop. No account, no feed. The card is made to be posted. Jewe
 
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
-| Settings | Rows. Let Tray choose opens the paywall, or the Apple subscription sheet if she already pays. Restore stays here. The bottom line is the build, Tray 1.0 (1), and it is not a button | Tabs |
+| Settings | Rows. Let Tray choose opens the paywall, or the Apple subscription sheet if she already pays. Restore stays here. The bottom line is the build, Tray 1.0.0(1), and it is not a button | Tabs |
 | What is sent | Done → the screen that opened it | Close → that same screen |
 | Photo tips | Done → Settings | Close → Settings |
 | Face ID | The switch. Off by default. Turning it on asks the next time she opens Tray | Leaving the screen keeps the switch where she put it. iOS cancel on the system prompt leaves it off |
@@ -206,7 +206,7 @@ A new person should understand every screen without a glossary. The app says mat
 
 React Native, iPhone only. One layout from the SE through the Pro Max, using the sizes above. Safe areas, Dynamic Type, and no button clipped off the bottom of an SE.
 
-When the project is created it includes Expo, `expo-updates`, `expo-application`, `expo-secure-store`, `expo-file-system`, `expo-camera`, `expo-image-picker`, `expo-local-authentication`, `expo-print`, `expo-sharing`, `react-native-gesture-handler`, `react-native-screens`, `react-native-safe-area-context`, and StoreKit. A press uses the gesture-handler press. EAS builds the store binary. `autoIncrement` raises the build number on each store build. The line at the bottom of Settings reads that number, as in Tray 1.0 (1). An EAS Update ships a JavaScript change without a new build number and without touching the box.
+When the project is created it includes Expo, `expo-updates`, `expo-application`, `expo-secure-store`, `expo-file-system`, `expo-camera`, `expo-image-picker`, `expo-local-authentication`, `expo-print`, `expo-sharing`, `react-native-gesture-handler`, `react-native-screens`, `react-native-safe-area-context`, and StoreKit. A press uses the gesture-handler press. EAS builds the store binary. `autoIncrement` raises the build number on each store build. The line at the bottom of Settings reads that number, as in Tray 1.0.0(1). An EAS Update ships a JavaScript change without a new build number and without touching the box.
 
 A store build, an update, or an EAS Update does not clear the box, the looks, the photos, the Face ID choice, or a paid plan. There is no trial period. The three included matches are not a trial. If the saved shape changes, the app migrates the old files. It never deletes them and starts over. The first open, with an empty box, does not crash. An iPhone backup brings the box and the looks to a new phone. Deleting the app removes the photos, because they were never uploaded. The three matches and a purchase stay with Apple. Restore purchase brings the plan back. When a year or a month ends, the box stays, and choosing returns to the on-phone combination until she pays again.
 

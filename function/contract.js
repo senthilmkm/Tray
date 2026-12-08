@@ -210,7 +210,8 @@ function gate(input) {
   }
   const apple = request.apple;
   const plan = apple && (apple.plan === "year" || apple.plan === "month");
-  if (!apple || (!plan && !(apple.freeLeft > 0))) {
+  if (!apple) return { ok: false, reason: "unproven", callModel: false, row: null };
+  if (!plan && !(apple.freeLeft > 0)) {
     return { ok: false, reason: "denied", callModel: false, row: null };
   }
   if (request.armed !== true) return { ok: false, reason: "unproven", callModel: false, row: null };

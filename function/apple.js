@@ -29,15 +29,270 @@ async function readEntitlement(secret, appUserId) {
   return null;
 }
 
+const APP_ATTEST_ROOT = "-----BEGIN CERTIFICATE-----\nMIICITCCAaegAwIBAgIQC/O+DvHN0uD7jG5yH2IXmDAKBggqhkjOPQQDAzBSMSYw\nJAYDVQQDDB1BcHBsZSBBcHAgQXR0ZXN0YXRpb24gUm9vdCBDQTETMBEGA1UECgwK\nQXBwbGUgSW5jLjETMBEGA1UECAwKQ2FsaWZvcm5pYTAeFw0yMDAzMTgxODMyNTNa\nFw00NTAzMTUwMDAwMDBaMFIxJjAkBgNVBAMMHUFwcGxlIEFwcCBBdHRlc3RhdGlv\nbiBSb290IENBMRMwEQYDVQQKDApBcHBsZSBJbmMuMRMwEQYDVQQIDApDYWxpZm9y\nbmlhMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAERTHhmLW07ATaFQIEVwTtT4dyctdh\nNbJhFs/Ii2FdCgAHGbpphY3+d8qjuDngIN3WVhQUBHAoMeQ/cLiP1sOUtgjqK9au\nYen1mMEvRq9Sk3Jm5X8U62H+xTD3FE9TgS41o0IwQDAPBgNVHRMBAf8EBTADAQH/\nMB0GA1UdDgQWBBSskRBTM72+aEH/pwyp5frq5eWKoTAOBgNVHQ8BAf8EBAMCAQYw\nCgYIKoZIzj0EAwMDaAAwZQIwQgFGnByvsiVbpTKwSga0kP0e8EeDS4+sQmTvb7vn\n53O5+FRXgeLhpJ06ysC5PrOyAjEAp5U4xDgEgllF7En3VcE3iexZZtKeYnpqtijV\noyFraWVIyd/dganmrduC1bmTBGwD\n-----END CERTIFICATE-----\n";
+const NONCE_OID = Buffer.from("06092a864886f763640802", "hex");
+const PRODUCTION_AAGUID = Buffer.from("appattest\u0000\u0000\u0000\u0000\u0000\u0000\u0000");
+const DEVELOPMENT_AAGUID = Buffer.from("appattestdevelop");
+
+const attestedKeys = new Map();
+let memoryOnly = false;
+let attestDb = null;
+
+function useMemoryStore() {
+  memoryOnly = true;
+  attestedKeys.clear();
+}
+
+function resetAttest() {
+  memoryOnly = false;
+  attestedKeys.clear();
+}
+
+function noteKey(keyId, publicKey, counter) {
+  attestedKeys.set(String(keyId), { publicKey: String(publicKey), counter: Number(counter) || 0 });
+}
+
+function certificateNonce(der) {
+  const bytes = Buffer.isBuffer(der) ? der : Buffer.from(der || []);
+  const at = bytes.indexOf(NONCE_OID);
+  if (at < 0) return null;
+  const marker = Buffer.from([0x04, 0x20]);
+  const nonceAt = bytes.indexOf(marker, at + NONCE_OID.length);
+  if (nonceAt < 0 || nonceAt + 34 > bytes.length) return null;
+  return Buffer.from(bytes.subarray(nonceAt + 2, nonceAt + 34));
+}
+
+function readCbor(buf, offset) {
+  if (!buf || offset < 0 || offset >= buf.length) return null;
+  const info = buf[offset] & 0x1f;
+  const major = buf[offset] >> 5;
+  let pos = offset + 1;
+  let length = info;
+  if (info === 24) {
+    if (pos >= buf.length) return null;
+    length = buf[pos];
+    pos += 1;
+  } else if (info === 25) {
+    if (pos + 2 > buf.length) return null;
+    length = buf.readUInt16BE(pos);
+    pos += 2;
+  } else if (info === 26) {
+    if (pos + 4 > buf.length) return null;
+    length = buf.readUInt32BE(pos);
+    pos += 4;
+  } else if (info > 23) return null;
+  if (major === 2 || major === 3) {
+    if (pos + length > buf.length) return null;
+    const slice = buf.subarray(pos, pos + length);
+    return { value: major === 2 ? Buffer.from(slice) : slice.toString("utf8"), offset: pos + length };
+  }
+  if (major === 4) {
+    const items = [];
+    for (let index = 0; index < length; index += 1) {
+      const item = readCbor(buf, pos);
+      if (!item) return null;
+      items.push(item.value);
+      pos = item.offset;
+    }
+    return { value: items, offset: pos };
+  }
+  if (major === 5) {
+    const map = {};
+    for (let index = 0; index < length; index += 1) {
+      const key = readCbor(buf, pos);
+      if (!key || (typeof key.value !== "string" && !Buffer.isBuffer(key.value))) return null;
+      const val = readCbor(buf, key.offset);
+      if (!val) return null;
+      map[String(key.value)] = val.value;
+      pos = val.offset;
+    }
+    return { value: map, offset: pos };
+  }
+  return null;
+}
+
+function decodeCbor(encoded) {
+  const bytes = decode64(encoded);
+  if (!bytes || !bytes.length) return null;
+  const item = readCbor(bytes, 0);
+  if (!item || item.offset !== bytes.length) return null;
+  return item.value;
+}
+
+function decode64(value) {
+  const text = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!text) return Buffer.alloc(0);
+  const pad = text.length % 4 === 0 ? "" : "=".repeat(4 - (text.length % 4));
+  try {
+    const bytes = Buffer.from(text + pad, "base64");
+    return bytes.length ? bytes : Buffer.alloc(0);
+  } catch (error) {
+    return Buffer.alloc(0);
+  }
+}
+
+function appIdHash() {
+  const crypto = require("crypto");
+  const appId = String(process.env.APPLE_TEAM_ID || "") + "." + String(process.env.APPLE_BUNDLE_ID || "");
+  return crypto.createHash("sha256").update(appId).digest();
+}
+
+function authenticatorFields(authData) {
+  if (!authData || authData.length < 37) return null;
+  const fields = {
+    rpIdHash: authData.subarray(0, 32),
+    counter: authData.readUInt32BE(33),
+    credentialId: null
+  };
+  if ((authData[32] & 0x40) === 0) return fields;
+  if (authData.length < 55) return null;
+  const idLength = authData.readUInt16BE(53);
+  const end = 55 + idLength;
+  if (end > authData.length) return null;
+  fields.credentialId = authData.subarray(55, end);
+  fields.aaguid = authData.subarray(37, 53);
+  return fields;
+}
+
+function derFromRaw(raw) {
+  function piece(offset) {
+    let slice = raw.subarray(offset, offset + 32);
+    let start = 0;
+    while (start < slice.length - 1 && slice[start] === 0) start += 1;
+    slice = slice.subarray(start);
+    if (slice[0] & 0x80) slice = Buffer.concat([Buffer.from([0x00]), slice]);
+    return Buffer.concat([Buffer.from([0x02, slice.length]), slice]);
+  }
+  const body = Buffer.concat([piece(0), piece(32)]);
+  return Buffer.concat([Buffer.from([0x30, body.length]), body]);
+}
+
+function signatureMatches(payload, publicKey, signature) {
+  const crypto = require("crypto");
+  const attempts = [signature];
+  if (signature.length === 64) attempts.push(derFromRaw(signature));
+  for (let index = 0; index < attempts.length; index += 1) {
+    try {
+      if (crypto.verify("sha256", payload, publicKey, attempts[index])) return true;
+    } catch (error) {}
+  }
+  return false;
+}
+
+function certificateCurrent(cert) {
+  const from = Date.parse(cert.validFrom);
+  const to = Date.parse(cert.validTo);
+  const now = Date.now();
+  return Number.isFinite(from) && Number.isFinite(to) && from <= now && to > now;
+}
+
+function attestationKey(source, keyId) {
+  const crypto = require("crypto");
+  const attestation = decodeCbor(source["x-tray-attestation"]);
+  const challenge = String(source["x-tray-attest-challenge"] || "");
+  if (!attestation || attestation.fmt !== "apple-appattest" || !challenge) return null;
+  const stmt = attestation.attStmt;
+  const authData = attestation.authData;
+  const chain = stmt && stmt.x5c;
+  if (!Buffer.isBuffer(authData) || !Array.isArray(chain) || chain.length < 2) return null;
+  if (!Buffer.isBuffer(chain[0]) || !Buffer.isBuffer(chain[1])) return null;
+  const fields = authenticatorFields(authData);
+  if (!fields || fields.counter !== 0 || !fields.credentialId || !fields.aaguid) return null;
+  if (!fields.rpIdHash.equals(appIdHash())) return null;
+  if (!fields.aaguid.equals(PRODUCTION_AAGUID) && !fields.aaguid.equals(DEVELOPMENT_AAGUID)) return null;
+  const expectedId = decode64(keyId);
+  if (!expectedId.length || !expectedId.equals(fields.credentialId)) return null;
+  let leaf;
+  let mid;
+  let root;
+  try {
+    leaf = new crypto.X509Certificate(chain[0]);
+    mid = new crypto.X509Certificate(chain[1]);
+    root = new crypto.X509Certificate(APP_ATTEST_ROOT);
+  } catch (error) {
+    return null;
+  }
+  if (!certificateCurrent(leaf) || !certificateCurrent(mid) || !certificateCurrent(root)) return null;
+  if (leaf.verify(mid.publicKey) !== true || mid.verify(root.publicKey) !== true) return null;
+  const clientDataHash = crypto.createHash("sha256").update(Buffer.from(challenge, "utf8")).digest();
+  const nonce = crypto.createHash("sha256").update(Buffer.concat([authData, clientDataHash])).digest();
+  const embedded = certificateNonce(chain[0]);
+  if (!embedded || !embedded.equals(nonce)) return null;
+  return leaf.publicKey.export({ type: "spki", format: "pem" });
+}
+
+function docId(keyId) {
+  const crypto = require("crypto");
+  return crypto.createHash("sha256").update(String(keyId)).digest("hex");
+}
+
+function firestore() {
+  if (!attestDb) {
+    const { Firestore } = require("@google-cloud/firestore");
+    attestDb = new Firestore();
+  }
+  return attestDb;
+}
+
+async function loadRecord(keyId) {
+  if (attestedKeys.has(keyId)) return attestedKeys.get(keyId);
+  if (memoryOnly) return null;
+  try {
+    const snap = await firestore().collection("attest").doc(docId(keyId)).get();
+    if (!snap.exists) return null;
+    const data = snap.data() || {};
+    if (!data.publicKey) return null;
+    const record = { publicKey: String(data.publicKey), counter: Number(data.counter) || 0 };
+    attestedKeys.set(keyId, record);
+    return record;
+  } catch (error) {
+    return null;
+  }
+}
+
+async function saveRecord(keyId, record) {
+  const stored = { publicKey: record.publicKey, counter: record.counter };
+  attestedKeys.set(keyId, stored);
+  if (memoryOnly) return true;
+  try {
+    await firestore().collection("attest").doc(docId(keyId)).set(stored);
+    return true;
+  } catch (error) {
+    attestedKeys.delete(keyId);
+    return false;
+  }
+}
+
 async function confirmInstall(headers) {
   const source = headers || {};
   if (!source["x-tray-assertion"] || !source["x-tray-key-id"]) return false;
   if (!process.env.APPLE_TEAM_ID || process.env.APPLE_BUNDLE_ID !== "app.tray.jewelry") return false;
-  return verifyAttestation(String(source["x-tray-assertion"]), String(source["x-tray-key-id"])) === true;
-}
-
-function verifyAttestation() {
-  return false;
+  const requestId = String(source["x-tray-request-id"] || "");
+  if (!requestId) return false;
+  const assertion = decodeCbor(source["x-tray-assertion"]);
+  if (!assertion || !Buffer.isBuffer(assertion.signature) || !Buffer.isBuffer(assertion.authenticatorData)) return false;
+  const fields = authenticatorFields(assertion.authenticatorData);
+  if (!fields || !fields.rpIdHash.equals(appIdHash())) return false;
+  const keyId = String(source["x-tray-key-id"]);
+  let record = await loadRecord(keyId);
+  if (!record) {
+    const publicKey = attestationKey(source, keyId);
+    if (!publicKey) return false;
+    record = { publicKey, counter: 0 };
+    if (!(await saveRecord(keyId, record))) return false;
+  }
+  if (!(fields.counter > record.counter)) return false;
+  const crypto = require("crypto");
+  let publicKey;
+  try {
+    publicKey = crypto.createPublicKey(record.publicKey);
+  } catch (error) {
+    return false;
+  }
+  const clientDataHash = crypto.createHash("sha256").update(Buffer.from(requestId, "utf8")).digest();
+  const payload = Buffer.concat([assertion.authenticatorData, clientDataHash]);
+  if (!signatureMatches(payload, publicKey, assertion.signature)) return false;
+  return saveRecord(keyId, { publicKey: record.publicKey, counter: fields.counter });
 }
 
 function deviceCheckReady() {
@@ -52,6 +307,35 @@ function signAppleJwt() {
   const key = crypto.createPrivateKey(process.env.APPLE_DEVICECHECK_KEY);
   const signature = crypto.sign("sha256", Buffer.from(header + "." + payload), { key, dsaEncoding: "ieee-p1363" }).toString("base64url");
   return header + "." + payload + "." + signature;
+}
+
+function usedFromBits(bit0, bit1) {
+  if (bit0 && bit1) return 3;
+  if (bit1) return 2;
+  if (bit0) return 1;
+  return 0;
+}
+
+async function readDeviceBits(token) {
+  if (!deviceCheckReady() || !token) return null;
+  try {
+    const response = await fetch("https://api.devicecheck.apple.com/v1/query_two_bits", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + signAppleJwt(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        device_token: String(token),
+        timestamp: Date.now(),
+        transaction_id: "tray-read-" + Date.now()
+      })
+    });
+    if (!response.ok) return null;
+    const body = await response.json();
+    const bit0 = !!(body && body.bit0 === true);
+    const bit1 = !!(body && body.bit1 === true);
+    return { freeLeft: 3 - usedFromBits(bit0, bit1) };
+  } catch (error) {
+    return null;
+  }
 }
 
 async function writeDeviceBits(token, used) {
@@ -77,4 +361,14 @@ async function writeDeviceBits(token, used) {
   }
 }
 
-module.exports = { askApple, confirmInstall, writeDeviceBits, deviceCheckReady };
+module.exports = {
+  askApple,
+  confirmInstall,
+  readDeviceBits,
+  writeDeviceBits,
+  deviceCheckReady,
+  certificateNonce,
+  useMemoryStore,
+  resetAttest,
+  noteKey
+};

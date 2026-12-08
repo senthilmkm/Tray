@@ -14,7 +14,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Tray uses the camera to photograph a piece or the outfit you have on.",
         "NSPhotoLibraryUsageDescription": "Tray uses a photo you choose for a piece or an outfit.",
-        "NSFaceIDUsageDescription": "Tray uses Face ID to unlock your box on this iPhone.",
+        "NSFaceIDUsageDescription": "Tray uses Face ID to open your jewelry on this iPhone.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -22,7 +22,7 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": "Tray uses Face ID to unlock your box on this iPhone."
+          "faceIDPermission": "Tray uses Face ID to open your jewelry on this iPhone."
         }
       ],
       [
@@ -36,7 +36,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Tray uses Face ID to unlock your box on this iPhone."
+          "faceIDPermission": "Tray uses Face ID to open your jewelry on this iPhone."
         }
       ],
       [
@@ -51,10 +51,13 @@
       "expo-sharing",
       "expo-file-system",
       "expo-status-bar",
-      "expo-updates"
+      "expo-updates",
+      "./modules/tray-attest/app.plugin.js",
+      "expo-video"
     ],
     "updates": {
-      "enabled": false
+      "enabled": true,
+      "url": "https://u.expo.dev/9f474843-e107-404b-bee2-bd3d1377de00"
     },
     "runtimeVersion": {
       "policy": "appVersion"

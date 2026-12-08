@@ -123,9 +123,9 @@ function choose(pieces, tone) {
   };
 }
 
-function describeCombo(pieces) {
+function describeCombo(pieces, tone) {
   if (!pieces || !pieces.length || !pieces[0] || !pieces[0].metal) return "";
-  return pieces[0].metal + " with this color.";
+  return sentence(pieces, tone);
 }
 
 function swapPiece(combo, chosen) {

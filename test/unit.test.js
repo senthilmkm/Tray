@@ -131,6 +131,8 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.screen = "waiting";
     Tray.state.plan = "";
     Tray.state.freeLeft = 1;
+    assert.match(Tray.screens(), /class="spin"/);
+    assert.match(Tray.screens(), /One moment/);
     assert.doesNotMatch(Tray.screens(), /match left/);
     Tray.state.screen = "suggestion";
     assert.match(Tray.screens(), /1 match left/);
@@ -175,6 +177,9 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.calMonth = 0;
     assert.doesNotMatch(Tray.screens(), /data-go="look"/);
 
+    Tray.state.screen = "welcome";
+    assert.match(Tray.screens(), /assets\/welcome-steps\.mp4/);
+    assert.match(Tray.screens(), /She photographs a piece, then the outfit/);
     Tray.state.screen = "disclosure";
     Tray.state.from = "";
     assert.match(Tray.screens(), /data-go="box-empty"/);
@@ -329,5 +334,50 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.mode = "store";
     Tray.draw();
     assert.equal(document.querySelectorAll("#store article").length, 6);
+  });
+
+  test("the preview shows every screen", () => {
+    assert.equal(Tray.renderAll(null), undefined);
+    const root = document.createElement("div");
+    root.id = "gallery";
+    document.body.appendChild(root);
+    const before = Tray.state.screen;
+    Tray.renderAll(root);
+    assert.equal(Tray.state.screen, before);
+    const groups = new Set(Tray.SCREENS.map((row) => row[0]));
+    assert.equal(root.querySelectorAll(":scope > h2").length, groups.size);
+    for (const row of Tray.SCREENS) {
+      const frame = root.querySelector("#" + row[1]);
+      assert.ok(frame, row[1]);
+      assert.equal(frame.querySelector("h3").textContent, row[2]);
+      assert.equal(frame.querySelector(".where").textContent, row[3]);
+      assert.doesNotMatch(frame.querySelector(".glass").textContent, /Missing screen/);
+    }
+    const device = document.getElementById("device");
+    const stage = document.getElementById("stage");
+    const stageParent = stage.parentNode;
+    device.remove();
+    Tray.fit();
+    stage.appendChild(device);
+    stage.remove();
+    Tray.fit();
+    stageParent.appendChild(stage);
+    const glassNode = document.getElementById("glass");
+    const glassParent = glassNode.parentNode;
+    const button = document.createElement("button");
+    button.dataset.go = "help";
+    document.body.appendChild(button);
+    glassNode.remove();
+    button.click();
+    assert.equal(Tray.state.screen, before);
+    glassParent.appendChild(glassNode);
+    button.remove();
+    Tray.boot();
+    assert.equal(root.querySelectorAll("article").length, Tray.SCREENS.length);
+    root.remove();
+    location.hash = "#welcome";
+    Tray.state.mode = "flow";
+    Tray.boot();
+    assert.equal(Tray.state.screen, "welcome");
   });
 });
