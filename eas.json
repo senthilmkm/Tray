@@ -10,5 +10,14 @@
         "image": "latest"
       }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleId": "senthil930@gmail.com",
+        "appleTeamId": "2KJK6895B3",
+        "appName": "Tray Jewelry: Dress & Gold"
+      }
+    }
   }
 }
