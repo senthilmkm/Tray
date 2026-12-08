@@ -6,7 +6,7 @@ const { SafeAreaProvider, SafeAreaView } = require("react-native-safe-area-conte
 const { StatusBar } = require("expo-status-bar");
 
 const { initialNav, reduceNav, showTabs, matchEntry, linkScreen, navigationHeld } = require("./src/logic/navigate");
-const { allowPress, tileWidth, markNavigation, pieceCountLine, welcomeFrame } = require("./src/logic/layout");
+const { allowPress, tileWidth, markNavigation, pieceCountLine, welcomeFrame, exampleFrame } = require("./src/logic/layout");
 const { HELP } = require("./src/logic/help");
 const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT } = require("./src/logic/copy");
 const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece, alreadyAdded } = require("./src/logic/storage");
@@ -227,15 +227,25 @@ function Tray() {
   }
 
   async function readBytes(uri) {
-    const fs = require("expo-file-system");
-    if (fs.File) {
-      const file = new fs.File(uri);
-      const base64 = await file.base64();
-      return decode64(base64);
-    }
+    try {
+      const fs = require("expo-file-system");
+      if (fs.File) {
+        const file = new fs.File(uri);
+        const base64 = await file.base64();
+        if (base64) return decode64(base64);
+      }
+    } catch (error) {}
     const legacy = require("expo-file-system/legacy");
     const base64 = await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 });
     return decode64(base64);
+  }
+
+  async function saveJpeg(base64) {
+    const legacy = require("expo-file-system/legacy");
+    if (!legacy || !legacy.cacheDirectory || !legacy.writeAsStringAsync || !legacy.EncodingType) return "";
+    const path = legacy.cacheDirectory + "tray-pick-" + Date.now() + ".jpg";
+    await legacy.writeAsStringAsync(path, base64, { encoding: legacy.EncodingType.Base64 });
+    return path;
   }
 
   async function acceptPhoto(kind, uri) {
@@ -375,11 +385,26 @@ function Tray() {
   async function chosenUri(library) {
     try {
       const ImagePicker = require("expo-image-picker");
+      const options = { quality: 0.7 };
+      if (library) {
+        options.mediaTypes = ["images"];
+        options.base64 = true;
+        const modes = ImagePicker.UIImagePickerPreferredAssetRepresentationMode;
+        if (modes && modes.Compatible) options.preferredAssetRepresentationMode = modes.Compatible;
+      }
       const result = library
-        ? await ImagePicker.launchImageLibraryAsync({ quality: 0.7, mediaTypes: ["images"] })
-        : await ImagePicker.launchCameraAsync({ quality: 0.7 });
+        ? await ImagePicker.launchImageLibraryAsync(options)
+        : await ImagePicker.launchCameraAsync(options);
       if (!result || result.canceled || !result.assets || !result.assets[0]) return "";
-      return result.assets[0].uri;
+      const asset = result.assets[0];
+      if (asset.base64) {
+        try {
+          const saved = await saveJpeg(asset.base64);
+          asset.base64 = "";
+          if (saved) return saved;
+        } catch (error) {}
+      }
+      return asset.uri || "";
     } catch (error) {
       if (!library) go({ type: "go", screen: "denied", fromApp: true });
       else setToast("Tray could not open your photos.");
@@ -661,7 +686,8 @@ function Tray() {
         <Button label={data.pieces.length ? "Photograph the outfit" : "Add your jewelry"} onPress={() => {
           const next = Object.assign({}, boxNow(), { disclosure: true, seenWelcome: true });
           commit({ disclosure: true, seenWelcome: true });
-          const entry = matchEntry({ count: next.pieces.length, disclosure: true, from: "box" });
+          const from = nav.returnTo === "looks" ? "looks" : "box";
+          const entry = matchEntry({ count: next.pieces.length, disclosure: true, from });
           go({ type: "go", screen: entry.screen, returnTo: entry.returnTo });
         }} />,
         <Button kind="ghost" label="Not now" onPress={dismiss} />
@@ -1643,22 +1669,31 @@ function decode64(base64) {
 let foundKey = 0;
 let screenPad = 20;
 
-function Arrangement({ source, label }) {
+function FramedPhoto({ source, label, radius, inset }) {
+  const { width } = useWindowDimensions();
+  const photo = exampleFrame(width, inset);
   return (
-    <Image
-      accessible
-      accessibilityLabel={label}
-      source={source}
-      style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: 18, backgroundColor: "#F7F1E8" }}
-    />
+    <View style={{ width: "100%", height: photo.height, borderRadius: radius, overflow: "hidden", backgroundColor: "#F7F1E8" }}>
+      <Image
+        accessible={Boolean(label)}
+        accessibilityLabel={label}
+        source={source}
+        resizeMode="cover"
+        style={{ width: "100%", height: "100%" }}
+      />
+    </View>
   );
+}
+
+function Arrangement({ source, label }) {
+  return <FramedPhoto source={source} label={label} radius={18} inset={0} />;
 }
 
 function ChoiceCard({ source, title, detail, onPress }) {
   return (
-    <Tap label={title + ". " + detail} onPress={onPress} style={{ marginTop: 12 }}>
-      <View style={{ backgroundColor: theme.paper, borderRadius: 18, borderWidth: 1, borderColor: theme.line, padding: 8 }}>
-        <Image accessible={false} source={source} style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: "#F7F1E8" }} />
+    <Tap label={title + ". " + detail} onPress={onPress} style={{ marginTop: 12, alignSelf: "stretch" }}>
+      <View style={{ backgroundColor: theme.paper, borderRadius: 18, borderWidth: 1, borderColor: theme.line, padding: 8, overflow: "hidden" }}>
+        <FramedPhoto source={source} radius={12} inset={16} />
         <Text style={{ color: theme.ink, fontSize: 17, fontWeight: "600", marginTop: 8 }}>{title}</Text>
         <Text style={{ color: theme.soft, fontSize: 15, lineHeight: 20, marginTop: 2, marginBottom: 4 }}>{detail}</Text>
       </View>

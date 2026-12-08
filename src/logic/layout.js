@@ -9,6 +9,14 @@ function welcomeFrame(screenWidth) {
   return { width: inner, height: Math.round(inner * 16 / 9) };
 }
 
+function exampleFrame(screenWidth, inset) {
+  const width = Number(screenWidth);
+  const safe = Number.isFinite(width) ? width : 0;
+  const extra = Math.max(0, Number(inset) || 0);
+  const inner = Math.max(0, safe - pagePadding(safe) * 2 - extra);
+  return { width: inner, height: Math.round(inner * 3 / 4) };
+}
+
 function gridColumns(width) {
   return width >= 414 ? 3 : 2;
 }
@@ -55,4 +63,4 @@ function buildLabel(version, build, name) {
   return safeName + " on this iPhone · " + safeVersion + " (" + safeBuild + ")";
 }
 
-module.exports = { pagePadding, gridColumns, tileWidth, welcomeFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows };
+module.exports = { pagePadding, gridColumns, tileWidth, welcomeFrame, exampleFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows };
