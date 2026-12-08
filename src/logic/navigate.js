@@ -31,6 +31,11 @@ function dismissTo(state) {
       return "box";
     case "disclosure":
       return state.returnTo || "box";
+    case "add-choice":
+      return "box";
+    case "table-tip":
+    case "table-found":
+      return "add-choice";
     case "tip":
     case "quality":
       return "camera";
@@ -68,13 +73,13 @@ function dismissTo(state) {
 }
 
 function matchEntry({ count, disclosure, from }) {
-  if (count < 1) return { screen: "tip", returnTo: from || "box" };
+  if (count < 1) return { screen: "add-choice", returnTo: from || "box" };
   if (!disclosure) return { screen: "disclosure", returnTo: from || "box" };
   return { screen: "outfit", returnTo: from || "box" };
 }
 
 const KNOWN = new Set([
-  "welcome", "how", "disclosure", "box", "search", "tip", "camera", "denied",
+  "welcome", "how", "disclosure", "box", "search", "add-choice", "tip", "table-tip", "table-found", "camera", "denied",
   "quality", "confirm", "discard", "storage", "piece", "edit", "delete-piece",
   "set", "outfit", "bad", "waiting", "paywall", "suggestion", "offline",
   "looks", "calendar", "look", "delete-look", "share", "settings", "privacy",

@@ -1,3 +1,5 @@
+const { cleanLine } = require("./contract");
+
 const CATEGORIES = ["Earrings", "Necklace", "Bangles", "Ring", "Nose pin"];
 const METALS = ["Gold", "Silver", "Rose gold"];
 const WEIGHTS = ["Delicate", "Everyday", "Festive", "Statement"];
@@ -10,7 +12,8 @@ function emptyData() {
     disclosure: false,
     faceId: false,
     seenWelcome: false,
-    plan: ""
+    plan: "",
+    remembered: []
   };
 }
 
@@ -25,7 +28,17 @@ function normalizePiece(raw) {
     weight: WEIGHTS.includes(raw.weight) ? raw.weight : "Everyday",
     photo: String(raw.photo),
     setWith: raw.setWith ? String(raw.setWith) : "",
-    createdAt: String(raw.createdAt || "")
+    createdAt: String(raw.createdAt || ""),
+    line: cleanLine(raw.line || raw.name || "Piece")
+  };
+}
+
+function normalizeMemory(raw) {
+  if (!raw || typeof raw !== "object" || !raw.key || !Array.isArray(raw.ids) || !raw.ids.length) return null;
+  return {
+    key: String(raw.key),
+    ids: raw.ids.map(String).slice(0, 2),
+    sentence: String(raw.sentence || "")
   };
 }
 
@@ -62,7 +75,8 @@ function migrate(raw) {
       disclosure: raw.disclosure === true,
       faceId: raw.faceId === true,
       seenWelcome: raw.seenWelcome === true,
-      plan: raw.plan === "year" || raw.plan === "month" ? raw.plan : ""
+      plan: raw.plan === "year" || raw.plan === "month" ? raw.plan : "",
+      remembered: Array.isArray(raw.remembered) ? raw.remembered.map(normalizeMemory).filter(Boolean) : []
     }
   };
 }
@@ -75,7 +89,29 @@ function eraseBox(data) {
     disclosure: data.disclosure === true,
     faceId: data.faceId === true,
     seenWelcome: true,
-    plan: data.plan === "year" || data.plan === "month" ? data.plan : ""
+    plan: data.plan === "year" || data.plan === "month" ? data.plan : "",
+    remembered: []
+  };
+}
+
+function remember(list, row) {
+  const next = normalizeMemory(row);
+  if (!next) return list || [];
+  return [next].concat((list || []).filter((item) => item.key !== next.key));
+}
+
+function savedMatch(data, key) {
+  if (!data || !key) return null;
+  const row = (data.remembered || []).find((item) => item.key === key);
+  if (!row) return null;
+  const pieces = row.ids.map((id) => (data.pieces || []).find((item) => item.id === id));
+  if (pieces.some((item) => !item)) return null;
+  return {
+    pieces,
+    onePiece: pieces.length === 1 && data.pieces.length === 1,
+    alt: null,
+    sentence: row.sentence,
+    onPhone: false
   };
 }
 
@@ -97,5 +133,7 @@ module.exports = {
   migrate,
   eraseBox,
   saveLook,
-  removeLook
+  removeLook,
+  remember,
+  savedMatch
 };

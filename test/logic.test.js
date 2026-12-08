@@ -7,7 +7,9 @@ const { HELP } = require("../src/logic/help");
 const { PAYWALL, PHRASES, visibleCopy, jargonIn } = require("../src/logic/copy");
 const { pagePadding, gridColumns, allowPress, buildLabel } = require("../src/logic/layout");
 const { dayKey, parseKey, shiftMonth, monthGrid, friendlyDay } = require("../src/logic/calendar");
-const { clothingCrop, toneFromAverage, inspectJpeg } = require("../src/logic/frame");
+const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
+const contract = require("../src/logic/contract");
+const crypto = require("crypto");
 const { weightRank, shortlist, choose, replacePiece, filterPieces, metalScore } = require("../src/logic/match");
 const allowance = require("../src/logic/allowance");
 const storage = require("../src/logic/storage");
@@ -102,6 +104,13 @@ test("a dark frame is not usable and the clothing crop drops the top", () => {
   assert.equal(inspectJpeg(jpegOf(140, 140, 140)).tone, "neutral");
   assert.equal(inspectJpeg(Buffer.from("not a photo")).ok, false);
   assert.equal(inspectJpeg(jpeg.encode({ data: Buffer.alloc(4, 255), width: 1, height: 1 }, 80).data).ok, false);
+  const small = jpegOf(140, 140, 140);
+  assert.equal(fitJpeg(small), small);
+  assert.equal(fitJpeg(Buffer.from("not a photo")), null);
+  const wide = jpeg.encode({ data: Buffer.alloc(800 * 2 * 4, 180), width: 800, height: 2 }, 80).data;
+  const fitted = jpeg.decode(fitJpeg(wide));
+  assert.equal(fitted.width, 768);
+  assert.equal(fitted.height, 2);
 });
 
 test("the shortlist stays at eight and keeps a light piece, a strong piece, and a partner", () => {
@@ -263,6 +272,8 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   assert.equal(kept.data.pieces[0].setWith, "b");
   assert.equal(kept.data.looks.length, 2);
   assert.equal(kept.data.pieces[1].name, "Studs");
+  assert.equal(kept.data.pieces[1].line, "Studs");
+  assert.equal(kept.data.remembered.length, 0);
   assert.equal(kept.data.pieces[1].note, "silk");
   assert.equal(kept.data.plan, "year");
   assert.equal(kept.data.faceId, true);
@@ -282,6 +293,41 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   assert.equal(storage.removeLook(null, "l").length, 0);
   assert.equal(storage.removeLook(once, "l").length, 0);
   assert.equal(storage.emptyData().schema, 1);
+  assert.equal(storage.emptyData().remembered.length, 0);
+  assert.equal(erased.remembered.length, 0);
+  const remembered = storage.migrate({
+    pieces: [{ id: "a", photo: "a.jpg", name: "one two three four five six seven eight nine" }],
+    remembered: [
+      { key: "k", ids: ["a", "b", "c"], sentence: "Gold." },
+      { key: "plain", ids: ["a"] },
+      { key: "empty", ids: [] },
+      { ids: ["a"] },
+      null
+    ]
+  });
+  assert.equal(remembered.data.pieces[0].line.split(" ").length, 8);
+  assert.deepEqual(remembered.data.remembered[0].ids, ["a", "b"]);
+  assert.equal(remembered.data.remembered[1].sentence, "");
+  assert.equal(storage.remember(null, null).length, 0);
+  assert.equal(storage.remember([{ key: "keep", ids: ["a"] }], null).length, 1);
+  assert.equal(storage.remember(null, { key: "k", ids: ["a"] }).length, 1);
+  assert.equal(storage.savedMatch({ remembered: [{ key: "k", ids: ["a"], sentence: "" }] }, "k"), null);
+  const savedRow = storage.remember([], { key: "k", ids: ["a"], sentence: "Gold." });
+  assert.equal(storage.remember(savedRow, { key: "k", ids: ["a"], sentence: "Silver." })[0].sentence, "Silver.");
+  assert.equal(storage.savedMatch(null, "k"), null);
+  assert.equal(storage.savedMatch(remembered.data, ""), null);
+  assert.equal(storage.savedMatch(remembered.data, "k"), null);
+  assert.equal(storage.savedMatch(remembered.data, "missing"), null);
+  assert.equal(storage.savedMatch({ pieces: remembered.data.pieces }, "plain"), null);
+  const one = storage.savedMatch({ pieces: remembered.data.pieces, remembered: savedRow }, "k");
+  assert.equal(one.onePiece, true);
+  assert.equal(one.onPhone, false);
+  const two = storage.savedMatch({
+    pieces: remembered.data.pieces.concat([piece("b")]),
+    remembered: savedRow
+  }, "k");
+  assert.equal(two.onePiece, false);
+  assert.equal(two.sentence, "Gold.");
 });
 
 test("navigation has one destination, and a late answer cannot win", () => {
@@ -322,8 +368,8 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(state.screen, "paywall");
   assert.equal(nav.showTabs("box"), true);
   assert.equal(nav.showTabs("paywall"), false);
-  assert.deepEqual(nav.matchEntry({ count: 0, disclosure: true }), { screen: "tip", returnTo: "box" });
-  assert.deepEqual(nav.matchEntry({ count: 0, disclosure: true, from: "looks" }), { screen: "tip", returnTo: "looks" });
+  assert.deepEqual(nav.matchEntry({ count: 0, disclosure: true }), { screen: "add-choice", returnTo: "box" });
+  assert.deepEqual(nav.matchEntry({ count: 0, disclosure: true, from: "looks" }), { screen: "add-choice", returnTo: "looks" });
   assert.equal(nav.matchEntry({ count: 2, disclosure: false }).screen, "disclosure");
   assert.equal(nav.matchEntry({ count: 2, disclosure: true }).screen, "outfit");
   const screens = ["welcome", "how", "camera", "denied", "outfit", "bad", "suggestion", "offline", "search", "piece", "waiting", "discard", "tip", "quality", "confirm", "storage", "delete-piece", "calendar", "look", "delete-look", "tips", "copy", "help", "erase1", "erase2", "lock"];
@@ -331,6 +377,9 @@ test("navigation has one destination, and a late answer cannot win", () => {
     const next = nav.dismissTo(Object.assign({}, nav.initialNav(), { screen }));
     assert.equal(typeof next, "string");
   });
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "add-choice" })), "box");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-tip" })), "add-choice");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-found" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "disclosure", returnTo: "" })), "box");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "edit", dirty: true })), "discard");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "edit", dirty: false })), "piece");
@@ -341,4 +390,149 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "look" })), "look");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "privacy", legalFrom: "" })), "settings");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "terms", legalFrom: "paywall" })), "paywall");
+});
+
+test("a call is hashed, capped, and refused before the model is armed", async () => {
+  const hex = (value) => crypto.createHash("sha256").update(value).digest("hex");
+  assert.equal(contract.sha256(""), hex(""));
+  assert.equal(contract.sha256("abc"), hex("abc"));
+  assert.equal(contract.sha256("a".repeat(55)), hex("a".repeat(55)));
+  assert.equal(contract.sha256("a".repeat(56)), hex("a".repeat(56)));
+  assert.equal(contract.sha256("é你😀"), hex("é你😀"));
+  assert.equal(contract.sha256(Uint8Array.from([97, 98, 99])), hex("abc"));
+  assert.equal(contract.sha256(null), contract.sha256(""));
+  assert.equal(contract.sha256("\uD800").length, 64);
+  assert.equal(contract.sha256("\uD800A").length, 64);
+  assert.equal(contract.cleanLine(null), "");
+  assert.equal(contract.cleanLine("a|b\nc\r d"), "a b c d");
+  assert.equal(contract.cleanLine("one two three four five six seven eight nine").split(" ").length, 8);
+  const sets = [
+    { id: "a", category: "Earrings", metal: "Gold", weight: "Everyday", line: "small|studs" },
+    { id: "b", category: "Necklace", metal: "Gold", weight: "Statement", line: "short chain" }
+  ];
+  const bytes = Buffer.from("jpeg");
+  assert.equal(contract.outfitKey(bytes, sets), contract.outfitKey(bytes, sets.slice().reverse()));
+  assert.notEqual(contract.outfitKey(bytes, sets), contract.outfitKey(Buffer.from("other"), sets));
+  assert.equal(contract.outfitKey(bytes, null), contract.outfitKey(bytes, []));
+  assert.equal(contract.acceptMatch(["a"]).reason, "refunded");
+  assert.equal(contract.describeRequestId(bytes), contract.sha256(bytes));
+  assert.equal(contract.modelLines("warm", sets).split("\n")[0], "warm");
+  assert.equal(contract.modelLines("cool", null), "cool");
+  assert.equal(contract.modelLines("hot", null), "neutral");
+  const nine = Array.from({ length: 9 }, (_, index) => ({ id: String(index), category: "Ring", metal: "Gold", weight: "Everyday", line: "band" }));
+  assert.equal(contract.modelLines("warm", nine).split("\n").length, 9);
+  const now = 1700000000000;
+  const day = 24 * 60 * 60 * 1000;
+  assert.equal(contract.describeAllowed(null, now).stamps.length, 1);
+  assert.equal(contract.describeAllowed([now - day - 1, now + 5], now).stamps.length, 1);
+  assert.equal(contract.describeAllowed(Array.from({ length: 40 }, () => now - 10), now).reason, "limited");
+  assert.equal(contract.describeAllowed([now], "nope").ok, true);
+  const one = { slot: 1, category: "Earrings", metal: "Gold", weight: "Everyday", line: "small studs" };
+  assert.equal(contract.acceptDescribe("one", [one]).sets[0].line, "small studs");
+  assert.equal(contract.acceptDescribe("one", [one, one]).reason, "empty");
+  assert.equal(contract.acceptDescribe("one", [{ line: "   " }]).reason, "empty");
+  assert.equal(contract.acceptDescribe("one", [null]).reason, "empty");
+  assert.equal(contract.acceptDescribe("one", "nope").reason, "empty");
+  const many = Array.from({ length: 13 }, (_, index) => ({ slot: "x", category: "Hat", metal: "Tin", weight: "Heavy", line: "bead " + index }));
+  const all = contract.acceptDescribe("all", many);
+  assert.equal(all.sets.length, 12);
+  assert.equal(all.sets[0].category, "Earrings");
+  assert.equal(all.sets[0].slot, 1);
+  assert.equal(contract.acceptDescribe("all", []).reason, "empty");
+  assert.equal(contract.acceptDescribe("nope", [one]).reason, "empty");
+  assert.equal(contract.acceptDescribe("one", [{ slot: 4, category: "Ring", metal: "Silver", weight: "Delicate", line: "thin band" }]).sets[0].metal, "Silver");
+  assert.deepEqual(contract.acceptMatch(["a"], sets).ids, ["a"]);
+  assert.deepEqual(contract.acceptMatch(["a", "b"], sets).ids, ["a", "b"]);
+  assert.equal(contract.acceptMatch(["a", "a"], sets).reason, "refunded");
+  assert.equal(contract.acceptMatch(["b", "c"], [{ id: "b", category: "Earrings" }, { id: "c", category: "Earrings" }]).reason, "refunded");
+  assert.equal(contract.acceptMatch(["a", "z"], sets).reason, "refunded");
+  assert.equal(contract.acceptMatch(["a", "b", "c"], sets).reason, "refunded");
+  assert.equal(contract.acceptMatch(null, sets).reason, "refunded");
+  assert.equal(contract.acceptMatch(["a"], [null, { id: "" }, { id: "a", category: "Earrings" }]).ok, true);
+  assert.equal(contract.gate(null).reason, "unproven");
+  assert.equal(contract.gate({ attested: false, row: { status: "done", ids: ["a"] } }).reason, "unproven");
+  const reused = contract.gate({ attested: true, row: { status: "done", sets: [one], ids: ["a"], left: 2 } });
+  assert.equal(reused.reused, true);
+  assert.equal(reused.left, 2);
+  assert.equal(contract.gate({ attested: true, row: { status: "reserved" } }).reason, "reserved");
+  assert.equal(contract.gate({ attested: true, row: { status: "refunded", reason: "empty" } }).reason, "empty");
+  assert.equal(contract.gate({ attested: true, row: { status: "refunded" } }).reason, "refunded");
+  assert.equal(contract.gate({ attested: true, row: { status: "other" }, imageCount: 2, byteLength: 10, kind: "describe" }).reason, "too-large");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 0, kind: "describe" }).reason, "too-large");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: "10", kind: "describe" }).reason, "too-large");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: contract.MAX_BODY + 1, kind: "describe" }).reason, "too-large");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "describe", stamps: Array.from({ length: 40 }, () => now - 10), now }).reason, "limited");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "describe", now, armed: false }).reason, "unproven");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "describe", now, armed: true }).callModel, true);
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "nope" }).reason, "unproven");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match" }).reason, "limited");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: [] }).reason, "limited");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: nine }).reason, "limited");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1) }).reason, "denied");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1), apple: { freeLeft: 0 } }).reason, "denied");
+  assert.equal(contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1), apple: { plan: "year" }, armed: false }).reason, "unproven");
+  const reserved = contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets: sets.slice(0, 1), apple: { freeLeft: 2 }, armed: true, requestId: "r" });
+  assert.equal(reserved.row.status, "reserved");
+  assert.equal(reserved.row.freeLeft, 2);
+  const paid = contract.gate({ attested: true, imageCount: 1, byteLength: 10, kind: "match", sets, apple: { plan: "month", freeLeft: 0 }, armed: true });
+  assert.equal(paid.reserve, false);
+  assert.equal(paid.callModel, true);
+  const base = { attested: true, armed: true, imageCount: 1, byteLength: 10, now };
+  let calls = 0;
+  const skipped = await contract.run();
+  assert.equal(skipped.reason, "unproven");
+  const blocked = await contract.run({ attested: false, vertex: async () => { calls += 1; } });
+  assert.equal(blocked.reason, "unproven");
+  assert.equal(calls, 0);
+  const described = await contract.run(Object.assign({}, base, { kind: "describe", mode: "one", vertex: async () => ({ sets: [one] }) }));
+  assert.equal(described.sets[0].line, "small studs");
+  const group = await contract.run(Object.assign({}, base, { kind: "describe", mode: "all", vertex: async () => ({ sets: [one, { line: "short chain", category: "Necklace", metal: "Gold", weight: "Everyday", slot: 2 }] }) }));
+  assert.equal(group.sets.length, 2);
+  const blank = await contract.run(Object.assign({}, base, { kind: "describe", mode: "one", vertex: async () => null }));
+  assert.equal(blank.reason, "empty");
+  const broke = await contract.run(Object.assign({}, base, { kind: "describe", mode: "one", vertex: async () => { throw new Error("down"); } }));
+  assert.equal(broke.reason, "empty");
+  assert.equal(broke.row.reason, "empty");
+  const matched = await contract.run(Object.assign({}, base, { kind: "match", sets: sets.slice(0, 1), apple: { freeLeft: 2 }, vertex: async () => ({ ids: ["a"] }) }));
+  assert.equal(matched.left, 1);
+  assert.equal(matched.writeBits, true);
+  const bad = await contract.run(Object.assign({}, base, { kind: "match", sets, apple: { freeLeft: 1 }, vertex: async () => ({ ids: ["missing"] }) }));
+  assert.equal(bad.refund, true);
+  const year = await contract.run(Object.assign({}, base, { kind: "match", sets, apple: { plan: "year" }, vertex: async () => ({ ids: ["a", "b"] }) }));
+  assert.equal(year.left, undefined);
+  assert.equal(year.writeBits, false);
+  const yearDown = await contract.run(Object.assign({}, base, { kind: "match", sets, apple: { plan: "year" }, vertex: async () => { throw new Error("down"); } }));
+  assert.equal(yearDown.refund, false);
+  const freeDown = await contract.run(Object.assign({}, base, { kind: "match", sets: sets.slice(0, 1), apple: { freeLeft: 3 }, vertex: async () => { throw new Error("down"); } }));
+  assert.equal(freeDown.refund, true);
+  assert.equal(contract.finishMatch(["a"], sets, null).writeBits, false);
+  assert.equal(contract.finishDescribe("one", [{ line: "" }]).reason, "empty");
+});
+
+test("the cloud entry stays unproven until Apple proves the install", async () => {
+  const source = fs.readFileSync(path.join(__dirname, "../src/logic/contract.js"), "utf8");
+  const copy = fs.readFileSync(path.join(__dirname, "../function/contract.js"), "utf8");
+  assert.equal(copy, source);
+  const entry = require("../function");
+  assert.equal(entry.proven(), false);
+  assert.equal(entry.askApple(), null);
+  let body = null;
+  const res = {
+    status(code) {
+      assert.equal(code, 200);
+      return this;
+    },
+    json(payload) { body = payload; }
+  };
+  await entry.tray({
+    headers: { "content-type": "image/jpeg", "x-tray-kind": "describe", "x-tray-sets": "not-json" },
+    rawBody: Buffer.from("0123456789")
+  }, res);
+  assert.deepEqual(body, { ok: false, reason: "unproven" });
+  await entry.tray({ headers: { "content-length": String(400 * 1024 + 1) } }, res);
+  assert.equal(body.reason, "too-large");
+  await entry.tray({ headers: { "content-type": "image/jpeg", "x-tray-sets": "[{\"id\":\"a\"}]" }, body: Uint8Array.from([1, 2, 3]) }, res);
+  assert.equal(body.reason, "unproven");
+  await entry.tray(null, res);
+  assert.equal(body.reason, "unproven");
 });

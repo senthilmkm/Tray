@@ -40,4 +40,31 @@ function inspectJpeg(buffer) {
   }
 }
 
-module.exports = { clothingCrop, toneFromAverage, inspectJpeg };
+function fitJpeg(buffer) {
+  try {
+    const decoded = jpeg.decode(buffer, { useTArray: true, formatAsRGBA: true });
+    const long = Math.max(decoded.width, decoded.height);
+    if (long <= 768) return buffer;
+    const scale = 768 / long;
+    const width = Math.max(1, Math.round(decoded.width * scale));
+    const height = Math.max(1, Math.round(decoded.height * scale));
+    const data = Buffer.alloc(width * height * 4);
+    for (let y = 0; y < height; y += 1) {
+      const fromY = Math.min(decoded.height - 1, Math.floor(y / scale));
+      for (let x = 0; x < width; x += 1) {
+        const fromX = Math.min(decoded.width - 1, Math.floor(x / scale));
+        const from = (fromY * decoded.width + fromX) * 4;
+        const to = (y * width + x) * 4;
+        data[to] = decoded.data[from];
+        data[to + 1] = decoded.data[from + 1];
+        data[to + 2] = decoded.data[from + 2];
+        data[to + 3] = decoded.data[from + 3];
+      }
+    }
+    return jpeg.encode({ data, width, height }, 60).data;
+  } catch (error) {
+    return null;
+  }
+}
+
+module.exports = { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg };

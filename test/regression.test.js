@@ -62,8 +62,10 @@ test.describe("regression", { concurrency: false }, () => {
     assert.equal(Tray.state.screen, "box-empty");
     assert.equal(Tray.state.boxCount, 0);
     click('[data-match="1"]');
-    assert.equal(Tray.state.screen, "tip");
+    assert.equal(Tray.state.screen, "add-choice");
     assert.equal(Tray.state.freeLeft, 3);
+    click('[data-go="tip"]');
+    assert.equal(Tray.state.screen, "tip");
     click('[data-go="camera"]');
     assert.equal(Tray.state.screen, "camera");
   });

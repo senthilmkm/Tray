@@ -1,6 +1,7 @@
 const HELP = [
-  ["Do my jewelry photos leave this iPhone?", "No. They stay here."],
-  ["What is sent when Tray chooses?", "A cropped photo of the outfit, with your face removed, and the names of a few pieces."],
+  ["Do my jewelry photos leave this iPhone?", "Once, when Tray writes a description of a set. The description stays here. An outfit match does not send the jewelry photos again."],
+  ["What is sent when Tray chooses?", "A cropped photo of the outfit, with your face removed, and the descriptions of your sets. The same outfit, with the same sets, is not sent again."],
+  ["Can I photograph every set at once?", "Yes. Add a piece, then All of them. Leave space between the sets on a plain table or floor."],
   ["How many matches are included?", "Three, once, with your Apple ID."],
   ["If I delete a saved look, do I get a match back?", "No."],
   ["If I delete Tray and install it again?", "The three matches do not come back. The box is empty, because the photos were only on this iPhone. Restore purchase brings a paid plan back."],

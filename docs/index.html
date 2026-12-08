@@ -198,6 +198,31 @@
     color: var(--deep);
     border: 1px solid var(--gold);
   }
+  .choice {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    gap: 6px;
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 8px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    height: auto;
+  }
+  .choice img, .example {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 12px;
+    background: #F7F1E8;
+  }
+  .example { border-radius: 18px; margin: 0 0 12px; }
+  .choice b { font-size: 17px; font-weight: 600; }
+  .choice span { color: var(--soft); font-size: 14px; line-height: 1.35; font-weight: 400; }
   .nav {
     display: flex;
     align-items: center;

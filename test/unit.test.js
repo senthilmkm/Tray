@@ -172,7 +172,10 @@ test.describe("unit", { concurrency: false }, () => {
       Tray.state.boxCount = 0;
       Tray.state.disclosure = true;
       Tray.matchGo();
-      assert.equal(Tray.state.screen, "tip");
+      assert.equal(Tray.state.screen, "add-choice");
+      assert.match(Tray.screens(), /data-go="box-empty"/);
+      Tray.state.boxCount = 8;
+      assert.match(Tray.screens(), /data-go="box"/);
 
       Tray.reset();
       Tray.state.boxCount = 8;

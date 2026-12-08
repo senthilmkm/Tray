@@ -1,6 +1,6 @@
 # Tray
 
-Working title. An iPhone app for the jewelry she already owns. She photographs each piece once. The photos stay on the phone. She photographs the outfit she is already wearing. The phone narrows the box to a short tray. Gemini chooses the combination to wear.
+Working title. An iPhone app for the jewelry she already owns. She photographs her sets first. Tray writes a description of each set and keeps it on the phone, under its own id. She photographs the outfit she is already wearing. Gemini matches that outfit to the saved descriptions. The same outfit, with the same sets, is remembered on the phone and is not sent again.
 
 This document is the design: visual system, tabs, every screen, and where Skip or Dismiss goes. The clickable screens are in `docs/index.html`.
 
@@ -47,6 +47,8 @@ Match is one tap from any tab. If she has not accepted the photo disclosure, Mat
 
 - No account, no quiz, no notification permission.
 - Skip on Welcome and on How it works lands in the box.
+- Add a piece offers two choices. Each choice shows a picture of the arrangement in clear daylight before the camera opens. One set is one piece on plain cloth. All of them is every set with space between them on a plain table or floor. One set photographs that set and makes one Gemini call. All of them photographs every set and makes one Gemini call that returns one description per set. She can correct a set before it is saved. Until that call is connected, she names each set in the photo, and each name is stored with its own id.
+- Each saved description has its own id on the iPhone. A later outfit match sends those descriptions, not the jewelry photos again.
 - The photo tip can be skipped. The camera still opens.
 - Disclosure is one screen, the first time she matches. Not now returns her to where she was. Match asks again later.
 - Closing a suggestion does not ask “are you sure.” The outfit photo is simply not kept.
@@ -54,7 +56,8 @@ Match is one tap from any tab. If she has not accepted the photo disclosure, Mat
 - The only two-step confirm is Erase everything.
 - Save is one tap. A line appears: “Saved to Looks.” She stays on the suggestion.
 - Adding and browsing work with no connection. Matching still shows a combination, labeled “Chosen on this iPhone.”
-- Match with an empty box opens Add a piece. The camera stays closed, and a match is not spent. One piece still gets a combination, with the line “Your box has one piece.”
+- Match with an empty box opens Add a piece, on the choice between one set and all of them. The camera stays closed, and a match is not spent. One set still gets a combination, with the line “Your box has one piece.”
+- After an outfit match, the iPhone remembers the outfit and the set ids that were chosen. The same outfit, while those sets are unchanged, opens the saved match and makes no Gemini call. A new outfit is one new call. Adding or removing a set matches that outfit again, once, and the new result replaces the saved one.
 - Three matches are included, once. The next one opens the paywall. The year is the primary button: $29.99 a year, or $4.99 a month.
 - Not now on the paywall still shows a combination, labeled “Chosen on this iPhone.” Opened from Settings, Not now returns to Settings.
 - Restore stays on Settings. A line says the purchase is restored, or that there is nothing to restore. Erasing the box does not cancel the subscription, and it does not return a stylist match.
@@ -72,12 +75,14 @@ The layout is one column, built for 375 (SE), 393 (standard), and 430 (Pro Max) 
 
 ## What a match does
 
-1. On the phone, crop toward the clothing and blur her face. Read warm, cool, or neutral. A black frame asks for a retake and is not sent.
-2. On the phone, keep at most eight pieces. Mix categories. Keep a lighter piece and a stronger piece when both exist. Prefer pieces she did not wear last time. Keep set partners nearby.
-3. One Gemini call receives the cropped photo and those lines. Jewelry photos are not in the request. The key stays on a server. Logs are not donated for training. The first three calls are free, once. After that, the stylist is $4.99 a month or $29.99 a year. The on-phone combination stays free and does not spend a match.
-4. She sees one combination: a single piece, or two from different categories. A second combination appears only when its weight is different.
+Writing a description and matching an outfit are different calls.
+
+1. She adds sets in one of two ways. One set is one photo and one Gemini call. All of them is one photo of every set, spaced on a plain table or floor, and one Gemini call that returns one description per set. The call runs when she keeps the photo, after a dark frame has been refused. The iPhone gives each description its own id and stores it. She can correct the words on the phone, and a correction is not another call. Jewelry photos are sent only on this call. They are not kept as a gallery, and they are not used for training.
+2. On an outfit, the phone crops toward the clothing and blurs her face. It reads warm, cool, or neutral. A black frame asks for a retake and is not sent. If this outfit was already matched and the stored descriptions are the same, the saved match opens and Gemini is not called.
+3. Otherwise the phone shortlists at most eight sets, then one Gemini call receives the cropped outfit and those eight descriptions. Jewelry photos are not in this call. The key stays on a server. Logs are not donated for training. The first three outfit calls are free, once. A description call is not one of those three. After the three, the stylist is $4.99 a month or $29.99 a year. The on-phone combination stays free and does not spend a match.
+4. The model returns ids only. The phone writes the sentence, fills a partner, and offers a lighter or heavier piece when one exists. She sees one combination: a single piece, or two from different categories. A second combination appears only when its weight is different. The iPhone stores the outfit, the chosen set ids, and the match.
 5. If a chosen piece is in a set, the phone fills an empty category with the partner.
-6. No connection, a bad answer, or a call that fails after it is accepted: the on-phone combination, with the line “Chosen on this iPhone.” A failed call gives the match back.
+6. No connection, a bad answer, or a call that fails after it is accepted: the on-phone combination, with the line “Chosen on this iPhone.” A failed call gives the match back. Swap and Not this stay on the phone and do not send the outfit again.
 
 The screens never say Gemini, server, stylist, DeviceCheck, transaction, sandbox, or OTA. They say Tray is choosing from her box. A match, a year, a month, and Apple are enough.
 
@@ -112,8 +117,8 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
-| Box, empty | Add a piece → Photo tip | Tabs. Nothing else is required |
-| Box, filled | A piece → Piece. Add → Photo tip. Match tab → Match | Search cancel and filter close return to the grid |
+| Box, empty | Add a piece → One set, or All of them | Tabs. Nothing else is required |
+| Box, filled | A piece → Piece. Add → One set, or All of them. Match tab → Match | Search cancel and filter close return to the grid |
 | Search | Open a result | Cancel → Box |
 | Filters | Show pieces | Close → Box, previous filters kept |
 
@@ -121,7 +126,10 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
-| Photo tip | Take photo → Camera | Skip → Camera. The tip stays available in Settings |
+| One set, or all of them | The picture for that arrangement. One set → Photo tip. All of them → Table tip | Close → Box |
+| Photo tip | The one-set picture, in clear daylight. Take photo → Camera | Skip → Camera. The tip stays available in Settings |
+| Table tip | The spaced picture, in clear daylight. Take photo → the sets she names | Close → the choice. Plain table or floor, space between sets, a pair worn together sits together |
+| Sets she names | Save → Box. Each name is stored with its own id. The description call fills these names when it is connected | Close → the choice. She can correct a set before saving |
 | Camera | Shutter → Confirm, or Quality warning if the frame is poor | Close → Box. The photo is dropped |
 | Camera denied | Use photo library → Confirm. Open Settings stays on this screen | Close → Box |
 | Quality warning | Keep → Confirm | Retake → Camera |
@@ -139,7 +147,7 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | --- | --- | --- |
 | Outfit camera | Shutter → Choosing, or Bad photo. With no free matches left and no subscription, shutter → Paywall. With an empty box, Match never reaches this screen | Close → Box |
 | Bad photo | Retake → Outfit camera | Close → Box. Nothing is sent |
-| Choosing | Arrives on its own at the suggestion. While any of the three remain, a line counts them: “2 matches left.” If she cancels, an answer that arrives later is ignored | Cancel → Box. The request is dropped, and the match is not spent |
+| Choosing | Arrives on its own at the suggestion. While any of the three remain, a line counts them: “2 matches left.” If this outfit was already matched with the same sets, Choosing does not open and the saved match is shown. If she cancels, an answer that arrives later is ignored | Cancel → Box. The request is dropped, and the match is not spent |
 | Paywall | $29.99 a year, or $4.99 a month. The screen also says the three matches are once, that deleting a look or deleting Tray does not bring them back, that jewelry stays on the iPhone, and that it renews until she cancels with Apple. Terms and Privacy open those screens | Not now → the on-phone suggestion. Cancelling the Apple sheet returns here. From Settings, Not now → Settings. Terms and Privacy return here when opened from here |
 | Suggestion | Save → stays here, adds to Looks. Share → Share card | Close → Box. Not saved. Outfit photo is not kept |
 | Chosen on this iPhone | Same as Suggestion. The only line is “Chosen on this iPhone.” | Close → Box |
@@ -210,15 +218,145 @@ The pages she can read outside the app are `docs/support.html`, `docs/terms.html
 
 ## Choosing, off the phone
 
-This section is not shown in the app, in Help, or on the public pages. Those pages keep saying Tray chooses from her box.
+This section is not shown in the app, in Help, or on the public pages. Those pages keep saying Tray chooses from her box. The function code is in `function/`. The Google Cloud project is `tray-jewelry-app` (number 142863117416). The function and Firestore run in `us-central1`. The model is `gemini-3.1-flash-lite`, called on Google’s global endpoint, because that model is not offered in `us-central1`. Billing account `01FA05-4CC8CA-520BD8` pays for the project. Until Apple proves the install, the function answers unproven and does not call the model. No key is in the app. The JSON below is the contract.
 
-One HTTPS function makes the call. The app does not hold a key. The function runs as a Google Cloud service account and calls Vertex AI, model Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`). The AI Studio free tier is not used, because that tier is used to improve products. Vertex use is not used for training.
+One HTTPS function makes the call. The app does not hold a key. The function runs as a Google Cloud service account and calls Vertex AI, model Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`). The AI Studio free tier is not used, because that tier is used to improve products. Vertex use is not used for training. Thinking is off. If the model requires a thinking budget, the budget is the smallest it allows. The response mime type is JSON, with a response schema, so the model cannot add a paragraph. There is no automatic second call.
 
-The app sends the cropped outfit and at most eight lines: id, name, category, metal, weight, and note. Jewelry photos are rejected. Tone is warm, cool, or neutral. A request id makes a repeat of the same call return the same answer.
+Tokens are the point of this contract. A description is written once, in as few words as the later match can use, because every outfit call repeats those words. The outfit call sends text and one small clothing crop. It asks the model for ids and nothing else. The phone already knows how to write the sentence, attach a partner, and pick a lighter or heavier alternate.
 
-Before the model runs, the function reserves the match in one transaction. The count is stored against her App Store transaction id, and DeviceCheck’s two bits are the second lock. App Attest checks that the request comes from a genuine install. A year or a month for `tray.stylist.yearly` or `tray.stylist.monthly` does not use one of the three. If the model fails, or the answer names a piece that was not sent, the match is returned. Cancel after the function has accepted the call does not return it. No connection before the reservation does not spend a match. A limit on how often she can ask does not spend a match. The photo is not stored. Logs keep a request id, the time, the status, how many pieces, and the size. They do not keep the photo, the names, or the words that were sent.
+### When a call happens
+
+A description call happens only when she keeps a bright photo of a new set, or of a new group.
+
+1. She chooses One set or All of them. The example pictures are on the phone. No call.
+2. The phone refuses a dark frame. No call.
+3. She keeps the photo. The phone resizes it and makes one call.
+4. The phone assigns each returned set a new id, in left-to-right slot order, and shows her the rows. Changing a name, a category, a metal, or a weight does not call again.
+5. If the call fails, or the list is empty, she names the sets herself. Nothing calls again unless she takes a new photo.
+
+An outfit call happens only when the outfit is new, or the descriptions have changed, and a free match or a plan is confirmed.
+
+1. An empty box opens Add. No call.
+2. She photographs the outfit. The phone crops the clothing, removes the face, and reads warm, cool, or neutral. A dark frame is not sent.
+3. The phone builds a key from the resized crop plus each set’s id, category, metal, weight, and line. The same key opens the saved match. No call. Adding, removing, or editing a sent field changes the key, so the next time she matches that outfit is one new call, and the new result replaces the saved one. Editing a note that is not sent does not change the key.
+4. Until the function can confirm a free match or a plan, the phone shows its own combination and does not call.
+5. The phone shortlists at most eight sets. One call sends the crop, the tone, and those eight lines.
+6. Swap, Not this, save, share, and delete stay on the phone.
+
+A description call does not use one of the three outfit matches. Cancel on Choosing, before the function accepts the outfit call, does not spend one. No connection before that acceptance does not spend one. A failed outfit call gives the match back. A limit on how often she can ask does not spend one, and it does not call the model.
+
+### What is sent
+
+The JPEG is a binary part. It is not a base64 field inside the JSON. The longest side is 768 pixels, JPEG quality is about 60, and location data is stripped. On this model a picture at that size is one image tile. A full camera frame is many tiles, so the phone resizes before the request leaves. One set, the group photo, and the outfit crop all use this same cap. If a piece is too small to read in the group, she uses One set for that piece. The app does not send a larger frame to compensate.
+
+The text sent to the model is a stable instruction plus a short list. The instruction does not change between calls, so it can be cached. The function turns the phone’s JSON into one line per set. Repeated key names are not sent to the model.
+
+Describe instruction: “JSON only. sets run left to right. A pair sitting together is one set. A gap is not a set. category is Earrings, Necklace, Bangles, Ring, or Nose pin. metal is Gold, Silver, or Rose gold. weight is Delicate, Everyday, Festive, or Statement. line is at most 8 words, shape and size only. slot starts at 1. No other keys.”
+
+Match instruction: “JSON only. ids is one id, or two ids from different categories, chosen from the list. No other keys.”
+
+Match list, one word for the tone, then one line per set:
+
+```text
+warm
+a1|Earrings|Gold|Everyday|small plain studs
+b2|Necklace|Gold|Everyday|short chain
+```
+
+The function cuts each line at eight words, and refuses a match list longer than eight, before the model is called.
+
+### Description JSON
+
+The phone sends `{ "kind": "describe", "mode": "one", "requestId": "…" }` or `"mode": "all"`, plus the one JPEG. `requestId` is the hash of the resized JPEG. `one` is a failure unless the answer is exactly one set. `all` may be several, and the function returns at most 12. The phone’s id is not in this request. The model’s slot is only the order in the photo.
+
+```json
+{
+  "sets": [
+    {
+      "slot": 1,
+      "category": "Earrings",
+      "metal": "Gold",
+      "weight": "Everyday",
+      "line": "small plain studs"
+    }
+  ]
+}
+```
+
+Output is capped at about 120 tokens for one set, and at about 80 tokens plus 40 for each further set, with a hard stop at 12 sets. She can delete a row. That is not another call. An unknown category, metal, or weight becomes Earrings, Gold, or Everyday, and she can correct it. The phone stores `id`, `category`, `metal`, `weight`, `line`, and the local photo. `slot` is not stored.
+
+### Outfit JSON
+
+The phone sends the crop plus `requestId`, which is the outfit key:
+
+```json
+{
+  "kind": "match",
+  "requestId": "…",
+  "tone": "warm",
+  "sets": [
+    {
+      "id": "a1",
+      "category": "Earrings",
+      "metal": "Gold",
+      "weight": "Everyday",
+      "line": "small plain studs"
+    }
+  ]
+}
+```
+
+`tone` is `warm`, `cool`, or `neutral`. A second image on this call is rejected, the model is not called, and a match is not spent. The model returns ids and no sentence:
+
+```json
+{ "ids": ["a1", "b2"] }
+```
+
+Output is capped at about 32 tokens. The function accepts the answer only when there is one id, or two ids, every id was in the request, and two ids are different categories. Any other answer is a failed call: the match is returned, and she sees the combination chosen on the phone. The phone then fills a partner from the same set, writes the sentence from the metal and the tone, and keeps a second piece only when its weight differs. Those three steps are not model work.
+
+Before the model runs, the function reserves the outfit match in one transaction against her App Store transaction id. DeviceCheck’s two bits are written after that row is done, as the repair lock in the solid contract below. App Attest checks that the request comes from a genuine install. A year or a month for `tray.stylist.yearly` or `tray.stylist.monthly` does not use one of the three. The description call does not reserve a match. A request id equal to the outfit key makes a repeat return the saved ids. That hit does not call the model and does not spend another match. The saved value is the ids, not the photo. Cancel after the function has accepted the call does not return it. The photo is not stored. Logs keep a request id, the time, the status, how many sets, the byte size, and the token counts. They do not keep the photo, the names, or the lines.
 
 Until that function can confirm a free match or a year or a month, the iPhone shows the combination chosen on the phone and does not spend a match. The paywall still shows both prices. The year and the month open in Apple only from an App Store build. This project does not grant a plan by itself.
+
+### The solid contract
+
+The phone and the function speak an envelope. The model’s JSON stays inside the function. The phone branches on `ok` and `reason`, and it never parses a paragraph.
+
+A description success is `{ "ok": true, "sets": [ … ] }`. A match success is `{ "ok": true, "ids": ["a1", "b2"], "left": 2 }`. `left` is how many free outfit matches remain. It is omitted when Apple says she has a year or a month. The phone shows “2 matches left” only when `left` is a number. It does not invent the count.
+
+A failure is `{ "ok": false, "reason": "…" }`.
+
+| Reason | What she sees | Model called | Match spent |
+| --- | --- | --- | --- |
+| `unproven` | The on-phone path. Describe: she names the sets. Match: the on-phone combination | No | No |
+| `too-large` | The same | No | No |
+| `limited` | She names the sets, or the on-phone combination | No | No |
+| `denied` | The paywall | No | No |
+| `reserved` | Choosing stays up. The phone asks again with the same id | No | Already reserved, once |
+| `empty` | She names the sets | Yes, the answer was unusable | No. A description is not a match |
+| `refunded` | The on-phone combination | Yes, the answer was unusable | Returned |
+
+The function checks these in order, and stops at the first failure.
+
+1. App Attest proves the request is from a genuine install of Tray. This covers a description and a match. A description is the expensive call, so it does not sit on an open URL.
+2. A request id already stored as `done`, `reserved`, or `refunded` is returned as stored. A repeat does not call the model, does not spend again, and does not use another of the 40. The phone retries a `reserved` id once. It does not send a new id for the same photo.
+3. One JPEG, 400 KB or smaller, is required only for a new call. A larger body is refused before the model. A match with a second image is refused the same way. If the clothing crop fails, the phone sends nothing and shows its own combination.
+4. The line is data. The function removes line breaks and the `|` character, then cuts at eight words. Her edited words cannot add a second instruction. A match list longer than eight is refused before the model.
+5. A new description is limited to 40 calls per Apple ID in 24 hours. The fortieth group photo still counts as one. Past that, she names the sets on the phone. A first day of adding a whole box fits. A loop does not.
+6. A match asks Apple whether this Apple ID has a year, a month, or a free match left. The plan flag on the phone is not proof. `denied` opens the paywall and does not call the model.
+7. If the model is not armed, the answer is `unproven`. Nothing is reserved and nothing is called.
+8. A free match is reserved in one database transaction, then the model runs. DeviceCheck’s two bits are written only after the row is `done`. If that bit write fails, the row still says `done`, so a retry does not call again, and a later pass repairs the bits. A year or a month skips the count and the bits.
+9. The model answer is checked against the schema. Mode `one` must be exactly one set. Mode `all` keeps at most 12. A match must be one id, or two ids from different categories, and every id must have been sent. Anything else is `empty` or `refunded`. There is no second model call.
+
+The row store is Firestore in `us-central1`. The photo is not written there. A `done` row keeps the JSON and the request id. Logs add the token counts Vertex reports: the prompt, the image, and the output. They still omit the photo, the names, and the lines.
+
+If she leaves Choosing after the function has accepted the call, the match stays spent and the ids stay on the row. The next time that outfit key is opened, the saved match is shown. The paid answer is not thrown away.
+
+Two phones on one Apple ID take the same transaction. The reservation row is the lock, so the second request cannot spend a second match for one free call.
+
+The outfit key stays an exact hash of the resized crop plus the sent fields. A second photo of the same dress is a new call. Guessing that two pictures are the same dress would sometimes reuse the wrong match, and that costs more than one extra call.
+
+These rules can be tested without a key: the hash, the eight-line cap, the envelope, the enum fallback, the pipe strip, mode `one` requiring one set, the 400 KB refusal, and a retry of the same id returning the stored answer without a second spend. The live Vertex call is the last piece, and it stays dark until the checks above pass.
 
 ## Tests
 
