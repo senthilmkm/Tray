@@ -1016,6 +1016,7 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /contentFit="contain"/);
   assert.equal(/contentFit="cover"/.test(source), false);
   assert.match(source, /welcomeFrame\(width\)/);
+  assert.match(source, /markColor=\{data\.faceId \? "#1B7F4E" : "#8C2F2A"\}/);
   const device = fs.readFileSync(path.join(__dirname, "..", "src", "io", "device.js"), "utf8");
   const config = fs.readFileSync(path.join(__dirname, "..", "app.json"), "utf8");
   assert.match(device, /Open your jewelry/);

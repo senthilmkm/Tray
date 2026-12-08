@@ -299,7 +299,7 @@ test.describe("regression", { concurrency: false }, () => {
     click('[data-jump="settings"]');
     click('[data-face="1"]');
     assert.equal(Tray.state.face, true);
-    assert.match(glass(), /On\. Tray asks when you open it/);
+    assert.match(glass(), /class="on">On\.<\/span> Tray asks when you open it/);
     assert.doesNotMatch(glass(), /Tray will ask the next time you open it/);
     click('[data-face="1"]');
     assert.equal(Tray.state.face, false);

@@ -591,7 +591,7 @@ function screens() {
         <div class="scroll">
           <button class="rowlink" type="button" data-go="privacy">What leaves this iPhone<small>The outfit photo and the details of your pieces</small></button>
           <button class="rowlink" type="button" data-go="tips">Photo tips<small>Clear daylight. One piece, or all of them</small></button>
-          <button class="rowlink" type="button" data-face="1">Face ID<small>${state.face ? "On. Tray asks when you open it" : "Off. Your jewelry stays unlocked"}</small></button>
+          <button class="rowlink" type="button" data-face="1">Face ID<small><span class="${state.face ? "on" : "off"}">${state.face ? "On." : "Off."}</span> ${state.face ? "Tray asks when you open it" : "Your jewelry stays unlocked"}</small></button>
           <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>Let Tray choose<small>${state.plan === "year" ? "A year · $29.99" : state.plan === "month" ? "A month · $4.99" : "Three matches, once. Then $29.99 a year, or $4.99 a month."}</small></button>
           <button class="rowlink" type="button" data-restore="1">Restore purchase<small>On this iPhone</small></button>
           <button class="rowlink" type="button" data-copy="1">Save a copy<small>A page of your jewelry</small></button>

@@ -510,6 +510,8 @@
     min-height: 50px;
   }
   .rowlink small { display: block; color: var(--soft); font-size: 13px; margin-top: 2px; }
+  .rowlink small .on { color: #1B7F4E; font-weight: 600; }
+  .rowlink small .off { color: #8C2F2A; font-weight: 600; }
   .danger { color: #8C2F2A; }
   .share-card {
     background: #6E2428;

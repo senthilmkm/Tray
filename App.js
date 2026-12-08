@@ -1391,7 +1391,7 @@ function Tray() {
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: pad }}>
             <Row label="What leaves this iPhone" detail="The outfit photo and the details of your pieces" disabled={!!hold} onPress={() => go({ type: "go", screen: "privacy", legalFrom: "settings" })} />
             <Row label="Photo tips" detail="Clear daylight. One piece, or all of them" disabled={!!hold} onPress={() => go({ type: "go", screen: "tips" })} />
-            <Row label="Face ID" detail={data.faceId ? "On. Tray asks when you open it" : "Off. Your jewelry stays unlocked"} disabled={!!hold} onPress={() => {
+            <Row label="Face ID" mark={data.faceId ? "On. " : "Off. "} markColor={data.faceId ? "#1B7F4E" : "#8C2F2A"} detail={data.faceId ? "Tray asks when you open it" : "Your jewelry stays unlocked"} disabled={!!hold} onPress={() => {
               const box = boxNow();
               const faceId = !box.faceId;
               commit({ faceId });
@@ -1755,13 +1755,18 @@ function Choice({ label, hint, values, labels, selected, onPick }) {
   );
 }
 
-function Row({ label, detail, onPress, danger, busy, disabled }) {
+function Row({ label, detail, mark, markColor, onPress, danger, busy, disabled }) {
   return (
     <Tap label={label} onPress={onPress} disabled={busy || disabled} style={{ marginBottom: 8 }}>
       <View style={{ backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line, borderRadius: 14, padding: 14, minHeight: 50, flexDirection: "row", alignItems: "center" }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: danger ? "#8C2F2A" : theme.ink, fontSize: 16 }}>{label}</Text>
-          {detail ? <Text style={{ color: theme.soft, fontSize: 13, marginTop: 2 }}>{detail}</Text> : null}
+          {detail || mark ? (
+            <Text style={{ color: theme.soft, fontSize: 13, marginTop: 2 }}>
+              {mark ? <Text style={{ color: markColor, fontWeight: "600" }}>{mark}</Text> : null}
+              {detail}
+            </Text>
+          ) : null}
         </View>
         {busy ? <Spinner /> : null}
       </View>

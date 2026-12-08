@@ -188,11 +188,11 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.screen = "settings";
     Tray.state.face = false;
     Tray.state.plan = "";
-    assert.match(Tray.screens(), /Off\. Your jewelry stays unlocked/);
+    assert.match(Tray.screens(), /class="off">Off\.<\/span> Your jewelry stays unlocked/);
     assert.match(Tray.screens(), /data-go="paywall"/);
     Tray.state.face = true;
     Tray.state.plan = "year";
-    assert.match(Tray.screens(), /On\. Tray asks/);
+    assert.match(Tray.screens(), /class="on">On\.<\/span> Tray asks/);
     assert.match(Tray.screens(), /A year · \$29\.99/);
     assert.match(Tray.screens(), /data-manage="1"/);
     Tray.state.plan = "month";
