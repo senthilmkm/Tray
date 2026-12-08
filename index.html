@@ -354,7 +354,7 @@
     border-radius: 22px;
     background:
       linear-gradient(180deg, rgba(42,33,24,0.04), rgba(42,33,24,0.16)),
-      url("assets/outfit-red.jpg") center 30% / cover no-repeat;
+      url("assets/outfit-western.jpg") center 24% / cover no-repeat;
     position: relative;
     overflow: hidden;
     min-height: 240px;
@@ -392,7 +392,7 @@
   .silk {
     height: 168px;
     border-radius: 18px;
-    background: url("assets/outfit-red.jpg") center 18% / cover no-repeat;
+    background: url("assets/outfit-western.jpg") center 16% / cover no-repeat;
     margin-bottom: 12px;
     position: relative;
   }
@@ -460,11 +460,30 @@
   .share-card .word { color: #F0D9D2; }
   .share-card h1.t { font-size: 28px; }
   .store {
+    --outfit: url("assets/outfit-western.jpg");
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 22px;
     padding: 12px 22px 40px;
     align-items: start;
+  }
+  #store[data-look="indian"] { --outfit: url("assets/outfit-indian.jpg"); }
+  #store[data-look="asia"] { --outfit: url("assets/outfit-asia.jpg"); }
+  #store[data-look="middle"] { --outfit: url("assets/outfit-middle.jpg"); }
+  #store[data-look="africa"] { --outfit: url("assets/outfit-africa.jpg"); }
+  #store[data-look="latin"] { --outfit: url("assets/outfit-latin.jpg"); }
+  #store .camera:not(.gold) {
+    background:
+      linear-gradient(180deg, rgba(42,33,24,0.04), rgba(42,33,24,0.16)),
+      var(--outfit) center 24% / cover no-repeat;
+  }
+  #store .silk { background: var(--outfit) center 16% / cover no-repeat; }
+  .look-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
   }
   .frame { text-align: center; }
   .frame h3 {

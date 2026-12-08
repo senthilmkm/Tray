@@ -74,7 +74,8 @@ const initialState = {
   boxCount: 8,
   calYear: 2026,
   calMonth: 11,
-  storePair: ""
+  storePair: "",
+  look: "western"
 };
 const state = Object.assign({}, initialState);
 function reset() {
@@ -462,7 +463,7 @@ function screens() {
       const kicker = stronger ? "Stronger" : "Light";
       const reason = stronger
         ? "For the evening, the jhumkas and the temple haar."
-        : "Gold with this red. A high neckline, so the short chain and the small studs.";
+        : "Gold with this red. The neck is open, so the short chain and the small studs.";
       const other = stronger
         ? `<button class="alt" type="button" data-go="swap"><div class="art" style="width:54px;height:54px;border-radius:12px;background:#FBF8F4;display:grid;place-items:center">${icon("studs")}</div><div><b>Quieter</b><span>Small gold studs and the short chain</span></div></button>`
         : `<button class="alt" type="button" data-go="swap"><div class="art" style="width:54px;height:54px;border-radius:12px;background:#FBF8F4;display:grid;place-items:center">${icon("jhumka")}</div><div><b>Stronger</b><span>Jhumkas, if the evening asks for them</span></div></button>`;
@@ -642,6 +643,15 @@ function drawFlow() {
   ).join("")).join("");
 }
 
+const LOOKS = [
+  ["western", "Western"],
+  ["indian", "Indian"],
+  ["asia", "Asia"],
+  ["middle", "Middle East"],
+  ["africa", "Africa"],
+  ["latin", "Latin"]
+];
+
 function drawStore() {
   const frames = [
     ["Everything you already own.", "box"],
@@ -653,7 +663,12 @@ function drawStore() {
   ];
   const saved = state.screen;
   const savedPair = state.storePair;
-  $("store").innerHTML = frames.map(([title, id, pair]) => {
+  if (!LOOKS.some((item) => item[0] === state.look)) state.look = "western";
+  const bar = `<div class="look-bar" role="group" aria-label="Dress">${LOOKS.map(([id, label]) =>
+    `<button type="button" class="chip${state.look === id ? " on" : ""}" data-look="${id}">${label}</button>`
+  ).join("")}</div>`;
+  $("store").dataset.look = state.look;
+  $("store").innerHTML = bar + frames.map(([title, id, pair]) => {
     state.screen = id;
     state.storePair = pair;
     state.toast = "";
@@ -689,7 +704,7 @@ function draw() {
 }
 
 document.body.addEventListener("click", (event) => {
-  const t = event.target.closest("[data-go], [data-jump], [data-accept], [data-match], [data-save], [data-size], [data-shutter], [data-plan], [data-paywall-dismiss], [data-restore], [data-manage], [data-face], [data-pick], [data-legal], [data-month], #mode-flow, #mode-store");
+  const t = event.target.closest("[data-go], [data-jump], [data-accept], [data-match], [data-save], [data-size], [data-shutter], [data-plan], [data-paywall-dismiss], [data-restore], [data-manage], [data-face], [data-pick], [data-legal], [data-month], [data-look], #mode-flow, #mode-store");
   if (!t) return;
   if (t.dataset.clearSave) state.saved = false;
   if (t.dataset.fromSettings) state.paywallFrom = "settings";
@@ -778,6 +793,11 @@ document.body.addEventListener("click", (event) => {
     if (t.dataset.jump === "share") state.shareFrom = "suggestion";
     if (t.dataset.jump === "privacy" || t.dataset.jump === "terms") state.legalFrom = "settings";
     go(t.dataset.jump);
+    return;
+  }
+  if (t.dataset.look) {
+    state.look = t.dataset.look;
+    draw();
     return;
   }
   if (t.dataset.size) {
