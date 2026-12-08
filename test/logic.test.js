@@ -5,7 +5,7 @@ const test = require("node:test");
 const jpeg = require("jpeg-js");
 const { HELP } = require("../src/logic/help");
 const { PAYWALL, PHRASES, visibleCopy, jargonIn } = require("../src/logic/copy");
-const { pagePadding, gridColumns, allowPress, buildLabel } = require("../src/logic/layout");
+const { pagePadding, gridColumns, tileWidth, allowPress, markNavigation, pressReady, buildLabel } = require("../src/logic/layout");
 const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay } = require("../src/logic/calendar");
 const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
 const contract = require("../src/logic/contract");
@@ -56,6 +56,8 @@ test("visible words stay plain", () => {
   assert.match(PAYWALL.year, /\$29\.99/);
   assert.match(PAYWALL.month, /\$4\.99/);
   assert.match(PAYWALL.once, /once/);
+  assert.match(PAYWALL.lead, /A year is the main choice/);
+  assert.match(PAYWALL.renew, /within the day before it renews/);
   assert.equal(PHRASES.onPhone, "Chosen on this iPhone.");
   const spoken = visibleCopy().concat(HELP.flat());
   ["cropped", "crop", "pdf", "frame", "cloud", "gallery", "box", "set", "sets"].forEach((word) => {
@@ -70,8 +72,23 @@ test("layout, presses, and the build line", () => {
   assert.equal(pagePadding(393), 20);
   assert.equal(gridColumns(393), 2);
   assert.equal(gridColumns(414), 3);
+  [375, 393, 430].forEach((screenWidth) => {
+    const columns = gridColumns(screenWidth);
+    const tile = tileWidth(screenWidth, columns);
+    assert.ok(tile > 0);
+    assert.ok(columns * tile + 10 * (columns - 1) <= screenWidth - pagePadding(screenWidth) * 2);
+  });
+  assert.equal(tileWidth(320, 2), Math.floor((320 - 32 - 10) / 2));
+  assert.equal(tileWidth(375), 343);
+  assert.equal(tileWidth(375, 2, 20), 161);
   assert.equal(allowPress(0, 349), false);
   assert.equal(allowPress(0, 350), true);
+  assert.equal(pressReady(0), true);
+  markNavigation(1000);
+  assert.equal(pressReady(1000), false);
+  assert.equal(pressReady(1200), true);
+  markNavigation();
+  assert.equal(pressReady(0), false);
   assert.equal(buildLabel("", ""), "Tray\n1.0.0\nBuild 1");
   assert.equal(buildLabel("1.0.0", "1", "Tray"), "Tray\n1.0.0\nBuild 1");
   assert.equal(buildLabel("1.0", "12"), "Tray\n1.0\nBuild 12");
@@ -79,16 +96,26 @@ test("layout, presses, and the build line", () => {
 
 test("calendar math uses the real month", () => {
   assert.equal(dayKey(new Date(2026, 11, 7)), "2026-12-07");
+  assert.equal(dayKey(new Date(NaN)), "");
   assert.equal(parseKey(), null);
   assert.equal(parseKey("nope"), null);
   assert.equal(parseKey("2026-02-31"), null);
+  assert.equal(parseKey("2026-13-01"), null);
+  assert.equal(parseKey("2027-02-29"), null);
+  assert.deepEqual(parseKey("2028-02-29"), { year: 2028, month: 1, day: 29 });
   assert.deepEqual(shiftMonth(2026, 0, -1), { year: 2025, month: 11 });
+  assert.deepEqual(shiftMonth(2026, 11, 1), { year: 2027, month: 0 });
   const december = monthGrid(2026, 11, ["2026-12-07", "nope", "2026-11-07"]);
   assert.equal(december.title, "December 2026");
   assert.equal(december.cells[0], null);
+  assert.equal(december.cells.length % 7, 0);
   assert.equal(december.cells.filter(Boolean).length, 31);
   const marked = december.cells.find((cell) => cell && cell.day === 7);
   assert.equal(marked.saved, true);
+  assert.equal(marked.key, "2026-12-07");
+  assert.equal(monthGrid(2028, 1).cells.filter(Boolean).length, 29);
+  assert.equal(monthGrid(2027, 1).cells.filter(Boolean).length, 28);
+  assert.equal(monthGrid(2026, 12).title, "January 2027");
   const open = monthGrid(2026, 11);
   assert.equal(open.cells.filter((cell) => cell && cell.saved).length, 0);
   const november = monthGrid(2026, 10, ["2026-12-07", "2025-12-07"]);
@@ -103,6 +130,7 @@ test("calendar math uses the real month", () => {
     { id: "c", savedOn: "2026-12-07" }
   ], "2026-12-07").map((look) => look.id), ["a", "c"]);
   assert.equal(friendlyDay("2026-12-07"), "December 7, 2026");
+  assert.equal(friendlyDay("2028-02-29"), "February 29, 2028");
   assert.equal(friendlyDay("nope"), "nope");
   assert.equal(friendlyDay(), "");
 });
@@ -187,7 +215,7 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(choose([], "warm"), null);
   const only = choose([piece("one")], "warm");
   assert.equal(only.onePiece, true);
-  assert.equal(only.sentence, "You have one piece.");
+  assert.equal(only.sentence, "Gold with this warm color.");
   const box = [
     piece("studs", { metal: "Gold", weight: "Everyday", setWith: "bangles" }),
     piece("chain", { category: "Necklace", metal: "Gold", weight: "Everyday" }),
@@ -264,6 +292,8 @@ test("a match is spent only after it is accepted, and a failure gives it back", 
   assert.equal(accepted.spent, true);
   assert.equal(allowance.acceptCall({ plan: "year", freeLeft: 1 }).spent, false);
   assert.equal(allowance.acceptCall({ plan: "", freeLeft: null }).freeLeft, 0);
+  assert.equal(allowance.acceptCall({ plan: "", freeLeft: null }).spent, false);
+  assert.equal(allowance.acceptCall({ plan: "", freeLeft: 0 }).spent, false);
   const refunded = allowance.failAfterAccept(accepted);
   assert.equal(refunded.freeLeft, 2);
   assert.equal(refunded.spent, false);
@@ -508,9 +538,21 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(state.screen, "box");
   assert.equal(state.waitToken, 1);
   state = nav.reduceNav(nav.initialNav(), { type: "sheet", name: "swap" });
+  assert.equal(state.sheet, null);
+  state = nav.reduceNav(nav.reduceNav(nav.initialNav(), { type: "go", screen: "search" }), { type: "sheet", name: "filters" });
+  assert.equal(state.sheet, "filters");
+  state = nav.reduceNav(nav.reduceNav(nav.initialNav(), { type: "go", screen: "suggestion" }), { type: "sheet", name: "swap" });
+  assert.equal(state.sheet, "swap");
+  assert.equal(nav.reduceNav(state, { type: "sheet", name: "filters" }).sheet, "swap");
+  state = nav.reduceNav(nav.reduceNav(nav.initialNav(), { type: "go", screen: "offline" }), { type: "sheet", name: "swap" });
   assert.equal(state.sheet, "swap");
   state = nav.reduceNav(state, { type: "sheet", name: null });
   assert.equal(state.sheet, null);
+  assert.equal(nav.reduceNav(nav.reduceNav(nav.initialNav(), { type: "go", screen: "camera" }), { type: "sheet", name: "filters" }).sheet, null);
+  assert.equal(nav.reduceNav(nav.reduceNav(nav.initialNav(), { type: "go", screen: "box" }), { type: "sheet", name: "nope" }).sheet, null);
+  assert.equal(nav.navigationHeld("", false), false);
+  assert.equal(nav.navigationHeld("share", false), true);
+  assert.equal(nav.navigationHeld("", true), true);
   state = nav.reduceNav(Object.assign({}, nav.initialNav(), { sheet: "filters" }), { type: "link", screen: "ghost" });
   assert.equal(state.screen, "loading");
   assert.equal(state.sheet, null);
@@ -532,6 +574,7 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "outfit", returnTo: "looks" })), "looks");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "waiting", returnTo: "looks" })), "looks");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "tip" })), "tip");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "add-choice" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "table-tip" })), "table-tip");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "denied", returnTo: "box" })), "box");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "look", lookFrom: "suggestion" })), "suggestion");
@@ -540,6 +583,11 @@ test("navigation has one destination, and a late answer cannot win", () => {
   state = nav.reduceNav(nav.initialNav(), { type: "go", screen: "look", lookFrom: "suggestion" });
   assert.equal(state.lookFrom, "suggestion");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-tip" })), "add-choice");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "tip" })), "add-choice");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "quality" })), "camera");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage", returnTo: "edit" })), "edit");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage", returnTo: "table-found" })), "table-found");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage" })), "confirm");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-found" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "disclosure", returnTo: "" })), "box");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "edit", dirty: true })), "discard");
@@ -595,6 +643,7 @@ test("a call is hashed, capped, and refused before the model is armed", async ()
   const day = 24 * 60 * 60 * 1000;
   assert.equal(contract.describeAllowed(null, now).stamps.length, 1);
   assert.equal(contract.describeAllowed([now - day - 1, now + 5], now).stamps.length, 1);
+  assert.equal(contract.describeAllowed([now - day], now).stamps.length, 1);
   assert.equal(contract.describeAllowed(Array.from({ length: 40 }, () => now - 10), now).reason, "limited");
   assert.equal(contract.describeAllowed([now], "nope").ok, true);
   const one = { slot: 1, category: "Earrings", metal: "Gold", weight: "Everyday", line: "small studs" };
@@ -676,6 +725,9 @@ test("a call is hashed, capped, and refused before the model is armed", async ()
   const freeDown = await contract.run(Object.assign({}, base, { kind: "match", sets: sets.slice(0, 1), apple: { freeLeft: 3 }, vertex: async () => { throw new Error("down"); } }));
   assert.equal(freeDown.refund, true);
   assert.equal(contract.finishMatch(["a"], sets, null).writeBits, false);
+  assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: { freeLeft: 1 } }).left, 0);
+  assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: { freeLeft: 0 } }).left, 0);
+  assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: {} }).left, 0);
   assert.equal(contract.finishDescribe("one", [{ line: "" }]).reason, "empty");
 });
 
@@ -694,15 +746,24 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
     },
     json(payload) { body = payload; }
   };
-  await entry.tray({
+  const photo = Buffer.from("0123456789");
+  const held = {
     headers: { "content-type": "image/jpeg", "x-tray-kind": "describe", "x-tray-sets": "not-json" },
-    rawBody: Buffer.from("0123456789")
-  }, res);
+    rawBody: photo
+  };
+  await entry.tray(held, res);
   assert.deepEqual(body, { ok: false, reason: "unproven" });
+  assert.equal(held.rawBody, null);
+  assert.equal(held.body, null);
+  assert.equal(photo[0], 0);
   await entry.tray({ headers: { "content-length": String(400 * 1024 + 1) } }, res);
   assert.equal(body.reason, "too-large");
-  await entry.tray({ headers: { "content-type": "image/jpeg", "x-tray-sets": "[{\"id\":\"a\"}]" }, body: Uint8Array.from([1, 2, 3]) }, res);
+  const small = Uint8Array.from([1, 2, 3]);
+  const copied = { headers: { "content-type": "image/jpeg", "x-tray-sets": "[{\"id\":\"a\"}]" }, body: small };
+  await entry.tray(copied, res);
   assert.equal(body.reason, "unproven");
+  assert.equal(copied.body, null);
+  assert.equal(small[0], 0);
   await entry.tray(null, res);
   assert.equal(body.reason, "unproven");
   const apple = require("../function/apple");
@@ -759,6 +820,32 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
     delete process.env.APPLE_KEY_ID;
     delete process.env.APPLE_DEVICECHECK_KEY;
     global.fetch = previousFetch;
+  }
+});
+
+test("the phone posts the fitted jpeg once and retries a reserved call with the same id", async () => {
+  const call = require("../src/io/call");
+  const previous = global.fetch;
+  const seen = [];
+  global.fetch = async (url, options) => {
+    seen.push({ url, kind: options.headers["x-tray-kind"], id: options.headers["x-tray-request-id"], bytes: options.body.length });
+    return {
+      json: async () => ({ ok: false, reason: seen.length === 1 ? "reserved" : "unproven" })
+    };
+  };
+  try {
+    const answer = await call.sendCall({ kind: "match", bytes: Buffer.from("jpeg"), sets: [{ id: "a" }], tone: "warm" });
+    assert.equal(answer.reason, "unproven");
+    assert.equal(seen.length, 2);
+    assert.equal(seen[0].url, call.CALL_URL);
+    assert.equal(seen[0].kind, "match");
+    assert.equal(seen[0].bytes, 4);
+    assert.equal(seen[1].id, seen[0].id);
+    global.fetch = async () => { throw new Error("down"); };
+    assert.equal((await call.sendCall({ kind: "describe", bytes: Buffer.from("jpeg") })).reason, "unproven");
+    assert.equal((await call.sendCall({ kind: "describe", bytes: null })).reason, "unproven");
+  } finally {
+    global.fetch = previous;
   }
 });
 

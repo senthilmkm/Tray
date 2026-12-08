@@ -6,8 +6,26 @@ function gridColumns(width) {
   return width >= 414 ? 3 : 2;
 }
 
+function tileWidth(screenWidth, columns, gap) {
+  const pad = pagePadding(screenWidth);
+  const count = Math.max(1, columns || 1);
+  const space = gap == null ? 10 : gap;
+  const available = screenWidth - pad * 2 - space * (count - 1);
+  return Math.max(0, Math.floor(available / count));
+}
+
 function allowPress(previous, now) {
   return now - previous >= 350;
+}
+
+let quietUntil = 0;
+
+function markNavigation(now) {
+  quietUntil = (now || Date.now()) + 200;
+}
+
+function pressReady(started) {
+  return started >= quietUntil;
 }
 
 function buildLabel(version, build, name) {
@@ -17,4 +35,4 @@ function buildLabel(version, build, name) {
   return safeName + "\n" + safeVersion + "\nBuild " + safeBuild;
 }
 
-module.exports = { pagePadding, gridColumns, allowPress, buildLabel };
+module.exports = { pagePadding, gridColumns, tileWidth, allowPress, markNavigation, pressReady, buildLabel };

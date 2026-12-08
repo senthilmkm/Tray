@@ -20,7 +20,10 @@ async function readEntitlement(secret, appUserId) {
   const body = await response.json();
   const choose = body && body.subscriber && body.subscriber.entitlements && body.subscriber.entitlements.choose;
   if (!choose) return null;
-  if (choose.expires_date && Date.parse(choose.expires_date) <= Date.now()) return null;
+  if (choose.expires_date) {
+    const expires = Date.parse(choose.expires_date);
+    if (!Number.isFinite(expires) || expires <= Date.now()) return null;
+  }
   if (sameProduct(choose.product_identifier, YEAR)) return { plan: "year" };
   if (sameProduct(choose.product_identifier, MONTH)) return { plan: "month" };
   return null;

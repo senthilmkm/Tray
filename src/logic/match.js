@@ -106,7 +106,7 @@ function choose(pieces, tone) {
       pieces: [list[0]],
       onePiece: true,
       alt: null,
-      sentence: "You have one piece.",
+      sentence: sentence(list, tone),
       onPhone: true
     };
   }

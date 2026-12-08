@@ -10,11 +10,9 @@ function acceptCall(state) {
   if (state.plan === "year" || state.plan === "month") {
     return { freeLeft: state.freeLeft, plan: state.plan, spent: false };
   }
-  return {
-    freeLeft: Math.max(0, (state.freeLeft || 0) - 1),
-    plan: state.plan || "",
-    spent: true
-  };
+  const left = Number(state.freeLeft);
+  if (!(left > 0)) return { freeLeft: 0, plan: state.plan || "", spent: false };
+  return { freeLeft: left - 1, plan: state.plan || "", spent: true };
 }
 
 function failAfterAccept(state) {

@@ -103,6 +103,11 @@ test.describe("unit", { concurrency: false }, () => {
       assert.doesNotMatch(glass(), /Missing screen/);
       assert.match(document.getElementById("path").textContent, new RegExp(row[2]));
     }
+    Tray.state.boxCount = 0;
+    Tray.state.screen = "confirm";
+    Tray.draw();
+    assert.doesNotMatch(glass(), /Worn with/);
+    Tray.state.boxCount = 8;
     Tray.state.screen = "missing";
     Tray.draw();
     assert.match(glass(), /Missing screen/);
@@ -112,17 +117,19 @@ test.describe("unit", { concurrency: false }, () => {
   test("screen copy follows plan, face, one piece, and the calendar lead", () => {
     Tray.state.screen = "waiting";
     Tray.state.plan = "";
-    Tray.state.shownLeft = 1;
+    Tray.state.freeLeft = 1;
+    assert.doesNotMatch(Tray.screens(), /match left/);
+    Tray.state.screen = "suggestion";
     assert.match(Tray.screens(), /1 match left/);
     Tray.state.plan = "year";
     assert.doesNotMatch(Tray.screens(), /match left/);
 
     Tray.state.plan = "";
-    Tray.state.screen = "suggestion";
     Tray.state.boxCount = 8;
     assert.doesNotMatch(Tray.screens(), /You have one piece/);
     Tray.state.boxCount = 1;
-    assert.match(Tray.screens(), /You have one piece/);
+    assert.doesNotMatch(Tray.screens(), /You have one piece/);
+    assert.match(Tray.screens(), /For this outfit/);
     Tray.state.screen = "offline";
     assert.match(Tray.screens(), /Chosen on this iPhone/);
 
@@ -143,17 +150,17 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.calendarHasLook = true;
     Tray.state.calYear = 2026;
     Tray.state.calMonth = 11;
-    assert.match(Tray.screens(), /The 7th is Red silk/);
+    assert.match(Tray.screens(), /data-go="look"/);
     assert.match(Tray.screens(), /data-go="looks"/);
     Tray.state.calendarHasLook = false;
-    assert.match(Tray.screens(), /Nothing saved this month/);
+    assert.doesNotMatch(Tray.screens(), /data-go="look"/);
     assert.match(Tray.screens(), /data-go="looks-empty"/);
     Tray.state.calendarHasLook = true;
     Tray.state.calYear = 2025;
-    assert.match(Tray.screens(), /Nothing saved this month/);
+    assert.doesNotMatch(Tray.screens(), /data-go="look"/);
     Tray.state.calYear = 2026;
     Tray.state.calMonth = 0;
-    assert.match(Tray.screens(), /Nothing saved this month/);
+    assert.doesNotMatch(Tray.screens(), /data-go="look"/);
 
     Tray.state.screen = "disclosure";
     Tray.state.from = "";

@@ -2,16 +2,21 @@ const React = require("react");
 const { View, Text, Image, TextInput, ActivityIndicator, useWindowDimensions } = require("react-native");
 const { LegacyPressable: Pressable } = require("react-native-gesture-handler");
 const { theme } = require("../theme");
-const { pagePadding, gridColumns } = require("../logic/layout");
+const { pagePadding, gridColumns, pressReady } = require("../logic/layout");
 
-function Tap({ label, onPress, style, children, disabled }) {
+function Tap({ label, onPress, style, children, disabled, hitSlop }) {
+  const began = React.useRef(0);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled || !onPress}
-      onPress={onPress}
-      hitSlop={8}
+      onPressIn={() => { began.current = Date.now(); }}
+      onPress={() => {
+        if (!pressReady(began.current)) return;
+        if (onPress) onPress();
+      }}
+      hitSlop={hitSlop == null ? 8 : hitSlop}
       style={({ pressed }) => [{ minHeight: 44, justifyContent: "center" }, style, pressed && onPress ? { opacity: 0.72 } : null]}
     >
       {children}
@@ -31,7 +36,7 @@ function Button({ label, onPress, kind, busy, disabled }) {
     <Tap label={label} onPress={onPress} disabled={disabled || busy} style={{ marginTop: 8 }}>
       <View style={{ minHeight: 50, borderRadius: 14, backgroundColor: background, borderWidth: kind === "line" ? 1 : 0, borderColor: border, alignItems: "center", justifyContent: "center", flexDirection: "row", paddingHorizontal: 16 }}>
         {busy ? <View style={{ marginRight: 8 }}><Spinner color={color} /></View> : null}
-        <Text style={{ color, fontSize: 17, fontWeight: "600" }}>{label}</Text>
+        <Text style={{ color, fontSize: 17, fontWeight: "600", textAlign: "center", flexShrink: 1 }}>{label}</Text>
       </View>
     </Tap>
   );
@@ -54,10 +59,10 @@ function BackButton({ onPress }) {
 
 function NavBar({ title, onClose, right }) {
   return (
-    <View style={{ minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+    <View style={{ minHeight: 52, flexDirection: "row", alignItems: "center" }}>
       {onClose ? <BackButton onPress={onClose} /> : <View style={{ width: 44 }} />}
-      <Text style={{ flex: 1, textAlign: "center", fontFamily: theme.serif, fontSize: 22, color: theme.ink }} numberOfLines={1}>{title}</Text>
-      {right || <View style={{ width: 44 }} />}
+      <Text style={{ flex: 1, textAlign: "center", fontFamily: theme.serif, fontSize: 22, color: theme.ink }} numberOfLines={2}>{title}</Text>
+      {right ? <View style={{ flexShrink: 0, alignItems: "flex-end" }}>{right}</View> : <View style={{ width: 44 }} />}
     </View>
   );
 }
@@ -89,13 +94,17 @@ function Chip({ label, on, onPress }) {
 }
 
 function PieceTile({ piece, onPress, width }) {
+  const body = (
+    <View style={{ backgroundColor: theme.paper, borderRadius: 18, borderWidth: 1, borderColor: theme.line, overflow: "hidden" }}>
+      <Image source={{ uri: piece.photo }} style={{ width: "100%", aspectRatio: 1, backgroundColor: "#F7F1E8" }} />
+      <Text numberOfLines={2} style={{ color: theme.ink, fontWeight: "600", paddingHorizontal: 10, paddingTop: 8 }}>{piece.name}</Text>
+      <Text style={{ color: theme.soft, paddingHorizontal: 10, paddingBottom: 10 }}>{piece.metal}</Text>
+    </View>
+  );
+  if (!onPress) return <View style={{ width }}>{body}</View>;
   return (
     <Tap label={piece.name} onPress={onPress} style={{ width }}>
-      <View style={{ backgroundColor: theme.paper, borderRadius: 18, borderWidth: 1, borderColor: theme.line, overflow: "hidden" }}>
-        <Image source={{ uri: piece.photo }} style={{ width: "100%", aspectRatio: 1, backgroundColor: "#F7F1E8" }} />
-        <Text numberOfLines={2} style={{ color: theme.ink, fontWeight: "600", paddingHorizontal: 10, paddingTop: 8 }}>{piece.name}</Text>
-        <Text style={{ color: theme.soft, paddingHorizontal: 10, paddingBottom: 10 }}>{piece.metal}</Text>
-      </View>
+      {body}
     </Tap>
   );
 }

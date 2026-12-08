@@ -70,8 +70,6 @@ test.describe("regression", { concurrency: false }, () => {
     click('[data-match="1"]');
     assert.equal(Tray.state.screen, "add-choice");
     assert.equal(Tray.state.freeLeft, 3);
-    click('[data-go="tip"]');
-    assert.equal(Tray.state.screen, "tip");
     click('[data-go="camera"]');
     assert.equal(Tray.state.screen, "camera");
   });
@@ -89,7 +87,7 @@ test.describe("regression", { concurrency: false }, () => {
       assert.equal(Tray.state.screen, "outfit");
       click('[data-shutter="1"]');
       assert.equal(Tray.state.screen, "waiting");
-      assert.match(glass(), /3 matches left/);
+      assert.doesNotMatch(glass(), /matches left/);
       assert.equal(Tray.state.freeLeft, 3);
       click('[data-go="box"]');
       assert.equal(Tray.state.screen, "box");
@@ -99,6 +97,7 @@ test.describe("regression", { concurrency: false }, () => {
       click('[data-shutter="1"]');
       timers.finish();
       assert.equal(Tray.state.screen, "suggestion");
+      assert.match(glass(), /2 matches left/);
       assert.equal(Tray.state.freeLeft, 2);
       click('[data-save="1"]');
       assert.equal(Tray.state.saved, true);
@@ -234,19 +233,23 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.state.saved = true;
     Tray.state.screen = "look";
     Tray.draw();
-    click('[data-go="share"]');
+    click('[data-share="1"]');
     assert.equal(Tray.state.shareFrom, "look");
-    assert.equal(Tray.state.screen, "share");
-    click('[data-go="look"]');
     assert.equal(Tray.state.screen, "look");
+    assert.match(glass(), /Share sheet opened/);
 
     Tray.state.screen = "suggestion";
     Tray.draw();
-    click('[data-go="share"]');
+    click('[data-share="1"]');
     assert.equal(Tray.state.shareFrom, "suggestion");
-    press('<button type="button" data-go="suggestion" data-toast="Share sheet opened">Share</button>');
     assert.equal(Tray.state.screen, "suggestion");
     assert.match(glass(), /Share sheet opened/);
+    Tray.state.screen = "look";
+    press('<button type="button" data-go="share"></button>');
+    assert.equal(Tray.state.shareFrom, "look");
+    Tray.state.screen = "box";
+    press('<button type="button" data-go="share"></button>');
+    assert.equal(Tray.state.shareFrom, "suggestion");
 
     Tray.state.saved = true;
     Tray.state.screen = "looks";
@@ -274,7 +277,8 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.draw();
     click('[aria-label="Calendar"]');
     assert.equal(Tray.state.calendarHasLook, false);
-    assert.match(glass(), /Nothing saved this month/);
+    assert.match(glass(), /December 2026/);
+    assert.doesNotMatch(glass(), /<button class="day"/);
   });
 
   test("one piece still gets a combination", () => {
@@ -286,21 +290,24 @@ test.describe("regression", { concurrency: false }, () => {
     assert.equal(Tray.state.screen, "outfit");
     Tray.state.screen = "suggestion";
     Tray.draw();
-    assert.match(glass(), /You have one piece/);
+    assert.match(glass(), /For this outfit/);
+    assert.doesNotMatch(glass(), /You have one piece/);
+    assert.doesNotMatch(glass(), />Swap</);
   });
 
   test("face id, photo tips, sizes, and the two modes", () => {
     click('[data-jump="settings"]');
     click('[data-face="1"]');
     assert.equal(Tray.state.face, true);
-    assert.match(glass(), /Tray will ask the next time you open it/);
+    assert.match(glass(), /On\. Tray asks when you open it/);
+    assert.doesNotMatch(glass(), /Tray will ask the next time you open it/);
     click('[data-face="1"]');
     assert.equal(Tray.state.face, false);
     click('[data-go="tips"]');
-    assert.match(glass(), /Plain cloth, daylight/);
+    assert.match(glass(), /One piece sits alone on plain cloth, in clear daylight/);
     click('[data-go="settings"]');
-    click('[data-go="copy"]');
-    press('<button class="btn" type="button" data-go="copy" data-toast="Copy ready to share">Share the copy</button>');
+    click('[data-copy="1"]');
+    assert.equal(Tray.state.screen, "settings");
     assert.match(glass(), /Copy ready to share/);
     click('[data-jump="settings"]');
     click('[data-go="help"]');
@@ -333,7 +340,11 @@ test.describe("regression", { concurrency: false }, () => {
     assert.match(frames[2].innerHTML, /Short chain/);
     assert.match(frames[3].innerHTML, /Jhumkas/);
     assert.match(frames[3].innerHTML, /Temple haar/);
-    assert.match(frames[3].innerHTML, /Quieter/);
+    assert.match(frames[3].innerHTML, /Stronger · Small gold studs/);
+    frames[2].querySelector("[data-pair]").click();
+    assert.equal(Tray.state.storePair, "stronger");
+    document.querySelectorAll("#store article")[3].querySelector("[data-pair]").click();
+    assert.equal(Tray.state.storePair, "");
     click("#mode-flow");
     assert.equal(Tray.state.mode, "flow");
     assert.equal(document.getElementById("walk").hidden, false);
@@ -394,6 +405,7 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.draw();
     assert.match(glass(), /jewelry on this iPhone/);
     assert.match(glass(), /data-skip-welcome="1"/);
+    assert.doesNotMatch(glass(), />Skip</);
 
     Tray.state.screen = "how";
     Tray.draw();
@@ -416,7 +428,7 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.state.screen = "camera";
     Tray.draw();
     assert.match(glass(), /aria-label="Back"/);
-    assert.match(glass(), /data-go="tip"/);
+    assert.match(glass(), /data-go="add-choice"/);
 
     Tray.state.screen = "box-empty";
     Tray.draw();
@@ -425,14 +437,14 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.state.screen = "box";
     Tray.state.boxCount = 8;
     Tray.draw();
-    assert.match(glass(), /When you are dressed, match an outfit/);
+    assert.doesNotMatch(glass(), /When you are dressed/);
     assert.match(glass(), /data-match="1"/);
 
     Tray.state.screen = "suggestion";
     Tray.draw();
     assert.match(glass(), /For this outfit/);
     assert.match(glass(), /outfit-western.jpg/);
-    assert.match(glass(), /Save this look if you want this outfit again/);
+    assert.doesNotMatch(glass(), /Save this look if you want this outfit again/);
     assert.match(glass(), /Save this look/);
   });
 });

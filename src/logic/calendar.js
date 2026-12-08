@@ -4,10 +4,10 @@ const MONTHS = [
 ];
 
 function dayKey(date) {
-  const year = date.getFullYear();
+  if (!date || Number.isNaN(date.getTime())) return "";
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-  return year + "-" + month + "-" + day;
+  return date.getFullYear() + "-" + month + "-" + day;
 }
 
 function parseKey(key) {
@@ -27,20 +27,28 @@ function shiftMonth(year, month, delta) {
 }
 
 function monthGrid(year, month, savedKeys) {
-  const first = new Date(year, month, 1).getDay();
-  const days = new Date(year, month + 1, 0).getDate();
+  const placed = new Date(year, month, 1);
+  const shownYear = placed.getFullYear();
+  const shownMonth = placed.getMonth();
+  const first = placed.getDay();
+  const days = new Date(shownYear, shownMonth + 1, 0).getDate();
   const saved = new Set();
   (savedKeys || []).forEach((key) => {
     const parsed = parseKey(key);
-    if (parsed && parsed.year === year && parsed.month === month) saved.add(parsed.day);
+    if (parsed && parsed.year === shownYear && parsed.month === shownMonth) saved.add(parsed.day);
   });
   const cells = [];
   for (let i = 0; i < first; i += 1) cells.push(null);
   for (let day = 1; day <= days; day += 1) {
-    cells.push({ day, saved: saved.has(day) });
+    cells.push({
+      day,
+      saved: saved.has(day),
+      key: dayKey(new Date(shownYear, shownMonth, day))
+    });
   }
+  while (cells.length % 7 !== 0) cells.push(null);
   return {
-    title: MONTHS[month] + " " + year,
+    title: MONTHS[shownMonth] + " " + shownYear,
     cells
   };
 }

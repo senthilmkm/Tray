@@ -71,9 +71,20 @@ function publicAnswer(decision) {
   return body;
 }
 
+let database = null;
+
 function store() {
-  const { Firestore } = require("@google-cloud/firestore");
-  return new Firestore();
+  if (!database) {
+    const { Firestore } = require("@google-cloud/firestore");
+    database = new Firestore();
+  }
+  return database;
+}
+
+function dropBuffer(bytes) {
+  if (bytes && typeof bytes.fill === "function") {
+    try { bytes.fill(0); } catch (error) {}
+  }
 }
 
 async function readRow(requestId) {
@@ -120,32 +131,42 @@ async function callVertex(input) {
   const host = location === "global"
     ? "https://aiplatform.googleapis.com"
     : "https://" + location + "-aiplatform.googleapis.com";
-  const response = await fetch(
-    host + "/v1/projects/" + project + "/locations/" + location + "/publishers/google/models/" + model + ":generateContent",
-    {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + token.access_token,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        contents: [{
-          role: "user",
-          parts: [
-            { text },
-            { inlineData: { mimeType: "image/jpeg", data: Buffer.from(input.image).toString("base64") } }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0,
-          maxOutputTokens: input.kind === "describe" ? (input.mode === "all" ? 560 : 120) : 32,
-          responseMimeType: "application/json",
-          responseSchema: input.kind === "describe" ? DESCRIBE_SCHEMA : MATCH_SCHEMA,
-          thinkingConfig: { thinkingBudget: 0 }
-        }
-      })
+  let encoded = input && input.image ? Buffer.from(input.image).toString("base64") : "";
+  dropBuffer(input && input.image);
+  if (input) input.image = null;
+  let payload = JSON.stringify({
+    contents: [{
+      role: "user",
+      parts: [
+        { text },
+        { inlineData: { mimeType: "image/jpeg", data: encoded } }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: input && input.kind === "describe" ? (input.mode === "all" ? 560 : 120) : 32,
+      responseMimeType: "application/json",
+      responseSchema: input && input.kind === "describe" ? DESCRIBE_SCHEMA : MATCH_SCHEMA,
+      thinkingConfig: { thinkingBudget: 0 }
     }
-  );
+  });
+  encoded = null;
+  let response;
+  try {
+    response = await fetch(
+      host + "/v1/projects/" + project + "/locations/" + location + "/publishers/google/models/" + model + ":generateContent",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + token.access_token,
+          "Content-Type": "application/json"
+        },
+        body: payload
+      }
+    );
+  } finally {
+    payload = null;
+  }
   if (!response.ok) throw new Error("vertex");
   const body = await response.json();
   const parts = body.candidates && body.candidates[0] && body.candidates[0].content && body.candidates[0].content.parts;
@@ -155,10 +176,19 @@ async function callVertex(input) {
   return { sets: parsed.sets, ids: parsed.ids };
 }
 
+function dropRequest(req) {
+  if (!req) return;
+  dropBuffer(req.rawBody);
+  if (req.body && req.body !== req.rawBody) dropBuffer(req.body);
+  req.rawBody = null;
+  req.body = null;
+}
+
 async function tray(req, res) {
+  let image = Buffer.alloc(0);
   try {
     const headers = (req && req.headers) || {};
-    const image = readImage(req || {});
+    image = readImage(req || {});
     const declared = Number(headers["content-length"] || 0);
     if (image.length > MAX_BODY || declared > MAX_BODY) {
       res.status(200).json({ ok: false, reason: "too-large" });
@@ -196,6 +226,10 @@ async function tray(req, res) {
     res.status(200).json(publicAnswer(decision));
   } catch (error) {
     res.status(200).json({ ok: false, reason: "unproven" });
+  } finally {
+    dropBuffer(image);
+    image = null;
+    dropRequest(req);
   }
 }
 

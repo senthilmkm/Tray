@@ -202,18 +202,21 @@
   .lead { color: var(--soft); font-size: 16px; line-height: 1.4; margin: 0 0 16px; }
   .stack { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
   .btn {
-    height: 50px;
+    min-height: 50px;
+    height: auto;
     border-radius: 14px;
     border: 0;
     background: var(--deep);
     color: #FBF8F4;
     font-size: 16px;
     font-weight: 600;
+    padding: 12px 16px;
+    white-space: normal;
   }
   .btn.ghost {
     background: transparent;
     color: var(--ink);
-    height: 44px;
+    min-height: 44px;
   }
   .btn.line {
     background: transparent;
@@ -258,6 +261,9 @@
     font-size: 22px;
     font-weight: 500;
     margin: 0;
+    flex: 1;
+    min-width: 0;
+    text-align: center;
   }
   .icon-btn {
     width: 44px;
@@ -451,6 +457,8 @@
   }
   .sheet {
     position: absolute; left: 0; right: 0; bottom: 0;
+    max-height: 72%;
+    overflow: auto;
     padding: 8px 16px 18px;
     border-radius: 22px 22px 0 0;
     box-shadow: 0 -10px 30px rgba(42, 33, 24, 0.08);
@@ -519,7 +527,8 @@
     margin: 0 0 14px;
   }
   .toast {
-    position: absolute; left: 16px; right: 16px; bottom: 78px;
+    flex-shrink: 0;
+    margin: 0 16px 8px;
     background: var(--ink); color: var(--paper);
     border-radius: 12px; padding: 12px 14px; font-size: 14px;
   }
@@ -541,6 +550,7 @@
   .month-arrows { display: flex; }
   .month-arrows .icon-btn { font-size: 28px; width: 44px; }
   .look-row { display: flex; align-items: center; gap: 10px; text-align: left; }
+  .look-row > span:last-child { flex: 1; min-width: 0; }
   .look-photos { display: flex; gap: 6px; flex-shrink: 0; }
   .look-photos .jewel { width: 48px; height: 48px; border-radius: 10px; }
   .build {
@@ -592,7 +602,7 @@
 <div class="shell">
   <header class="top">
     <div class="brand"><img class="app-mark" src="../assets/icon-profile.png" alt="">TRAY</div>
-    <p>Every screen. Skip and Dismiss are real buttons, and the line under the phone says where they go.</p>
+    <p>Every screen. Continue, Not now, Cancel, and Back are real buttons, and the line under the phone says where they go.</p>
     <div class="modes">
       <button class="chip on" id="mode-flow" type="button">Walkthrough</button>
       <button class="chip" id="mode-store" type="button">Store frames</button>

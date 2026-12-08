@@ -247,7 +247,10 @@ function finishMatch(ids, sentSets, decision) {
     };
   }
   const body = { ok: true, ids: accepted.ids, callModel: false, refund: false, writeBits: reserved };
-  if (reserved) body.left = decision.row.freeLeft - 1;
+  if (reserved) {
+    const remaining = Number(decision.row && decision.row.freeLeft);
+    body.left = Number.isFinite(remaining) ? Math.max(0, remaining - 1) : 0;
+  }
   body.row = { status: "done", ids: accepted.ids, left: body.left };
   return body;
 }

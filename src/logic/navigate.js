@@ -29,7 +29,7 @@ function dismissTo(state) {
       return "box";
     case "camera":
     case "denied":
-      return state.returnTo === "tip" || state.returnTo === "table-tip" ? state.returnTo : "box";
+      return state.returnTo === "tip" || state.returnTo === "table-tip" || state.returnTo === "add-choice" ? state.returnTo : "box";
     case "outfit":
     case "bad":
     case "suggestion":
@@ -45,12 +45,13 @@ function dismissTo(state) {
     case "table-found":
       return "add-choice";
     case "tip":
+      return "add-choice";
     case "quality":
       return "camera";
     case "confirm":
       return "discard";
     case "storage":
-      return "confirm";
+      return state.returnTo === "edit" || state.returnTo === "table-found" || state.returnTo === "confirm" ? state.returnTo : "confirm";
     case "edit":
       return state.dirty ? "discard" : "piece";
     case "delete-piece":
@@ -131,7 +132,9 @@ function reduceNav(state, action) {
   }
   if (action.type === "sheet") {
     if (state.choosing) return state;
-    return { ...state, sheet: action.name || null };
+    if (!action.name) return { ...state, sheet: null };
+    if (!sheetFits(state.screen, action.name)) return state;
+    return { ...state, sheet: action.name };
   }
   if (action.type === "answer") {
     if (action.token !== state.waitToken || !state.choosing) return state;
@@ -142,6 +145,16 @@ function reduceNav(state, action) {
     return { ...state, sheet: null, screen: action.screen, choosing: false };
   }
   return state;
+}
+
+function sheetFits(screen, name) {
+  if (name === "filters") return screen === "box" || screen === "search";
+  if (name === "swap") return screen === "suggestion" || screen === "offline";
+  return false;
+}
+
+function navigationHeld(hold, photoBusy) {
+  return !!(hold || photoBusy);
 }
 
 function showTabs(screen) {
@@ -162,4 +175,4 @@ function linkScreen(url) {
   return LINK_SCREENS.has(name) ? name : "";
 }
 
-module.exports = { initialNav, dismissTo, matchEntry, reduceNav, showTabs, linkScreen, KNOWN };
+module.exports = { initialNav, dismissTo, matchEntry, reduceNav, showTabs, linkScreen, KNOWN, sheetFits, navigationHeld };
