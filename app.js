@@ -681,6 +681,9 @@ function draw() {
     ? `<b>${meta[2]}.</b> ${meta[3]}.`
     : "";
   drawFlow();
+  const showStory = state.mode === "flow" && state.screen === "welcome";
+  $("story").hidden = !showStory;
+  $("walk").classList.toggle("with-story", showStory);
   if (state.mode === "store") drawStore();
   if (state.mode === "flow") requestAnimationFrame(fit);
 }
