@@ -12,3 +12,4 @@ google-services.json
 GoogleService-Info.plist
 service-account*.json
 *.mp4
+!assets/welcome-pieces.mp4
