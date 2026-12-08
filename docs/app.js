@@ -73,7 +73,9 @@ const initialState = {
   calendarHasLook: true,
   boxCount: 8,
   calYear: 2026,
-  calMonth: 11
+  calMonth: 11,
+  storePair: "",
+  look: "western"
 };
 const state = Object.assign({}, initialState);
 function reset() {
@@ -454,18 +456,28 @@ function screens() {
         </div>
       </div>`, null);
     case "suggestion":
-    case "offline":
+    case "offline": {
+      const stronger = state.storePair === "stronger";
+      const first = stronger ? p[2] : p[0];
+      const second = stronger ? p[3] : p[1];
+      const kicker = stronger ? "Stronger" : "Light";
+      const reason = stronger
+        ? "For the evening, the jhumkas and the temple haar."
+        : "Gold with this red. The neck is open, so the short chain and the small studs.";
+      const other = stronger
+        ? `<button class="alt" type="button" data-go="swap"><div class="art" style="width:54px;height:54px;border-radius:12px;background:#FBF8F4;display:grid;place-items:center">${icon("studs")}</div><div><b>Quieter</b><span>Small gold studs and the short chain</span></div></button>`
+        : `<button class="alt" type="button" data-go="swap"><div class="art" style="width:54px;height:54px;border-radius:12px;background:#FBF8F4;display:grid;place-items:center">${icon("jhumka")}</div><div><b>Stronger</b><span>Jhumkas, if the evening asks for them</span></div></button>`;
       return phone(`<div class="nav"><button class="icon-btn" type="button" data-go="box" aria-label="Close">×</button><h2>Wear this</h2>
           <button class="icon-btn" type="button" data-go="share" aria-label="Share">↗</button></div>
         <div class="scroll">
           ${state.screen === "offline" ? `<div class="banner">Chosen on this iPhone.</div>` : ""}
           ${state.boxCount === 1 ? `<div class="banner">Your box has one piece.</div>` : ""}
           <div class="silk"></div>
-          <p class="kicker">Light</p>
-          <div class="pair">${tile(p[0], "swap")}${tile(p[1], "swap")}</div>
-          <p class="reason">Gold with this red. A high neckline, so the short chain and the small studs.</p>
+          <p class="kicker">${kicker}</p>
+          <div class="pair">${tile(first, "swap")}${tile(second, "swap")}</div>
+          <p class="reason">${reason}</p>
           <p class="meta">This outfit is remembered on this iPhone. The same sets are not sent again.</p>
-          <button class="alt" type="button" data-go="swap"><div class="art" style="width:54px;height:54px;border-radius:12px;background:#FBF8F4;display:grid;place-items:center">${icon("jhumka")}</div><div><b>Stronger</b><span>Jhumkas, if the evening asks for them</span></div></button>
+          ${other}
           <div style="height:12px"></div>
           <div class="row-actions">
             <button class="btn" type="button" data-save="1">Save</button>
@@ -473,6 +485,7 @@ function screens() {
           </div>
           <button class="btn ghost" type="button" data-go="suggestion" data-toast="Replaced from your box">Not this</button>
         </div>`, null);
+    }
     case "swap":
       return phone(`<div class="nav"><h2>Wear this</h2></div><div class="scroll"></div>
         <div class="dim" data-go="suggestion"></div>
@@ -562,7 +575,7 @@ function screens() {
       return phone(`<div class="nav"><button class="icon-btn" type="button" data-go="settings" aria-label="Close">×</button><h2>Help</h2><span style="width:44px"></span></div>
         <div class="scroll">
           ${HELP.map(([q, a]) => `<div class="step"><div><b>${q}</b><span>${a}</span></div></div><div style="height:8px"></div>`).join("")}
-          <p class="lead">Write to the address on the App Store page.</p>
+          <p class="lead">Write to <a href="mailto:senthil930@gmail.com">senthil930@gmail.com</a>.</p>
           <button class="btn" type="button" data-go="settings">Done</button>
         </div>`, null);
     case "copy":
@@ -630,23 +643,40 @@ function drawFlow() {
   ).join("")).join("");
 }
 
+const LOOKS = [
+  ["western", "Western"],
+  ["indian", "Indian"],
+  ["asia", "Asia"],
+  ["middle", "Middle East"],
+  ["africa", "Africa"],
+  ["latin", "Latin"]
+];
+
 function drawStore() {
   const frames = [
     ["Everything you already own.", "box"],
     ["Photograph the dress.", "outfit"],
-    ["The pieces that go with it.", "suggestion"],
-    ["A quieter pair, and a heavier one.", "suggestion"],
-    ["Send the combination, not the whole box.", "share"],
-    ["Your jewelry stays on this iPhone.", "privacy"]
+    ["The pieces that go with it.", "suggestion", ""],
+    ["A quieter pair, and a heavier one.", "suggestion", "stronger"],
+    ["Send the combination, not the whole box.", "share", ""],
+    ["Your jewelry stays on this iPhone.", "privacy", ""]
   ];
   const saved = state.screen;
-  $("store").innerHTML = frames.map(([title, id]) => {
+  const savedPair = state.storePair;
+  if (!LOOKS.some((item) => item[0] === state.look)) state.look = "western";
+  const bar = `<div class="look-bar" role="group" aria-label="Dress">${LOOKS.map(([id, label]) =>
+    `<button type="button" class="chip${state.look === id ? " on" : ""}" data-look="${id}">${label}</button>`
+  ).join("")}</div>`;
+  $("store").dataset.look = state.look;
+  $("store").innerHTML = bar + frames.map(([title, id, pair]) => {
     state.screen = id;
+    state.storePair = pair;
     state.toast = "";
     const html = screens();
     return `<article class="frame"><h3>${title}</h3><div class="device" data-size="std"><div class="glass">${html}</div></div></article>`;
   }).join("");
   state.screen = saved;
+  state.storePair = savedPair;
 }
 
 function fit() {
@@ -666,12 +696,15 @@ function draw() {
     ? `<b>${meta[2]}.</b> ${meta[3]}.`
     : "";
   drawFlow();
+  const showStory = state.mode === "flow" && state.screen === "welcome";
+  $("story").hidden = !showStory;
+  $("walk").classList.toggle("with-story", showStory);
   if (state.mode === "store") drawStore();
   if (state.mode === "flow") requestAnimationFrame(fit);
 }
 
 document.body.addEventListener("click", (event) => {
-  const t = event.target.closest("[data-go], [data-jump], [data-accept], [data-match], [data-save], [data-size], [data-shutter], [data-plan], [data-paywall-dismiss], [data-restore], [data-manage], [data-face], [data-pick], [data-legal], [data-month], #mode-flow, #mode-store");
+  const t = event.target.closest("[data-go], [data-jump], [data-accept], [data-match], [data-save], [data-size], [data-shutter], [data-plan], [data-paywall-dismiss], [data-restore], [data-manage], [data-face], [data-pick], [data-legal], [data-month], [data-look], #mode-flow, #mode-store");
   if (!t) return;
   if (t.dataset.clearSave) state.saved = false;
   if (t.dataset.fromSettings) state.paywallFrom = "settings";
@@ -760,6 +793,11 @@ document.body.addEventListener("click", (event) => {
     if (t.dataset.jump === "share") state.shareFrom = "suggestion";
     if (t.dataset.jump === "privacy" || t.dataset.jump === "terms") state.legalFrom = "settings";
     go(t.dataset.jump);
+    return;
+  }
+  if (t.dataset.look) {
+    state.look = t.dataset.look;
+    draw();
     return;
   }
   if (t.dataset.size) {

@@ -58,7 +58,10 @@ test.describe("regression", { concurrency: false }, () => {
   });
 
   test("skip lands in an empty box, and match opens add a piece", () => {
+    assert.equal(document.getElementById("story").hidden, false);
+    assert.match(document.getElementById("story").textContent, /wedding guest/);
     click('[data-go="box-empty"]');
+    assert.equal(document.getElementById("story").hidden, true);
     assert.equal(Tray.state.screen, "box-empty");
     assert.equal(Tray.state.boxCount, 0);
     click('[data-match="1"]');
@@ -302,9 +305,22 @@ test.describe("regression", { concurrency: false }, () => {
     click('[data-size="se"]');
     assert.equal(Tray.state.size, "se");
     assert.equal(document.querySelector('#sizes [data-size="se"]').classList.contains("on"), true);
+    Tray.state.look = "nope";
     click("#mode-store");
     assert.equal(Tray.state.mode, "store");
+    assert.equal(Tray.state.look, "western");
+    assert.equal(document.getElementById("store").dataset.look, "western");
+    click('[data-look="indian"]');
+    assert.equal(Tray.state.look, "indian");
+    assert.equal(document.getElementById("store").dataset.look, "indian");
+    assert.equal(document.querySelector('button[data-look="indian"]').classList.contains("on"), true);
     assert.equal(document.getElementById("walk").hidden, true);
+    const frames = document.querySelectorAll("#store article");
+    assert.match(frames[2].innerHTML, /Small gold studs/);
+    assert.match(frames[2].innerHTML, /Short chain/);
+    assert.match(frames[3].innerHTML, /Jhumkas/);
+    assert.match(frames[3].innerHTML, /Temple haar/);
+    assert.match(frames[3].innerHTML, /Quieter/);
     click("#mode-flow");
     assert.equal(Tray.state.mode, "flow");
     assert.equal(document.getElementById("walk").hidden, false);

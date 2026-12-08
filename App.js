@@ -957,7 +957,7 @@ function Tray() {
               <Text style={soft}>{answer}</Text>
             </View>
           ))}
-          <Text style={soft}>Write to the address on the App Store page.</Text>
+          <Text style={soft}>Write to <Text style={{ color: theme.deep }} onPress={() => Linking.openURL("mailto:senthil930@gmail.com")}>senthil930@gmail.com</Text>.</Text>
           <Button label="Done" onPress={() => go({ type: "go", screen: "settings" })} />
         </ScrollView>
       );
