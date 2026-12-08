@@ -3,7 +3,13 @@ const { buildLabel } = require("../logic/layout");
 async function readBuildLabel() {
   try {
     const Application = require("expo-application");
-    return buildLabel(Application.nativeApplicationVersion, Application.nativeBuildVersion);
+    if (Application.nativeApplicationVersion && Application.nativeBuildVersion) {
+      return buildLabel(Application.nativeApplicationVersion, Application.nativeBuildVersion);
+    }
+  } catch (error) {}
+  try {
+    const app = require("../../app.json");
+    return buildLabel(app.expo.version, app.expo.ios && app.expo.ios.buildNumber);
   } catch (error) {
     return buildLabel("", "");
   }

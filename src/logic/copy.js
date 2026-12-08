@@ -1,15 +1,17 @@
 const PAYWALL = {
-  title: "After three matches.",
-  lead: "Then $29.99 a year, or $4.99 a month. Your jewelry stays on this iPhone.",
-  once: "Three matches come with Tray, once. Deleting a look, or deleting Tray, does not bring them back.",
-  renew: "A year or a month renews until you cancel with Apple. You cancel in your Apple ID settings.",
+  title: "Let Tray choose.",
+  lead: "Three matches come with Tray, once. Then $29.99 a year, or $4.99 a month. A year is the main choice.",
+  once: "Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a set does not use a match.",
+  renew: "Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your jewelry stays on this iPhone.",
   year: "$29.99 a year",
   month: "$4.99 a month",
+  restore: "Restore purchase",
   later: "Not now"
 };
 
 const PHRASES = {
   onPhone: "Chosen on this iPhone.",
+  onPhoneDetail: "This does not use one of your three matches.",
   onePiece: "Your box has one piece.",
   savedLook: "Saved to Looks.",
   savedPiece: "Saved to your box.",
@@ -26,9 +28,20 @@ const PHRASES = {
   unreadable: "Your box is still on this iPhone. Tray will keep trying to read it.",
   storageFull: "Nothing was saved. The box is unchanged.",
   tooDark: "That photo is too dark to read.",
+  couldNotRead: "Tray could not read this photo. Type the details, then save.",
+  typeName: "Type a name, then save.",
   nothingSent: "Nothing was sent.",
   storeLater: "The year and the month open in Apple when Tray is installed from the App Store."
 };
+
+const WEIGHT_LABELS = {
+  Delicate: "Fine",
+  Everyday: "Simple",
+  Festive: "Celebration",
+  Statement: "Bold"
+};
+
+const WEIGHT_HINT = "Fine is small. Simple is for most days. Celebration is dressy. Bold is the one people notice.";
 
 const BANNED = [
   "gemini",
@@ -45,8 +58,8 @@ const BANNED = [
 ];
 
 function visibleCopy() {
-  return [PAYWALL.title, PAYWALL.lead, PAYWALL.once, PAYWALL.renew, PAYWALL.year, PAYWALL.month, PAYWALL.later]
-    .concat(Object.values(PHRASES));
+  return [PAYWALL.title, PAYWALL.lead, PAYWALL.once, PAYWALL.renew, PAYWALL.year, PAYWALL.month, PAYWALL.later, WEIGHT_HINT]
+    .concat(Object.values(PHRASES), Object.values(WEIGHT_LABELS));
 }
 
 function jargonIn(text) {
@@ -54,4 +67,4 @@ function jargonIn(text) {
   return BANNED.filter((word) => new RegExp("\\b" + word + "\\b", "i").test(value));
 }
 
-module.exports = { PAYWALL, PHRASES, BANNED, visibleCopy, jargonIn };
+module.exports = { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT, BANNED, visibleCopy, jargonIn };

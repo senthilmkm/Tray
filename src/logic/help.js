@@ -3,6 +3,8 @@ const HELP = [
   ["What is sent when Tray chooses?", "A cropped photo of the outfit, with your face removed, and the descriptions of your sets. The same outfit, with the same sets, is not sent again."],
   ["Can I photograph every set at once?", "Yes. Add a piece, then All of them. Leave space between the sets on a plain table or floor."],
   ["How many matches are included?", "Three, once, with your Apple ID."],
+  ["Does naming a set use a match?", "No. A match is only used when Tray chooses for an outfit."],
+  ["What does \"Chosen on this iPhone.\" mean?", "Tray picked from the pieces on this iPhone. That does not use one of the three matches."],
   ["If I delete a saved look, do I get a match back?", "No."],
   ["If I delete Tray and install it again?", "The three matches do not come back. The box is empty, because the photos were only on this iPhone. Restore purchase brings a paid plan back."],
   ["If I get a new iPhone?", "A backup brings the box and the looks with you. Deleting Tray removes the photos."],

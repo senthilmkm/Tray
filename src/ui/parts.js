@@ -37,14 +37,20 @@ function useLayout() {
   return { pad: pagePadding(width), columns: gridColumns(width) };
 }
 
+function BackButton({ onPress }) {
+  return (
+    <Tap label="Back" onPress={onPress} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#000000", alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color: "#000000", fontSize: 18, fontWeight: "700", lineHeight: 20 }}>←</Text>
+      </View>
+    </Tap>
+  );
+}
+
 function NavBar({ title, onClose, right }) {
   return (
     <View style={{ minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-      {onClose ? (
-        <Tap label="Close" onPress={onClose} style={{ width: 44, alignItems: "center" }}>
-          <Text style={{ fontSize: 28, color: theme.ink }}>×</Text>
-        </Tap>
-      ) : <View style={{ width: 44 }} />}
+      {onClose ? <BackButton onPress={onClose} /> : <View style={{ width: 44 }} />}
       <Text style={{ flex: 1, textAlign: "center", fontFamily: theme.serif, fontSize: 22, color: theme.ink }} numberOfLines={1}>{title}</Text>
       {right || <View style={{ width: 44 }} />}
     </View>
@@ -52,7 +58,7 @@ function NavBar({ title, onClose, right }) {
 }
 
 function Tabs({ current, onTab }) {
-  const items = [["Box", "box"], ["Match", "match"], ["Looks", "looks"], ["Settings", "settings"]];
+  const items = [["Jewelry", "box"], ["Match", "match"], ["Looks", "looks"], ["Settings", "settings"]];
   return (
     <View style={{ height: 49, borderTopWidth: 1, borderTopColor: theme.line, flexDirection: "row", backgroundColor: theme.ivory }}>
       {items.map(([label, id]) => {
@@ -89,4 +95,4 @@ function PieceTile({ piece, onPress, width }) {
   );
 }
 
-module.exports = { Tap, Button, useLayout, NavBar, Tabs, Chip, PieceTile };
+module.exports = { Tap, Button, useLayout, NavBar, Tabs, Chip, PieceTile, BackButton };

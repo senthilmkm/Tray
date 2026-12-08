@@ -5,7 +5,7 @@
     "scheme": "tray",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icon-profile.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
@@ -19,17 +19,39 @@
       }
     },
     "plugins": [
-      "expo-secure-store",
-      "expo-image-picker",
-      "expo-local-authentication",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Tray uses Face ID to unlock your box on this iPhone."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tray uses a photo you choose for a piece or an outfit.",
+          "cameraPermission": "Tray uses the camera to photograph a piece or the outfit you have on.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Tray uses Face ID to unlock your box on this iPhone."
+        }
+      ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Tray uses the camera to photograph a piece or the outfit you have on."
+          "cameraPermission": "Tray uses the camera to photograph a piece or the outfit you have on.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
         }
       ],
       "expo-sharing",
-      "expo-status-bar"
+      "expo-file-system",
+      "expo-status-bar",
+      "expo-updates"
     ],
     "updates": {
       "enabled": false

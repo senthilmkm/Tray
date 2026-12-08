@@ -57,11 +57,14 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.boot();
   });
 
-  test("skip lands in an empty box, and match opens add a piece", () => {
+  test("skip opens what is sent, then not now lands in an empty box", () => {
     assert.equal(document.getElementById("story").hidden, false);
     assert.match(document.getElementById("story").textContent, /wedding guest/);
-    click('[data-go="box-empty"]');
+    click('[data-skip-welcome="1"]');
     assert.equal(document.getElementById("story").hidden, true);
+    assert.equal(Tray.state.screen, "disclosure");
+    assert.match(glass(), /The outfit photo is sent/);
+    click('[data-go="box-empty"]');
     assert.equal(Tray.state.screen, "box-empty");
     assert.equal(Tray.state.boxCount, 0);
     click('[data-match="1"]');
@@ -205,7 +208,7 @@ test.describe("regression", { concurrency: false }, () => {
   test("saving a piece fills the box, and tags can be chosen", () => {
     click('[data-jump="confirm"]');
     assert.match(glass(), /Nose pin/);
-    assert.match(glass(), /Festive/);
+    assert.match(glass(), /Celebration/);
     press('<div class="opts"><button class="mini on" type="button" data-pick="one">Earrings</button><button class="mini" type="button" data-pick="one">Ring</button></div>');
     click('[data-go="box"]');
     assert.equal(Tray.state.screen, "box");
@@ -359,7 +362,7 @@ test.describe("regression", { concurrency: false }, () => {
 
   test("not this, swap, bad photo, denied camera, and quality stay on the phone", () => {
     click('[data-jump="suggestion"]');
-    press('<button class="btn ghost" type="button" data-go="suggestion" data-toast="Replaced from your box">Not this</button>');
+    press('<button class="btn ghost" type="button" data-go="suggestion" data-toast="Replaced from your box">Try another piece</button>');
     assert.match(glass(), /Replaced from your box/);
     assert.equal(Tray.state.freeLeft, 3);
     click('[data-go="swap"]');

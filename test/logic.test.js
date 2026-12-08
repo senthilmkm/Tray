@@ -275,6 +275,20 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   assert.equal(kept.data.pieces[1].name, "Studs");
   assert.equal(kept.data.pieces[1].line, "Studs");
   assert.equal(kept.data.remembered.length, 0);
+  const again = storage.migrate({
+    plan: "year",
+    pieces: [{ id: "a", photo: "a.jpg", name: "Studs" }],
+    looks: [{ id: "l", savedOn: "2026-12-07", pieceIds: ["a"], title: "Red silk" }],
+    remembered: [{ key: "k", ids: ["a", "b", "c"], sentence: "Gold with this color." }],
+    disclosure: true,
+    faceId: true
+  });
+  assert.equal(again.data.plan, "year");
+  assert.equal(again.data.pieces.length, 1);
+  assert.equal(again.data.looks.length, 1);
+  assert.equal(again.data.disclosure, true);
+  assert.equal(again.data.faceId, true);
+  assert.deepEqual(again.data.remembered, [{ key: "k", ids: ["a", "b"], sentence: "Gold with this color." }]);
   assert.equal(kept.data.pieces[1].note, "silk");
   assert.equal(kept.data.plan, "year");
   assert.equal(kept.data.faceId, true);

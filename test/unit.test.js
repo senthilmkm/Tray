@@ -59,7 +59,7 @@ test.describe("unit", { concurrency: false }, () => {
     assert.equal(Tray.leftLine(3), "3 matches left.");
     assert.match(Tray.icon("nope"), /jewel-studs.jpg/);
     assert.match(Tray.icon("haar"), /jewel-haar.jpg/);
-    assert.match(Tray.tabs("Box"), /Box/);
+    assert.match(Tray.tabs("Jewelry"), /Jewelry/);
     assert.match(Tray.tabs("Match"), /data-match="1"/);
     assert.match(Tray.tabs("Looks"), /Looks/);
     assert.match(Tray.tabs("Settings"), /Settings/);
@@ -68,7 +68,7 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.saved = false;
     assert.match(Tray.tabs("Looks"), /data-go="looks-empty"/);
     Tray.state.toast = "Saved to Looks";
-    assert.match(Tray.phone("<p>Body</p>", "Box"), /Saved to Looks/);
+    assert.match(Tray.phone("<p>Body</p>", "Jewelry"), /Saved to Looks/);
     Tray.state.toast = "";
     assert.doesNotMatch(Tray.phone("<p>Body</p>", null), /class="toast"/);
     Tray.state._close = "box";
