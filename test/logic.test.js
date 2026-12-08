@@ -8,6 +8,7 @@ const { PAYWALL, PHRASES, visibleCopy, jargonIn } = require("../src/logic/copy")
 const { pagePadding, gridColumns, tileWidth, welcomeFrame, exampleFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows } = require("../src/logic/layout");
 const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay, savedWhen, historyOrder } = require("../src/logic/calendar");
 const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
+const { scalePhoto } = require("../src/io/scale");
 const contract = require("../src/logic/contract");
 const crypto = require("crypto");
 const { weightRank, shortlist, choose, replacePiece, describeCombo, swapPiece, changeLine, filterPieces, metalScore } = require("../src/logic/match");
@@ -206,6 +207,33 @@ test("a dark frame is not usable and the clothing crop drops the top", () => {
   const fitted = jpeg.decode(fitJpeg(wide));
   assert.equal(fitted.width, 768);
   assert.equal(fitted.height, 2);
+});
+
+test("a large library photo is scaled before it is read", () => {
+  assert.equal(scalePhoto(null), null);
+  assert.equal(scalePhoto(Buffer.from("not a photo")), null);
+  const small = jpeg.encode({ data: Buffer.alloc(32 * 32 * 4, 180), width: 32, height: 32 }, 80).data;
+  assert.equal(scalePhoto(small), null);
+  const width = 1600;
+  const height = 1200;
+  const raw = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const at = (y * width + x) * 4;
+      raw[at] = x < width / 2 ? 20 : 220;
+      raw[at + 1] = x < width / 2 ? 40 : 180;
+      raw[at + 2] = x < width / 2 ? 200 : 40;
+      raw[at + 3] = 255;
+    }
+  }
+  const scaled = scalePhoto(jpeg.encode({ data: raw, width, height }, 80).data);
+  const decoded = jpeg.decode(scaled, { useTArray: true, formatAsRGBA: true });
+  assert.ok(Math.max(decoded.width, decoded.height) < 768);
+  assert.ok(decoded.data[2] > decoded.data[0]);
+  const last = (decoded.width - 1) * 4;
+  assert.ok(decoded.data[last] > decoded.data[last + 2]);
+  const fitted = fitJpeg(scaled);
+  assert.ok(fitted && fitted.length < 400 * 1024);
 });
 
 test("the shortlist stays at eight and keeps a light piece, a strong piece, and a partner", () => {
@@ -1061,6 +1089,8 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /welcomeFrame\(width\)/);
   assert.match(source, /exampleFrame\(width, inset\)/);
   assert.match(source, /options\.base64 = true/);
+  assert.match(source, /label="Choose Photo"/);
+  assert.equal(source.includes('label="Photos"'), false);
   assert.match(source, /modes\.Compatible/);
   assert.match(source, /tray-pick-/);
   assert.match(source, /nav\.returnTo === "looks" \? "looks" : "box"/);

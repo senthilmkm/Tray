@@ -1,6 +1,6 @@
 const React = require("react");
 const { useEffect, useRef, useState } = React;
-const { View, Text, TextInput, Image, Linking, Share, KeyboardAvoidingView, useWindowDimensions, AccessibilityInfo } = require("react-native");
+const { View, Text, TextInput, Image, Linking, Share, KeyboardAvoidingView, useWindowDimensions, AccessibilityInfo, AppState } = require("react-native");
 const { GestureHandlerRootView, LegacyScrollView: ScrollView } = require("react-native-gesture-handler");
 const { SafeAreaProvider, SafeAreaView } = require("react-native-safe-area-context");
 const { StatusBar } = require("expo-status-bar");
@@ -15,6 +15,7 @@ const { matchesLeftLine } = require("./src/logic/allowance");
 const { describedPiece, readAnswer } = require("./src/logic/answer");
 const { monthGrid, shiftMonth, dayKey, friendlyDay, looksOn, savedWhen, historyOrder } = require("./src/logic/calendar");
 const { inspectJpeg, fitJpeg } = require("./src/logic/frame");
+const { scalePhoto } = require("./src/io/scale");
 const { cleanLine, outfitKey, describeRequestId } = require("./src/logic/contract");
 const { sendCall } = require("./src/io/call");
 const { loadBox, saveBox, keepPhoto, holdFile } = require("./src/io/box");
@@ -143,12 +144,12 @@ function Tray() {
       return;
     }
     let gone = false;
-    (async () => {
+    async function prepare(ask) {
       try {
         const Camera = require("expo-camera");
         const current = await Camera.getCameraPermissionsAsync();
         let granted = !!(current && current.granted);
-        if (!granted && current && current.canAskAgain !== false) {
+        if (!granted && ask && current && current.canAskAgain !== false) {
           const asked = await Camera.requestCameraPermissionsAsync();
           granted = !!(asked && asked.granted);
         }
@@ -156,9 +157,14 @@ function Tray() {
       } catch (error) {
         if (!gone) setPreviewReady(false);
       }
-    })();
+    }
+    prepare(true);
+    const sub = AppState.addEventListener ? AppState.addEventListener("change", (state) => {
+      if (state === "active") prepare(false);
+    }) : null;
     return () => {
       gone = true;
+      if (sub && sub.remove) sub.remove();
     };
   }, [nav.screen]);
 
@@ -255,6 +261,8 @@ function Tray() {
     let bytes = null;
     try {
       bytes = await readBytes(uri);
+      const smaller = scalePhoto(bytes);
+      if (smaller) bytes = smaller;
       const inspected = inspectJpeg(bytes);
       if (!inspected.ok && inspected.reason === "dark") dark = true;
       if (inspected.ok) tone = inspected.tone;
@@ -427,18 +435,34 @@ function Tray() {
   }
 
   async function takeFrame(kind) {
-    await holdPhoto("shutter", async () => {
-      let uri = "";
-      const camera = preview.current;
-      if (camera && camera.takePictureAsync) {
-        try {
-          const shot = await camera.takePictureAsync({ quality: 0.7 });
-          if (shot && shot.uri) uri = shot.uri;
-        } catch (error) {}
+    if (photoBusy.current) return;
+    photoBusy.current = true;
+    setPhotoHold("shutter");
+    try {
+      const Camera = require("expo-camera");
+      const current = await Camera.getCameraPermissionsAsync();
+      let granted = !!(current && current.granted);
+      if (!granted && current && current.canAskAgain !== false) {
+        const asked = await Camera.requestCameraPermissionsAsync();
+        granted = !!(asked && asked.granted);
+        if (!granted) return;
       }
-      if (!uri) uri = await chosenUri(false);
-      if (uri) await acceptPhoto(kind, uri);
-    });
+      if (!granted) {
+        Promise.resolve(Linking.openSettings()).catch(() => {});
+        return;
+      }
+      setPreviewReady(true);
+      const camera = preview.current;
+      if (!camera || !camera.takePictureAsync) return;
+      setReading(true);
+      const shot = await camera.takePictureAsync({ quality: 0.7 });
+      if (shot && shot.uri) await acceptPhoto(kind, shot.uri);
+    } catch (error) {
+    } finally {
+      photoBusy.current = false;
+      setReading(false);
+      setPhotoHold("");
+    }
   }
 
   async function pickPhoto(kind, library) {
@@ -884,18 +908,20 @@ function Tray() {
               <Text style={{ color: theme.ink, fontSize: 13, lineHeight: 18 }}>{reading ? "Reading this photo." : hint}</Text>
             </View>
           </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingHorizontal: 22, paddingBottom: 18 }}>
-            <Tap label="Photos" disabled={reading} onPress={() => pickPhoto(kind, true)} style={{ width: 72, alignItems: "center" }}>
-              {photoHold === "photos" ? <Spinner color={theme.paper} /> : null}
-              <Text style={{ color: theme.paper, fontSize: 15, fontWeight: "600" }}>Photos</Text>
-            </Tap>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 16, paddingBottom: 18 }}>
+            <View style={{ flex: 1, alignItems: "flex-start" }}>
+              <Tap label="Choose Photo" disabled={reading} onPress={() => pickPhoto(kind, true)} style={{ alignItems: "center", paddingVertical: 8 }}>
+                {photoHold === "photos" ? <Spinner color={theme.paper} /> : null}
+                <Text style={{ color: theme.paper, fontSize: 15, fontWeight: "600" }}>Choose Photo</Text>
+              </Tap>
+            </View>
             <Tap label="Take photo" disabled={reading} onPress={() => takeFrame(kind)} style={{ width: 96, alignItems: "center" }}>
               <View style={{ width: 68, height: 68, borderRadius: 34, borderWidth: 4, borderColor: theme.paper, alignItems: "center", justifyContent: "center" }}>
                 {photoHold === "shutter" ? <Spinner color={theme.paper} /> : null}
               </View>
               <Text style={{ color: theme.paper, fontSize: 13, marginTop: 6 }}>Take photo</Text>
             </Tap>
-            <View style={{ width: 72 }} />
+            <View style={{ flex: 1 }} />
           </View>
         </View>
       );

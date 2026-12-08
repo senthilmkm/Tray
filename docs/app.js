@@ -352,7 +352,7 @@ function screens() {
         <div class="nav">${backBtn("add-choice")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="camera gold"><div class="hint">One piece, filling the photo. A pair of earrings is one piece.</div></div>
         <div class="shutter-row">
-          <button class="label-btn" type="button" data-go="confirm">Photos</button>
+          <button class="label-btn" type="button" data-go="confirm">Choose Photo</button>
           <div style="display:flex;flex-direction:column;align-items:center">
             <button class="shutter" type="button" data-go="quality" aria-label="Take photo"></button>
             <span style="color:#FBF8F4;font-size:13px;margin-top:6px">Take photo</span>
@@ -452,7 +452,7 @@ function screens() {
         <div class="nav">${backBtn("box")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="camera"><div class="hint">Step back so the neckline, sleeves, and color show.</div></div>
         <div class="shutter-row">
-          <button class="label-btn" type="button" data-go="bad">Photos</button>
+          <button class="label-btn" type="button" data-go="bad">Choose Photo</button>
           <div style="display:flex;flex-direction:column;align-items:center">
             <button class="shutter" type="button" data-shutter="1" aria-label="Take photo"></button>
             <span style="color:#FBF8F4;font-size:13px;margin-top:6px">Take photo</span>
