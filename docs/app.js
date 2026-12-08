@@ -240,7 +240,7 @@ function screens() {
         <p class="word">TRAY</p>
         <h1 class="t">The jewelry you already own.</h1>
         <p class="lead">Add it once, in clear daylight. Then photograph the outfit. Tray chooses what to wear with it, from the jewelry on this iPhone.</p>
-        <video class="welcome-clip" src="../assets/welcome-steps.mp4" autoplay muted loop playsinline aria-label="She photographs her jewelry, then the outfit, and Tray shows what to wear with it."></video>
+        <video class="welcome-clip" src="../assets/welcome-pieces.mp4" autoplay muted loop playsinline aria-label="She photographs her jewelry, then the outfit, and Tray shows what to wear with it."></video>
         <div class="stack">
           <button class="btn" type="button" data-go="disclosure" data-skip-welcome="1">Continue</button>
         </div>

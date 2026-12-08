@@ -5,7 +5,7 @@ const test = require("node:test");
 const jpeg = require("jpeg-js");
 const { HELP } = require("../src/logic/help");
 const { PAYWALL, PHRASES, visibleCopy, jargonIn } = require("../src/logic/copy");
-const { pagePadding, gridColumns, tileWidth, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows } = require("../src/logic/layout");
+const { pagePadding, gridColumns, tileWidth, welcomeFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows } = require("../src/logic/layout");
 const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay } = require("../src/logic/calendar");
 const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
 const contract = require("../src/logic/contract");
@@ -75,12 +75,19 @@ test("layout, presses, and the build line", () => {
   assert.equal(pagePadding(393), 20);
   assert.equal(gridColumns(393), 2);
   assert.equal(gridColumns(414), 3);
-  [375, 393, 430].forEach((screenWidth) => {
+  [320, 360, 375, 390, 393, 402, 414, 428, 430, 440].forEach((screenWidth) => {
     const columns = gridColumns(screenWidth);
     const tile = tileWidth(screenWidth, columns);
+    const pad = pagePadding(screenWidth);
     assert.ok(tile > 0);
-    assert.ok(columns * tile + 10 * (columns - 1) <= screenWidth - pagePadding(screenWidth) * 2);
+    assert.ok(columns * tile + 10 * (columns - 1) <= screenWidth - pad * 2);
+    const frame = welcomeFrame(screenWidth);
+    assert.equal(frame.width, screenWidth - pad * 2);
+    assert.equal(frame.height, Math.round(frame.width * 16 / 9));
+    assert.ok(frame.height > frame.width);
   });
+  assert.deepEqual(welcomeFrame(0), { width: 0, height: 0 });
+  assert.deepEqual(welcomeFrame("wide"), { width: 0, height: 0 });
   assert.equal(tileWidth(320, 2), Math.floor((320 - 32 - 10) / 2));
   assert.equal(tileWidth(375), 343);
   assert.equal(tileWidth(375, 2, 20), 161);
@@ -1005,6 +1012,10 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /PHRASES\.alreadyThere/);
   assert.match(source, /discardBack\.current = "table-found"/);
   assert.match(source, /shared: true/);
+  assert.match(source, /welcome-pieces\.mp4/);
+  assert.match(source, /contentFit="contain"/);
+  assert.equal(/contentFit="cover"/.test(source), false);
+  assert.match(source, /welcomeFrame\(width\)/);
   const device = fs.readFileSync(path.join(__dirname, "..", "src", "io", "device.js"), "utf8");
   const config = fs.readFileSync(path.join(__dirname, "..", "app.json"), "utf8");
   assert.match(device, /Open your jewelry/);

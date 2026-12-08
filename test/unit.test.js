@@ -215,7 +215,11 @@ test.describe("unit", { concurrency: false }, () => {
     assert.doesNotMatch(Tray.screens(), /data-go="look"/);
 
     Tray.state.screen = "welcome";
-    assert.match(Tray.screens(), /assets\/welcome-steps\.mp4/);
+    assert.match(Tray.screens(), /assets\/welcome-pieces\.mp4/);
+    const screensCss = fs.readFileSync(path.join(__dirname, "..", "docs", "screens.css"), "utf8");
+    assert.match(screensCss, /\.welcome-clip \{[^}]*object-fit: contain/s);
+    assert.match(screensCss, /\.welcome-clip \{[^}]*aspect-ratio: 9 \/ 16/s);
+    assert.match(screensCss, /\.welcome-clip \{[^}]*flex-shrink: 0/s);
     assert.match(Tray.screens(), /She photographs her jewelry, then the outfit/);
     Tray.state.screen = "disclosure";
     Tray.state.from = "";

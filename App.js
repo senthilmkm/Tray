@@ -6,7 +6,7 @@ const { SafeAreaProvider, SafeAreaView } = require("react-native-safe-area-conte
 const { StatusBar } = require("expo-status-bar");
 
 const { initialNav, reduceNav, showTabs, matchEntry, linkScreen, navigationHeld } = require("./src/logic/navigate");
-const { allowPress, tileWidth, markNavigation, pieceCountLine, listOverflows } = require("./src/logic/layout");
+const { allowPress, tileWidth, markNavigation, pieceCountLine, listOverflows, welcomeFrame } = require("./src/logic/layout");
 const { HELP } = require("./src/logic/help");
 const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT } = require("./src/logic/copy");
 const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece, alreadyAdded } = require("./src/logic/storage");
@@ -25,7 +25,7 @@ const { Button, NavBar, Tabs, Chip, PieceTile, Tap, BackButton, Spinner } = requ
 const arrangeOne = require("./assets/arrange-one.jpg");
 const appMark = require("./assets/icon-profile.png");
 const arrangeAll = require("./assets/arrange-all.jpg");
-const welcomeClip = require("./assets/welcome-steps.mp4");
+const welcomeClip = require("./assets/welcome-pieces.mp4");
 const { pagePadding, gridColumns } = require("./src/logic/layout");
 
 const serif = { fontFamily: theme.serif, color: theme.ink };
@@ -582,7 +582,7 @@ function Tray() {
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.ivory }} edges={["top", "left", "right", "bottom"]}>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, padding: pad }}>
         <View style={{ flexGrow: 1 }} />
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>Your jewelry is locked.</Text>
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Your jewelry is locked.</Text>
         <Text style={[soft, { marginVertical: 12 }]}>Face ID opens it on this iPhone.</Text>
         <Button label="Unlock" busy={hold === "unlock"} onPress={async () => {
           if (!beginHold("unlock")) return;
@@ -620,7 +620,7 @@ function Tray() {
       {reading && nav.screen !== "outfit" ? (
         <View accessibilityLabel="Reading this photo." style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.ivory, alignItems: "center", justifyContent: "center", padding: pad }}>
           <Spinner size="large" />
-          <Text style={[serif, { fontSize: 32, lineHeight: 34, marginTop: 16, textAlign: "center" }]}>Reading this photo.</Text>
+          <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 16, textAlign: "center" }]}>Reading this photo.</Text>
         </View>
       ) : null}
       {showTabs(nav.screen) && !nav.sheet ? (
@@ -642,7 +642,7 @@ function Tray() {
       return page(
         <Image source={appMark} accessibilityLabel="Tray" style={{ width: 84, height: 84, borderRadius: 20, marginTop: 8 }} />,
         <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>TRAY</Text>,
-        <Text style={[serif, { fontSize: 32, lineHeight: 34, marginTop: 8 }]}>The jewelry you already own.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 8 }]}>The jewelry you already own.</Text>,
         <Text style={soft}>Add it once, in clear daylight. Then photograph the outfit. Tray chooses what to wear with it, from the jewelry on this iPhone.</Text>,
         <WelcomeClip />,
         <Button label="Continue" onPress={() => {
@@ -654,7 +654,7 @@ function Tray() {
     if (nav.screen === "how") {
       return page(
         () => go({ type: "go", screen: "welcome" }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34, marginTop: 8 }]}>In clear daylight.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 8 }]}>In clear daylight.</Text>,
         <Text style={soft}>One piece, or all of them with space between.</Text>,
         <Button label="Continue" onPress={() => {
           commit({ seenWelcome: true });
@@ -666,7 +666,7 @@ function Tray() {
       return page(
         dismiss,
         <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>BEFORE A MATCH</Text>,
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>The outfit photo leaves this iPhone, with the details of your pieces.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>The outfit photo leaves this iPhone, with the details of your pieces.</Text>,
         <Text style={soft}>Tray uses the dress and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</Text>,
         <Button label={data.pieces.length ? "Photograph the outfit" : "Add your jewelry"} onPress={() => {
           const next = Object.assign({}, boxNow(), { disclosure: true, seenWelcome: true });
@@ -764,7 +764,7 @@ function Tray() {
           <NavBar title="Add" onClose={() => go({ type: "go", screen: nav.returnTo === "looks" ? "looks" : "box" })} />
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
-          <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>How do you want to add them?</Text>
+          <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>How do you want to add them?</Text>
           <ChoiceCard
             source={arrangeOne}
             title="One piece"
@@ -890,7 +890,7 @@ function Tray() {
       return page(
         dismiss,
         <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>CAMERA</Text>,
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>Tray needs the camera for new photos.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Tray needs the camera for new photos.</Text>,
         <Text style={soft}>You can still choose a photo you already took.</Text>,
         <Button label="Open Settings" disabled={reading} onPress={() => {
           Promise.resolve(Linking.openSettings()).catch(() => setToast("Tray could not open Settings."));
@@ -902,7 +902,7 @@ function Tray() {
       return page(
         () => go({ type: "go", screen: "camera" }),
         <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>CHECK</Text>,
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>This photo is very dark.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>This photo is very dark.</Text>,
         <Text style={soft}>A brighter photo makes the piece easier to find later. You can keep this one.</Text>,
         draft && draft.uri ? <Image source={{ uri: draft.uri }} style={{ width: "100%", aspectRatio: 1, borderRadius: 18, backgroundColor: "#F7F1E8", marginBottom: 12 }} /> : null,
         <Button label="Keep" onPress={() => {
@@ -920,7 +920,7 @@ function Tray() {
       return page(
         dismiss,
         <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>OUTFIT</Text>,
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>{PHRASES.tooDark}</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>{PHRASES.tooDark}</Text>,
         <Text style={soft}>Retake it in the light. {PHRASES.nothingSent}</Text>,
         <Button label="Retake" onPress={() => go({ type: "go", screen: "outfit" })} />
       );
@@ -966,7 +966,7 @@ function Tray() {
       return page(
         page.end,
         () => go({ type: "go", screen: backScreen }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>{backScreen === "edit" ? "Discard these changes?" : "Discard this photo?"}</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>{backScreen === "edit" ? "Discard these changes?" : "Discard this photo?"}</Text>,
         <Text style={soft}>{backScreen === "edit" ? "Your changes will not be kept." : several ? "The pieces will not be added." : "The piece will not be added."}</Text>,
         <Button label="Keep editing" onPress={() => go({ type: "go", screen: backScreen })} />,
         <Button kind="ghost" danger label={backScreen === "edit" ? "Discard changes" : "Discard photo"} onPress={() => go({ type: "go", screen: "box" })} />
@@ -978,7 +978,7 @@ function Tray() {
       return page(
         page.end,
         () => go({ type: "go", screen: target }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>This iPhone is out of space.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>This iPhone is out of space.</Text>,
         <Text style={soft}>{PHRASES.storageFull}</Text>,
         <Button label="OK" onPress={() => go({ type: "go", screen: target })} />
       );
@@ -1051,14 +1051,14 @@ function Tray() {
         return page(
           page.end,
           () => go({ type: "go", screen: "box" }),
-          <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>This piece is no longer in your jewelry.</Text>,
+          <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>This piece is no longer in your jewelry.</Text>,
           <Button label="Back to your jewelry" onPress={() => go({ type: "go", screen: "box" })} />
         );
       }
       return page(
         page.end,
         () => go({ type: "go", screen: "piece" }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>Delete {piece.name}?</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Delete {piece.name}?</Text>,
         <Text style={soft}>The photo and the details are removed from this iPhone.</Text>,
         <Button label="Delete" onPress={() => {
           const box = boxNow();
@@ -1076,7 +1076,7 @@ function Tray() {
           </View>
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: pad }}>
             <Spinner size="large" />
-            <Text style={[serif, { fontSize: 32, lineHeight: 34, marginTop: 16, textAlign: "center" }]}>One moment.</Text>
+            <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 16, textAlign: "center" }]}>One moment.</Text>
             <Text style={[soft, { marginTop: 8, textAlign: "center" }]}>Looking at the dress and a few pieces.</Text>
           </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 16 }}>
@@ -1123,7 +1123,7 @@ function Tray() {
         return page(
           page.end,
           dismiss,
-          <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>Tray could not choose.</Text>,
+          <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Tray could not choose.</Text>,
           <Button label="Back to your jewelry" onPress={dismiss} />
         );
       }
@@ -1340,14 +1340,14 @@ function Tray() {
         return page(
           page.end,
           () => go({ type: "go", screen: "looks" }),
-          <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>This look is no longer saved.</Text>,
+          <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>This look is no longer saved.</Text>,
           <Button label="Back to Looks" onPress={() => go({ type: "go", screen: "looks" })} />
         );
       }
       return page(
         page.end,
         () => go({ type: "go", screen: "look" }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>Delete {look.title}?</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Delete {look.title}?</Text>,
         <Text style={soft}>This does not give a match back.</Text>,
         <Button label="Delete" onPress={() => {
           const box = boxNow();
@@ -1366,7 +1366,7 @@ function Tray() {
       return page(
         page.flow,
         dismiss,
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>{lines[0]}</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>{lines[0]}</Text>,
         lines.length > 1 ? <Text style={soft}>{lines.slice(1).join("\n")}</Text> : null,
         <Button label="Share" busy={hold === "share"} onPress={async () => {
           if (!beginHold("share")) return;
@@ -1519,7 +1519,7 @@ function Tray() {
       return page(
         page.end,
         () => go({ type: "go", screen: "settings" }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>Erase your jewelry?</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Erase your jewelry?</Text>,
         <Text style={soft}>Every piece and every saved look on this iPhone will be deleted. {PHRASES.matchesStay}</Text>,
         <Button label="Continue" onPress={() => go({ type: "go", screen: "erase2" })} />,
         <Button kind="ghost" label="Cancel" onPress={() => go({ type: "go", screen: "settings" })} />
@@ -1529,7 +1529,7 @@ function Tray() {
       return page(
         page.end,
         () => go({ type: "go", screen: "settings" }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>This cannot be undone.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>This cannot be undone.</Text>,
         <Text style={soft}>You do not sign in, so the photos cannot be brought back. {PHRASES.eraseKeepsPlan}</Text>,
         <Button label="Erase everything" onPress={() => {
           commit(eraseBox(boxNow()));
@@ -1542,7 +1542,7 @@ function Tray() {
       return page(
         page.end,
         () => go({ type: "go", screen: "box" }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>This piece is no longer in your jewelry.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>This piece is no longer in your jewelry.</Text>,
         <Button label="Back to your jewelry" onPress={() => go({ type: "go", screen: "box" })} />
       );
     }
@@ -1550,14 +1550,14 @@ function Tray() {
       return page(
         page.end,
         () => go({ type: "go", screen: "looks" }),
-        <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>This look is no longer saved.</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>This look is no longer saved.</Text>,
         <Button label="Back to Looks" onPress={() => go({ type: "go", screen: "looks" })} />
       );
     }
     return page(
       page.end,
       () => go({ type: "go", screen: "box" }),
-      <Text style={[serif, { fontSize: 32, lineHeight: 34 }]}>Tray</Text>,
+      <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Tray</Text>,
       <Button label="Back to your jewelry" onPress={() => go({ type: "go", screen: "box" })} />
     );
 
@@ -1660,6 +1660,8 @@ function ChoiceCard({ source, title, detail, onPress }) {
 }
 
 function WelcomeClip() {
+  const { width } = useWindowDimensions();
+  const frame = welcomeFrame(width);
   const player = useVideoPlayer(welcomeClip, (clip) => {
     clip.loop = true;
     clip.muted = true;
@@ -1680,10 +1682,10 @@ function WelcomeClip() {
     <VideoView
       player={player}
       nativeControls={false}
-      contentFit="cover"
+      contentFit="contain"
       allowsPictureInPicture={false}
       accessibilityLabel="She photographs her jewelry, then the outfit, and Tray shows what to wear with it."
-      style={{ width: "100%", height: 280, marginTop: 16, borderRadius: 18, backgroundColor: "#E7D3A1" }}
+      style={{ width: "100%", height: frame.height, marginTop: 16, borderRadius: 18, overflow: "hidden", backgroundColor: "#E7D3A1" }}
     />
   );
 }

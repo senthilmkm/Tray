@@ -2,6 +2,13 @@ function pagePadding(width) {
   return width <= 375 ? 16 : 20;
 }
 
+function welcomeFrame(screenWidth) {
+  const width = Number(screenWidth);
+  const safe = Number.isFinite(width) ? width : 0;
+  const inner = Math.max(0, safe - pagePadding(safe) * 2);
+  return { width: inner, height: Math.round(inner * 16 / 9) };
+}
+
 function gridColumns(width) {
   return width >= 414 ? 3 : 2;
 }
@@ -48,4 +55,4 @@ function buildLabel(version, build, name) {
   return safeName + " " + safeVersion + "(" + safeBuild + ")";
 }
 
-module.exports = { pagePadding, gridColumns, tileWidth, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows };
+module.exports = { pagePadding, gridColumns, tileWidth, welcomeFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows };
