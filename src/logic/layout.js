@@ -28,6 +28,19 @@ function pressReady(started) {
   return started >= quietUntil;
 }
 
+function pieceCountLine(count) {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (n === 1) return "1 piece";
+  return n + " pieces";
+}
+
+function listOverflows(contentHeight, viewHeight) {
+  const content = Number(contentHeight);
+  const view = Number(viewHeight);
+  if (!Number.isFinite(content) || !Number.isFinite(view) || view <= 0) return false;
+  return content > view + 1;
+}
+
 function buildLabel(version, build, name) {
   const safeName = name || "Tray";
   const safeVersion = version || "1.0.0";
@@ -35,4 +48,4 @@ function buildLabel(version, build, name) {
   return safeName + "\n" + safeVersion + "\nBuild " + safeBuild;
 }
 
-module.exports = { pagePadding, gridColumns, tileWidth, allowPress, markNavigation, pressReady, buildLabel };
+module.exports = { pagePadding, gridColumns, tileWidth, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows };

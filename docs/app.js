@@ -14,7 +14,7 @@ const SCREENS = [
   ["Start", "how", "In clear daylight", "Continue → what is sent"],
   ["Start", "disclosure", "Photo disclosure", "Not now → previous screen"],
   ["Jewelry", "box-empty", "Empty jewelry", "Tabs only"],
-  ["Jewelry", "box", "Jewelry", "Tabs, search, filters"],
+  ["Jewelry", "box", "Jewelry", "Tabs, search, filters. The piece count shows when the list scrolls"],
   ["Jewelry", "search", "Search", "Back → jewelry"],
   ["Jewelry", "filters", "Filters", "Show pieces → jewelry"],
   ["Add", "add-choice", "One piece or all of them", "Back → jewelry"],
@@ -176,6 +176,20 @@ function tabs(active) {
   }).join("")}</nav>`;
 }
 
+function previewPieceCount(size, count) {
+  const phones = { se: [375, 667], std: [393, 852], max: [430, 932] };
+  const phone = phones[size] || phones.std;
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (n < 2) return "";
+  const columns = phone[0] >= 414 ? 3 : 2;
+  const tile = Math.floor((phone[0] - 32 - 10 * (columns - 1)) / columns);
+  const rows = Math.ceil(n / columns);
+  const content = rows * (tile + 56) + (rows - 1) * 10 + 176;
+  const view = phone[1] - 156;
+  if (!(content > view + 1)) return "";
+  return n + " pieces";
+}
+
 function status() {
   return `<div class="status"><span>9:41</span><span>Tray</span></div>`;
 }
@@ -244,9 +258,11 @@ function screens() {
           <div style="flex:1;display:grid;place-items:center">${icon("studs")}</div>
           <button class="btn" type="button" data-go="add-choice">Add a piece</button>
         </div>`, "Jewelry");
-    case "box":
+    case "box": {
+      const countLine = previewPieceCount(state.size, p.length);
       return phone(`<div class="nav"><h2>Jewelry</h2>
           <button class="icon-btn" type="button" data-go="search" aria-label="Search">⌕</button></div>
+        ${countLine ? `<p class="count">${countLine}</p>` : ""}
         <div class="scroll">
           <div class="chips">
             <button class="mini" type="button" data-go="filters">Filter</button>
@@ -256,6 +272,7 @@ function screens() {
           <div style="height:12px"></div>
           <button class="btn line" type="button" data-go="add-choice">Add a piece</button>
         </div>`, "Jewelry");
+    }
     case "search":
       return phone(`<div class="nav">${backBtn("box")}<h2>Search</h2><span style="width:44px"></span></div>
         <div class="scroll">
@@ -667,7 +684,9 @@ function drawStore() {
     ["Your jewelry stays on this iPhone.", "privacy", ""]
   ];
   const saved = state.screen;
+  const savedSize = state.size;
   const savedPair = state.storePair;
+  state.size = "std";
   if (!LOOKS.some((item) => item[0] === state.look)) state.look = "western";
   const bar = `<div class="look-bar" role="group" aria-label="Dress">${LOOKS.map(([id, label]) =>
     `<button type="button" class="chip${state.look === id ? " on" : ""}" data-look="${id}">${label}</button>`
@@ -681,6 +700,7 @@ function drawStore() {
     return `<article class="frame"><h3>${title}</h3><div class="device" data-size="std"><div class="glass">${html}</div></div></article>`;
   }).join("");
   state.screen = saved;
+  state.size = savedSize;
   state.storePair = savedPair;
 }
 
@@ -876,6 +896,7 @@ globalThis.Tray = {
   go,
   matchGo,
   screens,
+  previewPieceCount,
   calendarGrid,
   monthTitle,
   leftLine,

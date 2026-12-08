@@ -6,7 +6,7 @@ const { SafeAreaProvider, SafeAreaView } = require("react-native-safe-area-conte
 const { StatusBar } = require("expo-status-bar");
 
 const { initialNav, reduceNav, showTabs, matchEntry, linkScreen, navigationHeld } = require("./src/logic/navigate");
-const { allowPress, tileWidth, markNavigation } = require("./src/logic/layout");
+const { allowPress, tileWidth, markNavigation, pieceCountLine, listOverflows } = require("./src/logic/layout");
 const { HELP } = require("./src/logic/help");
 const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT } = require("./src/logic/copy");
 const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece } = require("./src/logic/storage");
@@ -80,6 +80,9 @@ function Tray() {
   const preview = useRef(null);
   const swapCategory = useRef("");
   const storageFrom = useRef("confirm");
+  const jewelryView = useRef(0);
+  const jewelryContent = useRef(0);
+  const [jewelryOverflow, setJewelryOverflow] = useState(false);
   const holdRef = useRef("");
   const [hold, setHold] = useState("");
 
@@ -200,6 +203,13 @@ function Tray() {
   function endHold() {
     holdRef.current = "";
     setHold("");
+  }
+
+  function noteJewelryFit(view, content) {
+    if (typeof view === "number") jewelryView.current = view;
+    if (typeof content === "number") jewelryContent.current = content;
+    const next = listOverflows(jewelryContent.current, jewelryView.current);
+    setJewelryOverflow((current) => (current === next ? current : next));
   }
 
   function startMatch(from) {
@@ -650,8 +660,17 @@ function Tray() {
                 </Tap>
               ) : null}
             />
+            {nav.screen === "box" && !chips.length && jewelryOverflow && data.pieces.length > 0 ? (
+              <Text style={{ textAlign: "center", color: theme.soft, fontSize: 15, paddingBottom: 4 }}>{pieceCountLine(data.pieces.length)}</Text>
+            ) : null}
           </View>
-          <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 24 }}>
+          <ScrollView
+            style={{ flex: 1 }}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ padding: pad, paddingBottom: 24 }}
+            onLayout={(event) => noteJewelryFit(event.nativeEvent.layout.height)}
+            onContentSizeChange={(_, height) => noteJewelryFit(undefined, height)}
+          >
             {preserved ? <Text style={[soft, { marginBottom: 12 }]}>{PHRASES.unreadable}</Text> : null}
             {nav.screen === "search" ? (
               <TextInput
