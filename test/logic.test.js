@@ -13,6 +13,7 @@ const contract = require("../src/logic/contract");
 const crypto = require("crypto");
 const { weightRank, shortlist, choose, replacePiece, describeCombo, swapPiece, changeLine, filterPieces, metalScore } = require("../src/logic/match");
 const allowance = require("../src/logic/allowance");
+const { sheetGap, afterPrompt } = require("../src/logic/present");
 const answer = require("../src/logic/answer");
 const storage = require("../src/logic/storage");
 const nav = require("../src/logic/navigate");
@@ -128,6 +129,21 @@ test("layout, presses, and the build line", () => {
   assert.equal(buildLabel("1.0", "12"), "Tray on this iPhone · 1.0 (12)");
 });
 
+test("a system sheet waits until the previous one has closed", () => {
+  assert.equal(sheetGap(0, 1000), 0);
+  assert.equal(sheetGap("nope", 1000), 0);
+  assert.equal(sheetGap(1000, "nope"), 0);
+  assert.equal(sheetGap(-1, 1000), 0);
+  assert.equal(sheetGap(1000, 1000), 400);
+  assert.equal(sheetGap(1000, 1399), 1);
+  assert.equal(sheetGap(1000, 1400), 0);
+  assert.equal(afterPrompt(true, { granted: true, canAskAgain: false }), "open");
+  assert.equal(afterPrompt(false, null), "wait");
+  assert.equal(afterPrompt(true, { granted: false, canAskAgain: false }), "wait");
+  assert.equal(afterPrompt(false, { granted: false, canAskAgain: false }), "settings");
+  assert.equal(afterPrompt(false, { granted: false, canAskAgain: true }), "wait");
+});
+
 test("calendar math uses the real month", () => {
   assert.equal(dayKey(new Date(2026, 11, 7)), "2026-12-07");
   assert.equal(dayKey(new Date(NaN)), "");
@@ -176,6 +192,19 @@ test("calendar math uses the real month", () => {
   assert.equal(savedWhen(""), "");
   assert.equal(savedWhen(null), "");
   assert.equal(savedWhen("nope"), "");
+  assert.equal(savedWhen("2026-12-07"), "December 7, 2026");
+  assert.equal(savedWhen("2026-02-31"), "");
+  assert.equal(savedWhen(String(evening.getTime())), "December 8, 2026, 5:07 PM");
+  assert.equal(savedWhen(evening.getTime()), "December 8, 2026, 5:07 PM");
+  assert.equal(savedWhen(new Date(NaN)), "");
+  assert.equal(savedWhen("0"), "");
+  assert.equal(savedWhen(NaN), "");
+  assert.deepEqual(historyOrder([
+    { id: "day", createdAt: "2026-12-07" },
+    { id: "later", createdAt: evening.toISOString() },
+    { id: "bad", createdAt: "2026-02-31" },
+    { id: "stamp", createdAt: String(evening.getTime()) }
+  ]).map((item) => item.id), ["later", "stamp", "day", "bad"]);
   const ordered = historyOrder([
     { id: "old", createdAt: morning.toISOString() },
     null,
@@ -299,6 +328,41 @@ test("a large library photo is scaled before it is read", () => {
   const recovered = readyJpeg(shifted);
   const recoveredDecoded = jpeg.decode(recovered, { useTArray: true, formatAsRGBA: true });
   assert.ok(Math.max(recoveredDecoded.width, recoveredDecoded.height) < 768);
+});
+
+test("a photo is still fitted when the phone has no Buffer", () => {
+  const saved = global.Buffer;
+  const bytes = require("../src/io/bytes");
+  try {
+    global.Buffer = undefined;
+    bytes.installBuffer();
+    const width = 800;
+    const height = 600;
+    const data = new Uint8Array(width * height * 4);
+    for (let i = 0; i < data.length; i += 4) {
+      data[i] = 210;
+      data[i + 1] = 180;
+      data[i + 2] = 140;
+      data[i + 3] = 255;
+    }
+    const encoded = jpeg.encode({ data, width, height }, 60).data;
+    assert.equal(encoded[0], 0xff);
+    assert.equal(encoded[1], 0xd8);
+    const fitted = fitJpeg(encoded);
+    assert.ok(fitted && fitted[0] === 0xff && fitted[1] === 0xd8);
+    const opened = jpeg.decode(fitted, { useTArray: true, formatAsRGBA: true });
+    assert.ok(Math.max(opened.width, opened.height) <= 768);
+    const round = bytes.decode64(saved.from(encoded).toString("base64"));
+    assert.equal(round.length, encoded.length);
+    assert.equal(round[0], 0xff);
+    assert.equal(round[round.length - 2], 0xff);
+    assert.equal(round[round.length - 1], 0xd9);
+    assert.equal(bytes.decode64(null), null);
+    assert.equal(bytes.decode64("@@@@"), null);
+    assert.equal(bytes.decode64("abc"), null);
+  } finally {
+    global.Buffer = saved;
+  }
 });
 
 test("the shortlist stays at eight and keeps a light piece, a strong piece, and a partner", () => {
@@ -454,6 +518,10 @@ test("a match is spent only after it is accepted, and a failure gives it back", 
   assert.equal(allowance.acceptCall({ plan: "", freeLeft: null }).freeLeft, 0);
   assert.equal(allowance.acceptCall({ plan: "", freeLeft: null }).spent, false);
   assert.equal(allowance.acceptCall({ plan: "", freeLeft: 0 }).spent, false);
+  assert.equal(allowance.acceptCall({ plan: "", freeLeft: 2.9 }).freeLeft, 1);
+  assert.equal(allowance.acceptCall({ plan: "", freeLeft: "nope" }).freeLeft, 0);
+  assert.equal(allowance.acceptCall({ plan: "", freeLeft: -3 }).freeLeft, 0);
+  assert.equal(allowance.failAfterAccept({ freeLeft: 1.2, plan: "", spent: true }).freeLeft, 2);
   const refunded = allowance.failAfterAccept(accepted);
   assert.equal(refunded.freeLeft, 2);
   assert.equal(refunded.spent, false);
@@ -739,6 +807,21 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(state.screen, "paywall");
   assert.equal(nav.showTabs("box"), true);
   assert.equal(nav.showTabs("paywall"), false);
+  assert.equal(nav.tabsVisible(null), false);
+  assert.equal(nav.tabsVisible({ screen: "box", sheet: "filters" }), false);
+  assert.equal(nav.tabsVisible({ screen: "box", sheet: null }), true);
+  assert.equal(nav.tabsVisible({ screen: "piece", returnTo: "box" }), true);
+  assert.equal(nav.tabsVisible({ screen: "piece", returnTo: "" }), true);
+  assert.equal(nav.tabsVisible({ screen: "piece", returnTo: "history" }), false);
+  assert.equal(nav.tabsVisible({ screen: "look", lookFrom: "looks" }), true);
+  assert.equal(nav.tabsVisible({ screen: "look", lookFrom: "" }), true);
+  assert.equal(nav.tabsVisible({ screen: "look", lookFrom: "suggestion" }), false);
+  assert.equal(nav.tabsVisible({ screen: "settings" }), true);
+  assert.equal(nav.pieceExit("history"), "history");
+  assert.equal(nav.pieceExit("suggestion"), "suggestion");
+  assert.equal(nav.pieceExit("offline"), "offline");
+  assert.equal(nav.pieceExit("box"), "box");
+  assert.equal(nav.pieceExit(""), "box");
   assert.deepEqual(nav.matchEntry({ count: 0, disclosure: true }), { screen: "add-choice", returnTo: "box" });
   assert.deepEqual(nav.matchEntry({ count: 0, disclosure: true, from: "looks" }), { screen: "add-choice", returnTo: "looks" });
   assert.equal(nav.matchEntry({ count: 2, disclosure: false }).screen, "disclosure");
@@ -779,6 +862,17 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "edit", dirty: true })), "discard");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "edit", dirty: false })), "piece");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "set", returnTo: "" })), "confirm");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "set", returnTo: "history", afterSet: "edit" })), "edit");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "set", returnTo: "history", afterSet: "" })), "history");
+  state = nav.reduceNav(nav.initialNav(), { type: "go", screen: "set", afterSet: "edit" });
+  assert.equal(state.afterSet, "edit");
+  assert.equal(state.returnTo, "box");
+  state = nav.reduceNav(state, { type: "go", screen: "edit" });
+  assert.equal(state.afterSet, "edit");
+  state = nav.reduceNav(nav.initialNav(), { type: "go", screen: "add-choice", entry: "match" });
+  assert.equal(state.entry, "match");
+  state = nav.reduceNav(state, { type: "go", screen: "box" });
+  assert.equal(state.entry, "");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "settings" })), "settings");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "match" })), "offline");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "" })), "suggestion");
@@ -913,6 +1007,7 @@ test("a call is hashed, capped, and refused before the model is armed", async ()
   assert.equal(freeDown.refund, true);
   assert.equal(contract.finishMatch(["a"], sets, null).writeBits, false);
   assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: { freeLeft: 1 } }).left, 0);
+  assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: { freeLeft: 2.9 } }).left, 1);
   assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: { freeLeft: 0 } }).left, 0);
   assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: {} }).left, 0);
   assert.equal(contract.finishDescribe("one", [{ line: "" }]).reason, "empty");
@@ -1089,6 +1184,17 @@ test("a signed proof opens the gate and a replay does not", async () => {
 
 test("the phone posts the fitted jpeg once and retries a reserved call with the same id", async () => {
   const call = require("../src/io/call");
+  const callSource = fs.readFileSync(path.join(__dirname, "../src/io/call.js"), "utf8");
+  assert.match(callSource, /FileSystemSessionType\.FOREGROUND/);
+  assert.equal(call.encode64(Buffer.from([255, 216, 255])), Buffer.from([255, 216, 255]).toString("base64"));
+  const savedBuffer = global.Buffer;
+  try {
+    global.Buffer = undefined;
+    assert.equal(call.encode64(Uint8Array.from([255, 216, 255, 1])), savedBuffer.from([255, 216, 255, 1]).toString("base64"));
+    assert.equal(call.encode64(null), "");
+  } finally {
+    global.Buffer = savedBuffer;
+  }
   const previous = global.fetch;
   const seen = [];
   global.fetch = async (url, options) => {
@@ -1155,12 +1261,45 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /welcome-pieces\.mp4/);
   assert.match(source, /contentFit="contain"/);
   assert.equal(/contentFit="cover"/.test(source), false);
+  const holdPhoto = source.slice(source.indexOf("async function holdPhoto"), source.indexOf("function onCameraReady"));
+  assert.equal(holdPhoto.includes("setReading(true)"), false);
+  const pickPhoto = source.slice(source.indexOf("async function pickPhoto"), source.indexOf("async function beginChoice"));
+  assert.ok(pickPhoto.indexOf("chosenUri") < pickPhoto.indexOf("setReading(true)"));
+  const takeFrame = source.slice(source.indexOf("async function takeFrame"), source.indexOf("async function pickPhoto"));
+  assert.ok(takeFrame.indexOf("chosenUri(false)") < takeFrame.indexOf("setReading(true)"));
+  assert.match(source, /Match needs a piece first/);
+  assert.match(source, />Search</);
+  assert.equal(source.includes("⌕"), false);
+  assert.match(source, /Hide details/);
+  assert.match(source, /Looking at the outfit and a few pieces/);
+  assert.match(source, /Tray uses the outfit and leaves your face out/);
+  assert.equal(PHRASES.nothingSent, "This photo stayed on this iPhone.");
+  assert.match(source, /function presentNative/);
+  assert.match(source, /afterPrompt\(asked, access\)/);
+  assert.match(source, /prepare\(false\)/);
+  assert.equal(source.includes("prepare(true)"), false);
+  const appConfig = JSON.parse(fs.readFileSync(path.join(__dirname, "../app.json"), "utf8"));
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "../package.json"), "utf8"));
+  const plugins = appConfig.expo.plugins.map((item) => Array.isArray(item) ? item[0] : item);
+  ["expo-secure-store", "expo-image-picker", "expo-local-authentication", "expo-camera", "expo-sharing", "expo-file-system", "expo-status-bar", "expo-updates", "expo-video"].forEach((name) => {
+    assert.equal(plugins.includes(name), true, name);
+    assert.ok(pkg.dependencies[name]);
+  });
+  ["expo", "expo-application", "expo-print", "react-native-purchases", "react-native-gesture-handler", "react-native-screens", "react-native-safe-area-context"].forEach((name) => {
+    assert.ok(pkg.dependencies[name], name);
+  });
+  assert.equal(plugins.includes("expo-print"), false);
+  assert.equal(plugins.includes("expo-application"), false);
+  assert.equal(plugins.includes("./modules/tray-attest/app.plugin.js"), true);
+  assert.equal(appConfig.expo.updates.enabled, true);
   assert.match(source, /welcomeFrame\(width\)/);
   assert.match(source, /exampleFrame\(width, inset\)/);
   assert.match(source, /options\.base64 = true/);
   assert.match(source, /label="Choose Photo"/);
   assert.match(source, /onCameraReady/);
-  assert.match(source, /function waitForCamera/);
+  assert.match(source, /setPreviewReady\(false\)/);
+  assert.match(source, /requestCameraPermissionsAsync/);
+  assert.match(source, /zIndex: 20/);
   assert.match(source, /readyJpeg\(/);
   assert.match(source, /photoFileKind\(asset\)/);
   assert.match(source, /PHRASES\.photoFormats/);
@@ -1170,7 +1309,28 @@ test("the iPhone app is valid JavaScript", () => {
   assert.equal(source.includes('label="Photos"'), false);
   assert.match(source, /modes\.Compatible/);
   assert.match(source, /tray-pick-/);
+  assert.match(source, /encode64\(bytes\)/);
+  assert.match(source, /Proof assertion/);
+  assert.match(source, /showFault\(missed \? \(report && report\.detail\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, "../src/logic/frame.js"), "utf8"), /installBuffer\(\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, "../index.js"), "utf8"), /installBuffer\(\)/);
+  const attest = fs.readFileSync(path.join(__dirname, "../modules/tray-attest/index.js"), "utf8");
+  assert.match(attest, /async function proof\(requestId\)/);
+  assert.match(attest, /native\.proof\(String\(requestId \|\| ""\)\)/);
+  assert.equal(attest.includes(".apply("), false);
+  const proofSource = fs.readFileSync(path.join(__dirname, "../modules/tray-attest/ios/TrayAttestModule.swift"), "utf8");
+  assert.match(proofSource, /async -> \[String: String\]\?/);
+  assert.match(proofSource, /removeObject\(forKey: "tray.attest.keyId"\)/);
+  assert.equal(proofSource.includes("promise.resolve"), false);
   assert.match(source, /nav\.returnTo === "looks" \? "looks" : "box"/);
+  assert.match(source, /tabsVisible\(nav\)/);
+  assert.match(source, /pieceExit\(nav\.returnTo\)/);
+  assert.match(source, /afterSet: nav\.screen/);
+  assert.match(source, /returnTo: nav\.screen/);
+  assert.match(source, /zIndex: 40/);
+  assert.match(source, /Nothing matches that\./);
+  assert.match(source, /No look saved that day\./);
+  assert.match(source, /A colored day opens the look saved that day\./);
   assert.match(source, /resizeMode="cover"/);
   assert.match(source, /FramedPhoto source=\{source\} radius=\{12\} inset=\{16\}/);
   assert.equal(source.includes('aspectRatio: 4 / 3, borderRadius: 12'), false);

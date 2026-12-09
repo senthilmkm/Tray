@@ -134,10 +134,14 @@ function calendarGrid() {
   return `<div class="cal">${html}</div>`;
 }
 const HELP = [
-  ["How do I match an outfit?", "Add the jewelry you own. Tap Match, then photograph the outfit. Tray shows what to wear with it. Save this look if you want that outfit again."],
+  ["How do I match an outfit?", "Add the jewelry you own. Tap Match. The first time, Tray tells you what leaves this iPhone. Then photograph the outfit. Tray shows what to wear with it. Save this look if you want that outfit again. With no pieces yet, Match opens Add a piece."],
   ["Do my jewelry photos leave this iPhone?", "Once, when Tray writes the details of a piece. Those details stay here. An outfit match does not take the jewelry photos off this iPhone again."],
   ["What leaves this iPhone when Tray chooses?", "A photo of the outfit, with your face left out, and the details of your pieces. The same outfit, with the same pieces, opens the choice already made. It does not leave again, and it does not use another match."],
-  ["Can I photograph every piece at once?", "Yes. Tap Add a piece, then All of them. Leave space between each piece, on a plain table or floor, in clear daylight. A pair worn together stays together."],
+  ["Can I photograph every piece at once?", "Yes. Tap Add a piece, then All of them. Leave space between each piece, on a plain table or floor, in clear daylight. Take photo opens the camera. Choose Photo uses a photo you already took. A pair worn together stays together."],
+  ["How do I add one piece?", "Tap Jewelry, then Add a piece, then One piece. Take photo opens the camera. Choose Photo uses a photo you already took."],
+  ["Which photos can Choose Photo use?", "JPEG, HEIC, or PNG. Tray cannot use another kind of file."],
+  ["What if Tray cannot read the photo?", "Tray could not read this photo. Type the details, then save. Naming a piece does not use a match. A very dark piece can be kept, or retaken in the light. A very dark outfit is retaken. The photo stayed on this iPhone."],
+  ["How do I say a piece is worn with another?", "Open the piece and tap Worn with. Choose the other piece, or None."],
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
   ["What does \"Chosen from your jewelry.\" mean?", "Tray picked from the pieces on this iPhone. This does not use a match."],
@@ -146,7 +150,7 @@ const HELP = [
   ["If I get a new iPhone?", "A backup brings your jewelry and your saved looks with you. Deleting Tray removes the photos."],
   ["What does it cost after that?", "$29.99 a year, or $4.99 a month. A year is the main choice. It renews until you cancel in your Apple ID settings, at least a day before it renews."],
   ["Can I use it on a plane?", "Yes. Tray still shows jewelry it picked on this iPhone. This does not use one of your three matches."],
-  ["Where is the calendar?", "Open Looks, then Calendar. A day with one look opens it. A day with more than one shows those looks."],
+  ["Where is the calendar?", "Open Looks, then Calendar. A colored day opens the look saved that day. One look opens it. More than one shows those looks. A plain day has no look."],
   ["How do I keep a copy of my jewelry?", "Settings, Save a copy. Tray shares a page of the names and metals. The photos stay on this iPhone."],
   ["What does Face ID do?", "It stays off until you turn it on in Settings. On, Tray asks when you open it. Off, your jewelry stays unlocked."],
   ["What does Erase everything do?", "Settings, Erase everything. Tray asks twice. Pieces and saved looks on this iPhone are deleted. Matches already used stay used, and a year or a month is not canceled."],
@@ -253,7 +257,7 @@ function screens() {
         <div class="scroll" style="display:flex;flex-direction:column">
         <p class="word">BEFORE A MATCH</p>
         <h1 class="t">The outfit photo leaves this iPhone, with the details of your pieces.</h1>
-        <p class="lead">Tray uses the dress and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</p>
+        <p class="lead">Tray uses the outfit and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</p>
         <div class="stack">
           <button class="btn" type="button" ${state.boxCount < 1 ? `data-go="add-choice"` : `data-accept="1"`}>${state.boxCount < 1 ? "Add your jewelry" : "Photograph the outfit"}</button>
           <button class="btn ghost" type="button" data-go="${state.from || "box-empty"}">Not now</button>
@@ -269,7 +273,7 @@ function screens() {
     case "box": {
       const countLine = previewPieceCount(state.size, p.length);
       return phone(`<div class="nav"><h2>Jewelry</h2>
-          <button class="icon-btn" type="button" data-go="search" aria-label="Search">⌕</button></div>
+          <button class="icon-btn" type="button" data-go="search" aria-label="Search">Search</button></div>
         <p class="count">${countLine}</p>
         <div class="scroll">
           <div class="chips">
@@ -369,7 +373,7 @@ function screens() {
         <p class="lead">You can still choose a photo you already took.</p>
         <div class="stack">
           <button class="btn" type="button" data-go="denied" data-toast="Opens iPhone Settings">Open Settings</button>
-          <button class="btn line" type="button" data-go="confirm">Choose a photo</button>
+          <button class="btn line" type="button" data-go="confirm">Choose Photo</button>
         </div>
       </div>`, null);
     case "formats":
@@ -477,7 +481,7 @@ function screens() {
         <div class="scroll" style="display:flex;flex-direction:column">
         <p class="word">OUTFIT</p>
         <h1 class="t">That photo is too dark to read.</h1>
-        <p class="lead">Retake it in the light. Nothing was sent.</p>
+        <p class="lead">Retake it in the light. This photo stayed on this iPhone.</p>
         <div class="stack">
           <button class="btn" type="button" data-go="outfit">Retake</button>
         </div>
@@ -506,7 +510,7 @@ function screens() {
         <div class="wait-mid">
           <div class="spin" aria-hidden="true"></div>
           <h1 class="t">One moment.</h1>
-          <p class="lead">Looking at the dress and a few pieces.</p>
+          <p class="lead">Looking at the outfit and a few pieces.</p>
         </div>
         <div class="stack">
           <button class="btn ghost" type="button" data-go="box">Cancel</button>

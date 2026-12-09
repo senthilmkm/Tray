@@ -10,6 +10,8 @@ function initialNav() {
     legalFrom: "settings",
     lookFrom: "looks",
     formatFrom: "camera",
+    afterSet: "",
+    entry: "",
     dirty: false,
     hasLooks: false,
     toast: ""
@@ -61,7 +63,7 @@ function dismissTo(state) {
     case "delete-piece":
       return "piece";
     case "set":
-      return state.returnTo || "confirm";
+      return state.afterSet || state.returnTo || "confirm";
     case "paywall":
       return state.paywallFrom === "settings" ? "settings" : "offline";
     case "calendar":
@@ -122,6 +124,8 @@ function reduceNav(state, action) {
       legalFrom: action.legalFrom || state.legalFrom,
       lookFrom: action.lookFrom || state.lookFrom,
       formatFrom: action.formatFrom || state.formatFrom,
+      afterSet: action.afterSet || state.afterSet,
+      entry: action.entry || "",
       choosing: action.screen === "waiting",
       dirty: action.dirty === true
     };
@@ -168,6 +172,19 @@ function showTabs(screen) {
   return screen === "box" || screen === "search" || screen === "piece" || screen === "looks" || screen === "look" || screen === "settings";
 }
 
+function tabsVisible(nav) {
+  const state = nav || {};
+  if (!showTabs(state.screen) || state.sheet) return false;
+  if (state.screen === "piece" && state.returnTo && state.returnTo !== "box") return false;
+  if (state.screen === "look" && state.lookFrom && state.lookFrom !== "looks") return false;
+  return true;
+}
+
+function pieceExit(returnTo) {
+  if (returnTo === "history" || returnTo === "suggestion" || returnTo === "offline") return returnTo;
+  return "box";
+}
+
 const LINK_SCREENS = new Set(["box", "looks", "settings", "help", "privacy", "terms", "tips"]);
 
 function linkScreen(url) {
@@ -182,4 +199,4 @@ function linkScreen(url) {
   return LINK_SCREENS.has(name) ? name : "";
 }
 
-module.exports = { initialNav, dismissTo, matchEntry, reduceNav, showTabs, linkScreen, KNOWN, sheetFits, navigationHeld };
+module.exports = { initialNav, dismissTo, matchEntry, reduceNav, showTabs, tabsVisible, pieceExit, linkScreen, KNOWN, sheetFits, navigationHeld };

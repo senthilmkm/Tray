@@ -1,3 +1,4 @@
+require("./bytes").installBuffer();
 const jpeg = require("jpeg-js");
 
 const ZIGZAG = [

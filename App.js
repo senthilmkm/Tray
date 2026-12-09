@@ -5,8 +5,9 @@ const { GestureHandlerRootView, LegacyScrollView: ScrollView } = require("react-
 const { SafeAreaProvider, SafeAreaView } = require("react-native-safe-area-context");
 const { StatusBar } = require("expo-status-bar");
 
-const { initialNav, reduceNav, showTabs, matchEntry, linkScreen, navigationHeld } = require("./src/logic/navigate");
+const { initialNav, reduceNav, tabsVisible, pieceExit, matchEntry, linkScreen, navigationHeld } = require("./src/logic/navigate");
 const { allowPress, tileWidth, markNavigation, pieceCountLine, welcomeFrame, exampleFrame } = require("./src/logic/layout");
+const { sheetGap, afterPrompt } = require("./src/logic/present");
 const { HELP } = require("./src/logic/help");
 const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT } = require("./src/logic/copy");
 const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece, alreadyAdded } = require("./src/logic/storage");
@@ -64,6 +65,8 @@ function Tray() {
   const [reading, setReading] = useState(false);
   const [photoHold, setPhotoHold] = useState("");
   const [unread, setUnread] = useState(false);
+  const [fault, setFault] = useState("");
+  const [faultMore, setFaultMore] = useState(false);
   const [previewReady, setPreviewReady] = useState(false);
   const [cameraBlocked, setCameraBlocked] = useState(false);
   const [query, setQuery] = useState("");
@@ -91,6 +94,8 @@ function Tray() {
   const photoSource = useRef("");
   const discardBack = useRef("confirm");
   const holdRef = useRef("");
+  const nativeClosed = useRef(0);
+  const faultRef = useRef("");
   const [hold, setHold] = useState("");
 
   useEffect(() => {
@@ -165,7 +170,7 @@ function Tray() {
         if (!gone) setPreviewReady(false);
       }
     }
-    prepare(true);
+    prepare(false);
     const sub = AppState.addEventListener ? AppState.addEventListener("change", (state) => {
       if (state === "active") prepare(false);
     }) : null;
@@ -221,10 +226,39 @@ function Tray() {
     setHold("");
   }
 
+  function showFault(text) {
+    const next = text || "";
+    faultRef.current = next;
+    if (!next) setFaultMore(false);
+    setFault(next);
+  }
+
+  function pauseSheet() {
+    const wait = sheetGap(nativeClosed.current, Date.now());
+    if (!wait) return Promise.resolve();
+    return new Promise((resolve) => setTimeout(resolve, wait));
+  }
+
+  async function presentNative(work) {
+    if (faultRef.current) return null;
+    if (navRef.current && navRef.current.sheet) {
+      setNav((current) => reduceNav(current, { type: "sheet", name: null }));
+      nativeClosed.current = Date.now();
+    }
+    await pauseSheet();
+    if (!alive.current || faultRef.current) return null;
+    try {
+      return { value: await work() };
+    } finally {
+      nativeClosed.current = Date.now();
+      markNavigation(nativeClosed.current);
+    }
+  }
+
   function startMatch(from) {
     const box = boxNow();
     const entry = matchEntry({ count: box.pieces.length, disclosure: box.disclosure, from: from || "box" });
-    go({ type: "go", screen: entry.screen, returnTo: entry.returnTo });
+    go({ type: "go", screen: entry.screen, returnTo: entry.returnTo, entry: entry.screen === "add-choice" ? "match" : "" });
   }
 
   function dismiss() {
@@ -240,29 +274,32 @@ function Tray() {
     setNav((current) => reduceNav(current, { type: "dismiss" }));
   }
 
+  function completeJpeg(data) {
+    const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data;
+    if (!bytes || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+    return bytes;
+  }
+
   function jpegBytes(base64) {
     if (!base64 || typeof base64 !== "string") return null;
     try {
       const cleaned = base64.replace(/^data:[^,]*,/i, "").replace(/\s/g, "");
-      const bytes = decode64(cleaned);
-      if (!bytes || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
-      const start = Math.max(2, bytes.length - 16);
-      for (let i = bytes.length - 2; i >= start; i -= 1) {
-        if (bytes[i] === 0xff && bytes[i + 1] === 0xd9) return bytes;
-      }
+      return completeJpeg(decode64(cleaned));
     } catch (error) {}
     return null;
   }
 
   async function readBytes(uri) {
-    const legacy = require("expo-file-system/legacy");
-    try {
-      const bytes = jpegBytes(await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 }));
-      if (bytes) return bytes;
-    } catch (error) {}
     try {
       const fs = require("expo-file-system");
-      if (fs.File) return jpegBytes(await new fs.File(uri).base64());
+      if (fs.File) {
+        const bytes = completeJpeg(await new fs.File(uri).bytes());
+        if (bytes) return bytes;
+      }
+    } catch (error) {}
+    try {
+      const legacy = require("expo-file-system/legacy");
+      return jpegBytes(await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 }));
     } catch (error) {}
     return null;
   }
@@ -270,7 +307,7 @@ function Tray() {
   async function saveJpeg(bytes) {
     const legacy = require("expo-file-system/legacy");
     if (!bytes || !legacy || !legacy.cacheDirectory || !legacy.writeAsStringAsync || !legacy.EncodingType) return "";
-    const encoded = typeof Buffer !== "undefined" ? Buffer.from(bytes).toString("base64") : "";
+    const encoded = require("./src/io/call").encode64(bytes);
     if (!encoded) return "";
     const path = legacy.cacheDirectory + "tray-pick-" + Date.now() + ".jpg";
     await legacy.writeAsStringAsync(path, encoded, { encoding: legacy.EncodingType.Base64 });
@@ -311,10 +348,12 @@ function Tray() {
       beginChoice(tone, fitted, ticket);
       return;
     }
-    const named = await nameFromPhoto(fitted, kind === "table" ? "all" : "one");
+    const report = await nameFromPhoto(fitted, kind === "table" ? "all" : "one");
     if (!alive.current || ticket !== photoTicket.current) return;
+    const named = report && report.named;
     const missed = kind === "table" ? !(named && named.length) : !(named && named[0]);
     setUnread(missed);
+    showFault(missed ? (report && report.detail) || "No detail was recorded." : "");
     if (kind === "table") {
       openTableReview(named, missed);
       return;
@@ -332,7 +371,9 @@ function Tray() {
     if (!beginHold("share")) return;
     const mark = flow.current;
     try {
-      await Share.share({ message: lines.filter(Boolean).concat(["Tray"]).join("\n") });
+      const opened = await presentNative(() => Share.share({ message: lines.filter(Boolean).concat(["Tray"]).join("\n") }));
+      await pauseSheet();
+      if (!opened) return;
     } catch (error) {
       if (alive.current && mark === flow.current) setToast("Tray could not open sharing.");
     } finally {
@@ -352,14 +393,29 @@ function Tray() {
     apply({ type: "go", screen: "table-found", toast: missed ? PHRASES.couldNotRead : "" });
   }
 
+  function faultLines(answer, lead) {
+    const lines = [lead];
+    if (!answer) return lines.filter(Boolean).join("\n");
+    lines.push("Reason: " + (answer.reason || "none"));
+    lines.push("JPEG bytes: " + (answer.bytes || 0));
+    lines.push("Proof assertion: " + (answer.assertion || 0));
+    lines.push("Proof key: " + (answer.key || 0));
+    lines.push("Proof attestation: " + (answer.attestation || 0));
+    lines.push("Proof challenge: " + (answer.challenge || 0));
+    if (answer.detail) lines.push("Send: " + answer.detail);
+    return lines.filter(Boolean).join("\n");
+  }
+
   async function nameFromPhoto(bytes, mode) {
+    const size = bytes && bytes.length ? bytes.length : 0;
     const fitted = bytes ? fitJpeg(bytes) : null;
     bytes = null;
-    if (!fitted) return null;
+    if (!fitted) return { named: null, detail: faultLines(null, "Fit returned nothing. JPEG bytes: " + size + ".") };
     const answer = await sendCall({ kind: "describe", mode, bytes: fitted });
-    if (!answer.ok || !answer.sets) return null;
+    if (!answer.ok || !answer.sets) return { named: null, detail: faultLines(answer, "The name was not returned.") };
     const named = answer.sets.map(describedPiece).filter(Boolean);
-    return named.length ? named : null;
+    if (!named.length) return { named: null, detail: faultLines(answer, "The answer had no usable line.") };
+    return { named, detail: "" };
   }
 
   async function saveFoundSets() {
@@ -417,11 +473,11 @@ function Tray() {
   async function chosenUri(library) {
     try {
       const ImagePicker = require("expo-image-picker");
-      const options = { quality: 0.7 };
+      const options = { quality: 0.5, base64: true };
       if (library) {
         options.mediaTypes = ["images"];
         options.base64 = true;
-        options.quality = 0.35;
+        options.quality = 0.2;
         const modes = ImagePicker.UIImagePickerPreferredAssetRepresentationMode;
         if (modes && modes.Compatible) options.preferredAssetRepresentationMode = modes.Compatible;
       }
@@ -451,17 +507,14 @@ function Tray() {
       }
       return asset.uri || "";
     } catch (error) {
-      if (!library) go({ type: "go", screen: "denied", fromApp: true });
-      else setToast("Tray could not open your photos.");
+      if (library) setToast("Tray could not open your photos.");
       return "";
     }
   }
 
-  async function holdPhoto(name, work) {
+  async function holdPhoto(work) {
     if (photoBusy.current) return;
     photoBusy.current = true;
-    setReading(true);
-    setPhotoHold(name);
     try {
       await work();
     } finally {
@@ -471,100 +524,53 @@ function Tray() {
     }
   }
 
-  async function allowCamera() {
-    const Camera = require("expo-camera");
-    const current = await Camera.getCameraPermissionsAsync();
-    if (current && current.granted) return true;
-    if (!current || current.canAskAgain !== false) {
-      const asked = await Camera.requestCameraPermissionsAsync();
-      if (asked && asked.granted) return true;
-    }
-    try { await Linking.openSettings(); } catch (error) {}
-    return false;
-  }
-
   function onCameraReady() {
     cameraReady.current = true;
-  }
-
-  function cameraLive() {
-    return !!(cameraReady.current && preview.current && preview.current.takePictureAsync);
-  }
-
-  function waitForCamera() {
-    if (cameraLive()) return Promise.resolve(true);
-    return new Promise((resolve) => {
-      const started = Date.now();
-      const timer = setInterval(() => {
-        if (!alive.current || cameraLive() || Date.now() - started >= 4000) {
-          clearInterval(timer);
-          resolve(!!(alive.current && cameraLive()));
-        }
-      }, 50);
-    });
-  }
-
-  function within(promise, ms) {
-    return new Promise((resolve) => {
-      const timer = setTimeout(() => resolve(null), ms);
-      Promise.resolve(promise).then((value) => {
-        clearTimeout(timer);
-        resolve(value);
-      }, () => {
-        clearTimeout(timer);
-        resolve(null);
-      });
-    });
-  }
-
-  async function shoot() {
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const camera = preview.current;
-      if (!camera || !camera.takePictureAsync) {
-        await within(new Promise((resolve) => setTimeout(resolve, 250)), 400);
-        continue;
-      }
-      const shot = await within(camera.takePictureAsync({ quality: 0.5, base64: true, shutterSound: true }), 2500);
-      if (!shot) continue;
-      const raw = shot.base64 ? jpegBytes(shot.base64) : null;
-      shot.base64 = "";
-      const fitted = raw ? readyJpeg(raw) : null;
-      if (fitted || raw) incoming.current = fitted || raw;
-      if (shot.uri || incoming.current) return shot.uri || "";
-    }
-    return "";
   }
 
   async function takeFrame(kind) {
     if (photoBusy.current) return;
     photoBusy.current = true;
     setCameraBlocked(false);
-    setPhotoHold("shutter");
+    setPreviewReady(false);
+    cameraReady.current = false;
     try {
-      const granted = await allowCamera();
+      const ImagePicker = require("expo-image-picker");
+      let access = await ImagePicker.getCameraPermissionsAsync();
+      const asked = !access || (!access.granted && access.canAskAgain !== false);
+      if (asked) {
+        const opened = await presentNative(() => ImagePicker.requestCameraPermissionsAsync());
+        access = opened ? opened.value : access;
+      }
       if (!alive.current) return;
-      if (!granted) {
+      const next = afterPrompt(asked, access);
+      if (next === "settings") {
         setCameraBlocked(true);
+        setPreviewReady(true);
+        try { await presentNative(() => Linking.openSettings()); } catch (error) {}
         return;
       }
-      setPreviewReady(true);
-      const ready = await waitForCamera();
-      if (!alive.current) return;
-      setReading(true);
-      let uri = ready ? await shoot() : "";
-      if (!alive.current) return;
-      if (!uri && !incoming.current) {
-        setPreviewReady(false);
-        cameraReady.current = false;
-        await within(new Promise((resolve) => setTimeout(resolve, 300)), 500);
-        if (!alive.current) return;
-        uri = await chosenUri(false);
+      if (next !== "open") {
+        setPreviewReady(true);
+        return;
       }
-      if (uri || incoming.current) await acceptPhoto(kind, uri || "");
-      else if (alive.current) setCameraBlocked(true);
+      const opened = await presentNative(() => chosenUri(false));
+      await pauseSheet();
+      if (!alive.current || !opened) {
+        if (alive.current) setPreviewReady(true);
+        return;
+      }
+      const uri = opened.value || "";
+      if (uri || incoming.current) {
+        setPhotoHold("shutter");
+        setReading(true);
+        await acceptPhoto(kind, uri || "");
+      } else if (alive.current) setPreviewReady(true);
     } catch (error) {
-      cameraReady.current = false;
-      if (alive.current) setCameraBlocked(true);
+      if (alive.current) {
+        setCameraBlocked(true);
+        setPreviewReady(true);
+      }
     } finally {
       photoBusy.current = false;
       setReading(false);
@@ -574,13 +580,19 @@ function Tray() {
 
   async function pickPhoto(kind, library) {
     photoKind.current = kind;
-    await holdPhoto(library ? "photos" : "shutter", async () => {
-      const uri = await chosenUri(library);
+    await holdPhoto(async () => {
+      const opened = await presentNative(() => chosenUri(library));
+      if (!alive.current || !opened) return;
+      await pauseSheet();
+      const uri = opened.value || "";
       if (uri === "unsupported") {
         go({ type: "go", screen: "formats", formatFrom: kind === "outfit" ? "outfit" : "camera", fromApp: true });
         return;
       }
-      if (uri || incoming.current) await acceptPhoto(kind, uri || "");
+      if (!(uri || incoming.current)) return;
+      setPhotoHold(library ? "photos" : "shutter");
+      setReading(true);
+      await acceptPhoto(kind, uri || "");
     });
   }
 
@@ -652,6 +664,20 @@ function Tray() {
       if (!current.choosing || current.waitToken !== token) return current;
       return reduceNav(current, { type: "answer", token, onPhone: true });
     });
+  }
+
+  function wearWith(id) {
+    const current = navRef.current || {};
+    const back = current.afterSet || current.returnTo || "confirm";
+    const next = Object.assign({}, edit || {}, { setWith: id, dirty: back !== "piece" });
+    setEdit(next);
+    if (back === "piece" && next.existing) {
+      const box = boxNow();
+      commit({
+        pieces: box.pieces.map((item) => item.id === next.existing ? Object.assign({}, item, { setWith: id }) : item)
+      });
+    }
+    go({ type: "go", screen: back });
   }
 
   async function savePiece() {
@@ -737,7 +763,9 @@ function Tray() {
         <Button label="Unlock" busy={hold === "unlock"} onPress={async () => {
           if (!beginHold("unlock")) return;
           try {
-            const result = await unlockBox();
+            const opened = await presentNative(() => unlockBox());
+            await pauseSheet();
+            const result = opened ? opened.value : null;
             if (!alive.current) return;
             if (result && result.ok) setLocked(false);
             else if (result && result.unavailable) {
@@ -767,13 +795,23 @@ function Tray() {
           <Text style={{ color: theme.paper }}>{toast}</Text>
         </View>
       ) : null}
+      {fault ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: "rgba(42,33,24,0.28)", justifyContent: "center", padding: 24 }}>
+          <View style={{ backgroundColor: theme.paper, borderRadius: 22, padding: 20 }}>
+            <Text style={[serif, { fontSize: 22, lineHeight: 28 }]}>{PHRASES.couldNotRead}</Text>
+            <Button kind="line" label={faultMore ? "Hide details" : "Technical details"} onPress={() => setFaultMore((open) => !open)} />
+            {faultMore ? <Text style={{ color: theme.ink, fontSize: 13, lineHeight: 18, marginTop: 12 }}>{fault}</Text> : null}
+            <Button label="Close" onPress={() => showFault("")} />
+          </View>
+        </View>
+      ) : null}
       {reading && nav.screen !== "outfit" ? (
-        <View accessibilityLabel="Reading this photo." style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.ivory, alignItems: "center", justifyContent: "center", padding: pad }}>
+        <View accessibilityLabel="Reading this photo." style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: theme.ivory, alignItems: "center", justifyContent: "center", padding: pad }}>
           <Spinner size="large" />
           <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 16, textAlign: "center" }]}>Reading this photo.</Text>
         </View>
       ) : null}
-      {showTabs(nav.screen) && !nav.sheet ? (
+      {tabsVisible(nav) ? (
         <Tabs current={nav.screen} onTab={(id) => {
           if (id === "match") {
             startMatch(nav.screen);
@@ -817,7 +855,7 @@ function Tray() {
         dismiss,
         <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>BEFORE A MATCH</Text>,
         <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>The outfit photo leaves this iPhone, with the details of your pieces.</Text>,
-        <Text style={soft}>Tray uses the dress and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</Text>,
+        <Text style={soft}>Tray uses the outfit and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</Text>,
         <Button label={data.pieces.length ? "Photograph the outfit" : "Add your jewelry"} onPress={() => {
           const next = Object.assign({}, boxNow(), { disclosure: true, seenWelcome: true });
           commit({ disclosure: true, seenWelcome: true });
@@ -838,7 +876,7 @@ function Tray() {
               onClose={nav.screen === "search" ? () => go({ type: "go", screen: "box" }) : null}
               right={nav.screen === "box" && data.pieces.length > 1 ? (
                 <Tap label="Search" onPress={() => go({ type: "go", screen: "search" })} style={{ minWidth: 44, paddingHorizontal: 4, alignItems: "center" }}>
-                  <Text style={{ fontSize: 22, color: theme.ink }}>⌕</Text>
+                  <Text style={{ fontSize: 16, color: theme.ink }}>Search</Text>
                 </Tap>
               ) : null}
             />
@@ -878,7 +916,7 @@ function Tray() {
                 <Button label="Add a piece" onPress={() => go({ type: "go", screen: "add-choice", returnTo: "box" })} />
               </View>
             ) : shown.length === 0 ? (
-              <Text style={[soft, { marginVertical: 24 }]}>{nav.screen === "search" ? "Nothing with that name." : "Nothing matches. Tap All to show every piece."}</Text>
+              <Text style={[soft, { marginVertical: 24 }]}>{nav.screen === "search" ? "Nothing matches that." : "Nothing matches. Tap All to show every piece."}</Text>
             ) : (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
                 {shown.map((item) => (
@@ -914,6 +952,7 @@ function Tray() {
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
           <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>How do you want to add them?</Text>
+          {nav.entry === "match" ? <Text style={[soft, { marginTop: 8 }]}>Match needs a piece first. Add one, then photograph the outfit.</Text> : null}
           <ChoiceCard
             source={arrangeOne}
             title="One piece"
@@ -1027,7 +1066,7 @@ function Tray() {
               <Text style={{ color: theme.ink, fontSize: 13, lineHeight: 18 }}>{reading ? "Reading this photo." : hint}</Text>
             </View>
           </View>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 16, paddingBottom: 18 }}>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18, zIndex: 20, backgroundColor: "#1a1614" }}>
             <View style={{ flex: 1, alignItems: "flex-start" }}>
               <Tap label="Choose Photo" disabled={reading} onPress={() => pickPhoto(kind, true)} style={{ alignItems: "center", paddingVertical: 8 }}>
                 {photoHold === "photos" ? <Spinner color={theme.paper} /> : null}
@@ -1052,9 +1091,9 @@ function Tray() {
         <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Tray needs the camera for new photos.</Text>,
         <Text style={soft}>You can still choose a photo you already took.</Text>,
         <Button label="Open Settings" disabled={reading} onPress={() => {
-          Promise.resolve(Linking.openSettings()).catch(() => setToast("Tray could not open Settings."));
+          presentNative(() => Linking.openSettings()).catch(() => setToast("Tray could not open Settings."));
         }} />,
-        <Button kind="line" label="Choose a photo" busy={photoHold === "photos"} disabled={reading} onPress={() => pickPhoto(photoKind.current, true)} />
+        <Button kind="line" label="Choose Photo" busy={photoHold === "photos"} disabled={reading} onPress={() => pickPhoto(photoKind.current, true)} />
       );
     }
     if (nav.screen === "formats") {
@@ -1117,13 +1156,12 @@ function Tray() {
           <Choice label="Metal" values={METALS} selected={edit.metal} onPick={(metal) => setEdit(Object.assign({}, edit, { metal, dirty: true }))} />
           <Choice label="How it looks" hint={WEIGHT_HINT} values={WEIGHTS} labels={WEIGHT_LABELS} selected={edit.weight} onPick={(weight) => setEdit(Object.assign({}, edit, { weight, dirty: true }))} />
           {data.pieces.some((item) => item.id !== edit.existing) ? (
-            <Tap label="Worn with" onPress={() => go({ type: "go", screen: "set", returnTo: nav.screen })} style={{ marginTop: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: theme.line }}>
-              <Text style={{ color: theme.ink, fontSize: 17 }}>Worn with</Text>
-              <Text style={soft}>{(() => {
+            <View style={{ marginTop: 16 }}>
+              <Row label="Worn with" detail={(() => {
                 const partner = data.pieces.find((item) => item.id === edit.setWith);
                 return partner ? partner.name : "None yet";
-              })()}</Text>
-            </Tap>
+              })()} onPress={() => go({ type: "go", screen: "set", afterSet: nav.screen })} />
+            </View>
           ) : null}
           <Button label="Save" busy={hold === "save"} onPress={savePiece} />
         </ScrollView>
@@ -1157,19 +1195,13 @@ function Tray() {
       return (
         <View style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: pad }}>
-          <NavBar title="Worn with" onClose={dismiss} />
+          <NavBar title="Worn with" onClose={() => go({ type: "go", screen: nav.afterSet || nav.returnTo || "confirm" })} />
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
           <Text style={soft}>Choose a piece worn with this one.</Text>
-          <Row label="None" onPress={() => {
-            setEdit(Object.assign({}, edit, { setWith: "", dirty: true }));
-            go({ type: "go", screen: nav.returnTo || "confirm" });
-          }} />
-          {data.pieces.filter((item) => item.id !== edit.existing).map((item) => (
-            <Row key={item.id} label={item.name} detail={item.category} onPress={() => {
-              setEdit(Object.assign({}, edit, { setWith: item.id, dirty: true }));
-              go({ type: "go", screen: nav.returnTo || "confirm" });
-            }} />
+          <Row label="None" onPress={() => wearWith("")} />
+          {data.pieces.filter((item) => !edit || item.id !== edit.existing).map((item) => (
+            <Row key={item.id} label={item.name} detail={item.category} onPress={() => wearWith(item.id)} />
           ))}
         </ScrollView>
         </View>
@@ -1179,7 +1211,7 @@ function Tray() {
       return (
         <View style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: pad }}>
-          <NavBar title="Piece" onClose={() => go({ type: "go", screen: nav.returnTo === "history" ? "history" : "box" })} right={
+          <NavBar title="Piece" onClose={() => go({ type: "go", screen: pieceExit(nav.returnTo) })} right={
             <Tap label="Edit" onPress={() => {
               setEdit({
                 existing: piece.id,
@@ -1208,7 +1240,25 @@ function Tray() {
           <Text style={soft}>{piece.category} · {piece.metal} · {WEIGHT_LABELS[piece.weight] || piece.weight}</Text>
           {(() => {
             const partner = data.pieces.find((item) => item.id === piece.setWith);
-            return <Text style={soft}>Worn with {partner ? partner.name : "None yet"}</Text>;
+            return (
+              <Row label="Worn with" detail={partner ? partner.name : "None yet"} onPress={() => {
+                setEdit({
+                  existing: piece.id,
+                  name: piece.name,
+                  note: piece.note,
+                  category: piece.category,
+                  metal: piece.metal,
+                  weight: piece.weight,
+                  photo: piece.photo,
+                  source: piece.source || "",
+                  shared: piece.shared === true,
+                  setWith: piece.setWith,
+                  createdAt: piece.createdAt,
+                  dirty: false
+                });
+                go({ type: "go", screen: "set", afterSet: "piece" });
+              }} />
+            );
           })()}
           {piece.note ? <Text style={soft}>Note · {piece.note}</Text> : null}
           <Button kind="line" danger label="Delete piece" onPress={() => go({ type: "go", screen: "delete-piece" })} />
@@ -1247,7 +1297,7 @@ function Tray() {
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: pad }}>
             <Spinner size="large" />
             <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 16, textAlign: "center" }]}>One moment.</Text>
-            <Text style={[soft, { marginTop: 8, textAlign: "center" }]}>Looking at the dress and a few pieces.</Text>
+            <Text style={[soft, { marginTop: 8, textAlign: "center" }]}>Looking at the outfit and a few pieces.</Text>
           </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 16 }}>
             <Button kind="ghost" label="Cancel" onPress={dismiss} />
@@ -1270,10 +1320,12 @@ function Tray() {
             <Text style={soft}>{PAYWALL.lead}</Text>
             <Text style={[soft, { marginTop: 8 }]}>{PAYWALL.once}</Text>
             <Text style={[soft, { marginTop: 8 }]}>{PAYWALL.renew}</Text>
+          </ScrollView>
+          <View style={{ paddingHorizontal: pad, flexShrink: 0 }}>
             <Button label={PAYWALL.year} busy={hold === "year"} disabled={hold === "month" || hold === "restore"} onPress={() => purchase("year")} />
             <Button kind="line" label={PAYWALL.month} busy={hold === "month"} disabled={hold === "year" || hold === "restore"} onPress={() => purchase("month")} />
             <Button kind="ghost" label={PAYWALL.later} disabled={paying} onPress={dismiss} />
-          </ScrollView>
+          </View>
           <View style={{ alignItems: "center", paddingBottom: 8, flexShrink: 0 }}>
             <Tap label="Privacy" disabled={paying} onPress={() => go({ type: "go", screen: "privacy", legalFrom: "paywall" })}><Text style={link}>Privacy</Text></Tap>
             <Tap label="Terms" disabled={paying} onPress={() => go({ type: "go", screen: "terms", legalFrom: "paywall" })}><Text style={link}>Terms</Text></Tap>
@@ -1318,7 +1370,10 @@ function Tray() {
             ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
               {shown.pieces.map((item) => (
-                <PieceTile key={item.id} piece={item} width={tileWidth(width, 2)} />
+                <PieceTile key={item.id} piece={item} width={tileWidth(width, 2)} onPress={() => {
+                  setSelectedId(item.id);
+                  go({ type: "go", screen: "piece", returnTo: nav.screen });
+                }} />
               ))}
             </View>
             <Text style={[soft, { marginVertical: 8 }]}>{shown.sentence}</Text>
@@ -1361,6 +1416,7 @@ function Tray() {
       );
     }
     if (nav.screen === "looks") {
+      const listed = lookDay ? looksOn(data.looks, lookDay) : data.looks;
       return (
         <View style={{ flex: 1 }}>
           <View style={{ paddingHorizontal: pad }}>
@@ -1380,7 +1436,8 @@ function Tray() {
               <View>
                 <Button label="Match an outfit" onPress={() => startMatch("looks")} />
                 {lookDay ? <Text style={[soft, { marginTop: 8 }]}>{friendlyDay(lookDay)}</Text> : null}
-                {(lookDay ? looksOn(data.looks, lookDay) : data.looks).map((item) => {
+                {listed.length === 0 ? <Text style={[soft, { marginTop: 8 }]}>No look saved that day.</Text> : null}
+                {listed.map((item) => {
                   const names = item.pieceIds.map((id) => {
                     const found = data.pieces.find((entry) => entry.id === id);
                     return found ? found.name : "";
@@ -1415,12 +1472,12 @@ function Tray() {
       const grid = monthGrid(month.year, month.month, data.looks.map((item) => item.savedOn));
       return (
         <View style={{ flex: 1, padding: pad }}>
-          <NavBar title={grid.title} onClose={() => { setLookDay(""); go({ type: "go", screen: "looks" }); }} right={
-            <View style={{ flexDirection: "row" }}>
-              <Tap label="Previous month" onPress={() => setMonth(shiftMonth(month.year, month.month, -1))} style={{ width: 44, alignItems: "center" }}><Text style={{ fontSize: 28 }}>‹</Text></Tap>
-              <Tap label="Next month" onPress={() => setMonth(shiftMonth(month.year, month.month, 1))} style={{ width: 44, alignItems: "center" }}><Text style={{ fontSize: 28 }}>›</Text></Tap>
-            </View>
-          } />
+          <NavBar title={grid.title} onClose={() => { setLookDay(""); go({ type: "go", screen: "looks" }); }} />
+          <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
+            <Tap label="Previous month" onPress={() => setMonth(shiftMonth(month.year, month.month, -1))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 28 }}>‹</Text></Tap>
+            <Text style={{ flex: 1, textAlign: "center", color: theme.soft, fontSize: 13 }}>A colored day opens the look saved that day.</Text>
+            <Tap label="Next month" onPress={() => setMonth(shiftMonth(month.year, month.month, 1))} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 28 }}>›</Text></Tap>
+          </View>
           <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}>
           <View style={{ flexDirection: "row", marginBottom: 4 }}>
             {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((name) => (
@@ -1435,7 +1492,7 @@ function Tray() {
                 return (
                   <View key={index} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center" }}>
                     {matches.length ? (
-                      <Tap label={"Day " + cell.day} onPress={() => {
+                      <Tap label={"Day " + cell.day} style={{ width: "100%", height: 44, alignItems: "center", justifyContent: "center" }} onPress={() => {
                         if (matches.length > 1) {
                           setLookDay(key);
                           go({ type: "go", screen: "looks" });
@@ -1524,7 +1581,9 @@ function Tray() {
           if (!beginHold("share")) return;
           const mark = flow.current;
           try {
-            await Share.share({ message: lines.filter(Boolean).concat(["Tray"]).join("\n") });
+            const opened = await presentNative(() => Share.share({ message: lines.filter(Boolean).concat(["Tray"]).join("\n") }));
+            await pauseSheet();
+            if (!opened) return;
           } catch (error) {
             if (alive.current && mark === flow.current) setToast("Tray could not open sharing.");
           } finally {
@@ -1592,8 +1651,10 @@ function Tray() {
               if (!beginHold("manage")) return;
               const mark = flow.current;
               try {
-                const result = await managePlan();
-                if (!alive.current || mark !== flow.current) return;
+                const opened = await presentNative(() => managePlan());
+                await pauseSheet();
+                if (!alive.current || mark !== flow.current || !opened) return;
+                const result = opened.value;
                 if (!result.ok) setToast(PHRASES.appleSubscriptions);
               } finally {
                 endHold();
@@ -1604,8 +1665,9 @@ function Tray() {
               if (!beginHold("copy")) return;
               const mark = flow.current;
               try {
-                await shareCopy(data.pieces);
-                if (alive.current && mark === flow.current) setToast("Copy ready to share");
+                const opened = await presentNative(() => shareCopy(data.pieces));
+                await pauseSheet();
+                if (alive.current && mark === flow.current && opened) setToast("Copy ready to share");
               } catch (error) {
                 if (alive.current && mark === flow.current) setToast("Tray could not make the copy.");
               } finally {
@@ -1694,8 +1756,9 @@ function Tray() {
           if (!beginHold("copy")) return;
           const mark = flow.current;
           try {
-            await shareCopy(data.pieces);
-            if (alive.current && mark === flow.current) setToast("Copy ready to share");
+            const opened = await presentNative(() => shareCopy(data.pieces));
+            await pauseSheet();
+            if (alive.current && mark === flow.current && opened) setToast("Copy ready to share");
           } catch (error) {
             if (alive.current && mark === flow.current) setToast("Tray could not make the copy.");
           } finally {
@@ -1754,8 +1817,10 @@ function Tray() {
       if (!beginHold("restore")) return;
       const mark = flow.current;
       try {
-        const result = await restorePlan();
-        if (!alive.current || mark !== flow.current) return;
+        const opened = await presentNative(() => restorePlan());
+        await pauseSheet();
+        if (!alive.current || mark !== flow.current || !opened) return;
+        const result = opened.value;
         if (result && result.plan) {
           const box = dataRef.current;
           if (box) commit({ plan: result.plan });
@@ -1770,8 +1835,10 @@ function Tray() {
       if (!beginHold(plan)) return;
       const mark = flow.current;
       try {
-        const result = await buyPlan(plan);
-        if (!alive.current || mark !== flow.current) return;
+        const opened = await presentNative(() => buyPlan(plan));
+        await pauseSheet();
+        if (!alive.current || mark !== flow.current || !opened) return;
+        const result = opened.value;
         if (result && result.cancelled) return;
         if (result && result.ok && (result.plan === "year" || result.plan === "month")) {
           const box = dataRef.current;
@@ -1815,11 +1882,7 @@ function blankEdit() {
 }
 
 function decode64(base64) {
-  if (typeof Buffer !== "undefined") return Buffer.from(base64, "base64");
-  const binary = global.atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
+  return require("./src/io/bytes").decode64(base64);
 }
 
 let foundKey = 0;
@@ -1966,7 +2029,7 @@ function Row({ label, detail, mark, markColor, onPress, danger, busy, disabled }
             </Text>
           ) : null}
         </View>
-        {busy ? <Spinner /> : null}
+        {busy ? <Spinner /> : <Text style={{ color: theme.soft, fontSize: 22, marginLeft: 8 }}>›</Text>}
       </View>
     </Tap>
   );
@@ -1976,8 +2039,8 @@ function Sheet({ title, onClose, children }) {
   const { height } = useWindowDimensions();
   const maxHeight = Math.max(160, Math.round(height * 0.72));
   return (
-    <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="box-none">
-      <Tap label="Close" onPress={onClose} hitSlop={0} style={{ flex: 1, backgroundColor: "rgba(42,33,24,0.28)" }} />
+    <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, justifyContent: "flex-end" }}>
+      <Tap label="Close" onPress={onClose} hitSlop={0} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(42,33,24,0.28)" }} />
       <View style={{ maxHeight, backgroundColor: theme.paper, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 8, paddingBottom: 8 }}>
         <View style={{ width: 36, height: 4, borderRadius: 4, backgroundColor: theme.line, alignSelf: "center", marginTop: 6, marginBottom: 10 }} />
         <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}>

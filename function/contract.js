@@ -250,7 +250,8 @@ function finishMatch(ids, sentSets, decision) {
   const body = { ok: true, ids: accepted.ids, callModel: false, refund: false, writeBits: reserved };
   if (reserved) {
     const remaining = Number(decision.row && decision.row.freeLeft);
-    body.left = Number.isFinite(remaining) ? Math.max(0, remaining - 1) : 0;
+    const whole = Number.isFinite(remaining) ? Math.floor(remaining) : 0;
+    body.left = Math.max(0, whole - 1);
   }
   body.row = { status: "done", ids: accepted.ids, left: body.left };
   return body;

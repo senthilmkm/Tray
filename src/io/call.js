@@ -2,6 +2,38 @@ const { readAnswer } = require("../logic/answer");
 const { describeRequestId, outfitKey } = require("../logic/contract");
 
 const CALL_URL = "https://tray-dtbybsciuq-uc.a.run.app";
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function asBytes(data) {
+  if (!data) return null;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (data instanceof Uint8Array) return data;
+  return null;
+}
+
+function encode64(data) {
+  const bytes = asBytes(data);
+  if (!bytes || !bytes.length) return "";
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i];
+    const b = i + 1 < bytes.length ? bytes[i + 1] : 0;
+    const c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    const triple = (a << 16) | (b << 8) | c;
+    out += B64[(triple >> 18) & 63] + B64[(triple >> 12) & 63];
+    out += i + 1 < bytes.length ? B64[(triple >> 6) & 63] : "=";
+    out += i + 2 < bytes.length ? B64[triple & 63] : "=";
+  }
+  return out;
+}
+
+function requestBody(bytes) {
+  const native = typeof navigator !== "undefined" && navigator.product === "ReactNative";
+  if (native && typeof Blob === "function") {
+    try { return new Blob([bytes], { type: "image/jpeg" }); } catch (error) {}
+  }
+  return bytes;
+}
 
 async function appUserId() {
   try {
@@ -24,14 +56,16 @@ async function postFromFile(bytes, headers) {
   }
   if (!legacy || typeof legacy.cacheDirectory !== "string" || !legacy.cacheDirectory || !legacy.writeAsStringAsync || !legacy.uploadAsync || !legacy.deleteAsync || !legacy.EncodingType || !legacy.FileSystemUploadType) return null;
   const path = legacy.cacheDirectory + "tray-" + Date.now() + ".jpg";
-  let encoded = typeof Buffer !== "undefined" ? Buffer.from(bytes).toString("base64") : "";
+  let encoded = encode64(bytes);
   if (!encoded) return null;
   try {
     await legacy.writeAsStringAsync(path, encoded, { encoding: legacy.EncodingType.Base64 });
     encoded = null;
+    const session = legacy.FileSystemSessionType && legacy.FileSystemSessionType.FOREGROUND;
     const result = await legacy.uploadAsync(CALL_URL, path, {
       httpMethod: "POST",
       uploadType: legacy.FileSystemUploadType.BINARY_CONTENT,
+      sessionType: session,
       headers
     });
     let parsed = null;
@@ -58,7 +92,7 @@ async function postFromFetch(bytes, headers) {
     const response = await fetch(CALL_URL, {
       method: "POST",
       headers,
-      body: bytes,
+      body: requestBody(bytes),
       signal: controller ? controller.signal : undefined
     });
     let parsed = null;
@@ -103,8 +137,22 @@ async function proofHeaders(requestId) {
   }
 }
 
+function noteAnswer(answer, proof, bytes, error) {
+  answer.bytes = bytes && bytes.length ? bytes.length : 0;
+  answer.assertion = proof ? String(proof["x-tray-assertion"] || "").length : 0;
+  answer.key = proof ? String(proof["x-tray-key-id"] || "").length : 0;
+  answer.attestation = proof ? String(proof["x-tray-attestation"] || "").length : 0;
+  answer.challenge = proof ? String(proof["x-tray-attest-challenge"] || "").length : 0;
+  if (error && error.message) answer.detail = String(error.message);
+  return answer;
+}
+
 async function sendCall({ kind, mode, bytes, sets, tone }) {
-  if (!bytes || !bytes.length) return readAnswer(null);
+  if (!bytes || !bytes.length) {
+    const answer = readAnswer(null);
+    answer.detail = "No JPEG bytes to send.";
+    return noteAnswer(answer, null, null, null);
+  }
   const requestId = kind === "describe" ? describeRequestId(bytes) : outfitKey(bytes, sets || []);
   const proof = await proofHeaders(requestId);
   const headers = {
@@ -122,12 +170,12 @@ async function sendCall({ kind, mode, bytes, sets, tone }) {
     "x-tray-attest-challenge": proof["x-tray-attest-challenge"]
   };
   try {
-    let answer = await postOnce(bytes, headers);
-    if (answer.reason === "reserved") answer = await postOnce(bytes, headers);
+    let answer = noteAnswer(await postOnce(bytes, headers), proof, bytes, null);
+    if (answer.reason === "reserved") answer = noteAnswer(await postOnce(bytes, headers), proof, bytes, null);
     return answer;
   } catch (error) {
-    return readAnswer(null);
+    return noteAnswer(readAnswer(null), null, bytes, error);
   }
 }
 
-module.exports = { sendCall, CALL_URL };
+module.exports = { sendCall, encode64, CALL_URL };

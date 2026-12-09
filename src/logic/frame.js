@@ -1,3 +1,4 @@
+require("../io/bytes").installBuffer();
 const jpeg = require("jpeg-js");
 
 function clothingCrop(width, height) {
@@ -72,7 +73,7 @@ function fitJpeg(buffer) {
     const scale = 768 / long;
     const width = Math.max(1, Math.round(decoded.width * scale));
     const height = Math.max(1, Math.round(decoded.height * scale));
-    const data = Buffer.alloc(width * height * 4);
+    const data = new Uint8Array(width * height * 4);
     for (let y = 0; y < height; y += 1) {
       const fromY = Math.min(decoded.height - 1, Math.floor(y / scale));
       for (let x = 0; x < width; x += 1) {

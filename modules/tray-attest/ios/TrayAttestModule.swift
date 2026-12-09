@@ -8,7 +8,23 @@ actor AttestStore {
 
   func proof(_ requestId: String) async -> [String: String]? {
     guard !requestId.isEmpty, DCAppAttestService.shared.isSupported else { return nil }
-    guard let keyId = await currentKey() else { return nil }
+    if let saved = UserDefaults.standard.string(forKey: "tray.attest.keyId"), !saved.isEmpty {
+      if let ready = await signed(saved, requestId) { return ready }
+      clear()
+    }
+    guard let created = await generateKey() else { return nil }
+    UserDefaults.standard.set(created, forKey: "tray.attest.keyId")
+    return await signed(created, requestId)
+  }
+
+  private func clear() {
+    let defaults = UserDefaults.standard
+    defaults.removeObject(forKey: "tray.attest.keyId")
+    defaults.removeObject(forKey: "tray.attest.object")
+    defaults.removeObject(forKey: "tray.attest.challenge")
+  }
+
+  private func signed(_ keyId: String, _ requestId: String) async -> [String: String]? {
     guard let enrolled = await enrollment(keyId) else { return nil }
     let hash = Data(SHA256.hash(data: Data(requestId.utf8)))
     guard let assertion = await assertion(keyId, hash) else { return nil }
@@ -19,15 +35,6 @@ actor AttestStore {
       "challenge": enrolled.challenge,
       "device": await deviceToken()
     ]
-  }
-
-  private func currentKey() async -> String? {
-    if let saved = UserDefaults.standard.string(forKey: "tray.attest.keyId"), !saved.isEmpty {
-      return saved
-    }
-    guard let created = await generateKey() else { return nil }
-    UserDefaults.standard.set(created, forKey: "tray.attest.keyId")
-    return created
   }
 
   private func enrollment(_ keyId: String) async -> (attestation: String, challenge: String)? {
@@ -100,11 +107,8 @@ public final class TrayAttestModule: Module {
   public func definition() -> ModuleDefinition {
     Name("TrayAttest")
 
-    AsyncFunction("proof") { (challenge: String, promise: Promise) in
-      Task {
-        let proof = await AttestStore.shared.proof(challenge)
-        promise.resolve(proof)
-      }
+    AsyncFunction("proof") { (requestId: String) async -> [String: String]? in
+      await AttestStore.shared.proof(requestId)
     }
   }
 }

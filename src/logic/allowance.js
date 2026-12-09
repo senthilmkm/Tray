@@ -6,18 +6,24 @@ function shutterDecision({ plan, freeLeft, connected, serverReady }) {
   return "call";
 }
 
+function wholeMatches(value) {
+  const left = Number(value);
+  if (!Number.isFinite(left)) return 0;
+  return Math.max(0, Math.floor(left));
+}
+
 function acceptCall(state) {
   if (state.plan === "year" || state.plan === "month") {
     return { freeLeft: state.freeLeft, plan: state.plan, spent: false };
   }
-  const left = Number(state.freeLeft);
+  const left = wholeMatches(state.freeLeft);
   if (!(left > 0)) return { freeLeft: 0, plan: state.plan || "", spent: false };
   return { freeLeft: left - 1, plan: state.plan || "", spent: true };
 }
 
 function failAfterAccept(state) {
   if (!state.spent) return { freeLeft: state.freeLeft, plan: state.plan || "", spent: false };
-  return { freeLeft: state.freeLeft + 1, plan: state.plan || "", spent: false };
+  return { freeLeft: wholeMatches(state.freeLeft) + 1, plan: state.plan || "", spent: false };
 }
 
 function cancelBeforeAccept(state) {

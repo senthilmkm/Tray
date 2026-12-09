@@ -34,7 +34,7 @@ const PHRASES = {
   alreadyThere: "These pieces are already in your jewelry.",
   fromPhoto: "This photo shows the other pieces too.",
   typeName: "Type a name, then save.",
-  nothingSent: "Nothing was sent.",
+  nothingSent: "This photo stayed on this iPhone.",
   storeLater: "The year and the month open in Apple when Tray is installed from the App Store."
 };
 

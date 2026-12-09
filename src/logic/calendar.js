@@ -64,9 +64,35 @@ function friendlyDay(key) {
   return MONTHS[parsed.month] + " " + parsed.day + ", " + parsed.year;
 }
 
+function savedInstant(value) {
+  if (value instanceof Date) {
+    const time = value.getTime();
+    return Number.isNaN(time) ? NaN : time;
+  }
+  if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
+  const text = String(value == null ? "" : value);
+  if (!text) return NaN;
+  if (/^\d+$/.test(text)) {
+    const time = Number(text);
+    return time > 0 ? time : NaN;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const parsed = parseKey(text);
+    if (!parsed) return NaN;
+    return new Date(parsed.year, parsed.month, parsed.day).getTime();
+  }
+  const time = Date.parse(text);
+  return Number.isNaN(time) ? NaN : time;
+}
+
 function savedWhen(value) {
-  const date = value instanceof Date ? value : new Date(value);
-  if (!value || Number.isNaN(date.getTime())) return "";
+  if (value == null || value === "") return "";
+  if (!(value instanceof Date) && /^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
+    return parseKey(String(value)) ? friendlyDay(String(value)) : "";
+  }
+  const time = savedInstant(value);
+  if (!Number.isFinite(time)) return "";
+  const date = new Date(time);
   let hour = date.getHours();
   const suffix = hour >= 12 ? "PM" : "AM";
   hour = hour % 12;
@@ -77,8 +103,8 @@ function savedWhen(value) {
 
 function historyOrder(pieces) {
   return (Array.isArray(pieces) ? pieces : []).filter((piece) => piece && piece.id).slice().sort((a, b) => {
-    const left = Date.parse(a.createdAt);
-    const right = Date.parse(b.createdAt);
+    const left = savedInstant(a.createdAt);
+    const right = savedInstant(b.createdAt);
     const aOk = Number.isFinite(left);
     const bOk = Number.isFinite(right);
     if (aOk && bOk && left !== right) return right - left;
