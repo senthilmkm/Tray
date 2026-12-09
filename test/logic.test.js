@@ -1078,6 +1078,7 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
   assert.equal(body.reason, "unproven");
   const apple = require("../function/apple");
   assert.equal(apple.askApple("user"), null);
+  assert.equal(await apple.explainInstall({}), "missing");
   assert.equal(await apple.confirmInstall({}), false);
   assert.equal(await apple.confirmInstall({ "x-tray-assertion": "a", "x-tray-key-id": "b" }), false);
   assert.equal(await apple.writeDeviceBits("token", 1), false);
@@ -1171,13 +1172,34 @@ test("a signed proof opens the gate and a replay does not", async () => {
     Buffer.from([0x04, 0x20]),
     nonce
   ]);
+  const sequence = Buffer.concat([
+    Buffer.from([0x30, 0x24]),
+    Buffer.from([0xa1, 0x22]),
+    Buffer.from([0x04, 0x20]),
+    nonce
+  ]);
+  const wrapped = Buffer.concat([
+    Buffer.from("06092a864886f763640802", "hex"),
+    Buffer.from([0x04, sequence.length]),
+    sequence
+  ]);
+  const direct = Buffer.concat([
+    Buffer.from("06092a864886f763640802", "hex"),
+    Buffer.from([0x04, 0x24]),
+    Buffer.from([0x30, 0x22]),
+    Buffer.from([0xa1, 0x20]),
+    nonce
+  ]);
   assert.equal(apple.certificateNonce(packed).equals(nonce), true);
+  assert.equal(apple.certificateNonce(wrapped).equals(nonce), true);
+  assert.equal(apple.certificateNonce(direct).equals(nonce), true);
   assert.equal(apple.certificateNonce(Buffer.from("nope")), null);
   assert.equal(entry.proven(), false);
   assert.equal(entry.proven(false), false);
   assert.equal(entry.proven(true), true);
   const source = fs.readFileSync(path.join(__dirname, "../function/index.js"), "utf8");
-  assert.match(source, /proven\(await confirmInstall\(headers\)\)/);
+  assert.match(source, /explainInstall\(headers\)/);
+  assert.match(source, /proven\(proof === "ok"\)/);
   assert.match(source, /readDeviceBits\(headers\["x-tray-device"\]\)/);
   assert.match(source, /hold: holdReservation/);
   assert.match(source, /photoField\(data\)/);

@@ -69,10 +69,50 @@ function hasKey(keyId) {
   return attestedKeys.has(String(keyId));
 }
 
+function readDer(buf, offset) {
+  if (!buf || offset < 0 || offset >= buf.length) return null;
+  let pos = offset + 1;
+  if (pos >= buf.length) return null;
+  let len = buf[pos];
+  pos += 1;
+  if (len & 0x80) {
+    const count = len & 0x7f;
+    if (!count || pos + count > buf.length) return null;
+    len = 0;
+    for (let index = 0; index < count; index += 1) len = (len * 256) + buf[pos + index];
+    pos += count;
+  }
+  if (pos + len > buf.length) return null;
+  return { tag: buf[offset], start: pos, end: pos + len, next: pos + len };
+}
+
+function octet32(buf, node) {
+  if (!node) return null;
+  if (node.tag === 0x04 && node.end - node.start === 32) return Buffer.from(buf.subarray(node.start, node.end));
+  if (node.tag === 0x81 && node.end - node.start === 32) return Buffer.from(buf.subarray(node.start, node.end));
+  if (node.tag === 0xa1 && node.end - node.start === 32) return Buffer.from(buf.subarray(node.start, node.end));
+  if (node.tag === 0xa1) return octet32(buf, readDer(buf, node.start));
+  return null;
+}
+
 function certificateNonce(der) {
   const bytes = Buffer.isBuffer(der) ? der : Buffer.from(der || []);
   const at = bytes.indexOf(NONCE_OID);
   if (at < 0) return null;
+  let node = readDer(bytes, at + NONCE_OID.length);
+  if (node && node.tag === 0x04) node = readDer(bytes, node.start) || node;
+  if (node && node.tag === 0x30) {
+    let cursor = node.start;
+    while (cursor < node.end) {
+      const child = readDer(bytes, cursor);
+      if (!child) break;
+      const found = octet32(bytes, child);
+      if (found) return found;
+      cursor = child.next;
+    }
+  }
+  const direct = octet32(bytes, node);
+  if (direct) return direct;
   const marker = Buffer.from([0x04, 0x20]);
   const nonceAt = bytes.indexOf(marker, at + NONCE_OID.length);
   if (nonceAt < 0 || nonceAt + 34 > bytes.length) return null;
@@ -98,6 +138,10 @@ function readCbor(buf, offset) {
     length = buf.readUInt32BE(pos);
     pos += 4;
   } else if (info > 23) return null;
+  if (major === 0) return { value: length, offset: pos };
+  if (major === 1) return { value: -1 - length, offset: pos };
+  if (major === 6) return readCbor(buf, pos);
+  if (major === 7 && info < 24) return { value: info === 21 ? true : info === 20 ? false : null, offset: pos };
   if (major === 2 || major === 3) {
     if (pos + length > buf.length) return null;
     const slice = buf.subarray(pos, pos + length);
@@ -186,12 +230,18 @@ function derFromRaw(raw) {
 
 function signatureMatches(payload, publicKey, signature) {
   const crypto = require("crypto");
-  const attempts = [signature];
-  if (signature.length === 64) attempts.push(derFromRaw(signature));
-  for (let index = 0; index < attempts.length; index += 1) {
-    try {
-      if (crypto.verify("sha256", payload, publicKey, attempts[index])) return true;
-    } catch (error) {}
+  const attempts = [
+    { key: publicKey, dsaEncoding: "ieee-p1363" },
+    publicKey
+  ];
+  const signatures = [signature];
+  if (signature.length === 64) signatures.push(derFromRaw(signature));
+  for (let keyIndex = 0; keyIndex < attempts.length; keyIndex += 1) {
+    for (let index = 0; index < signatures.length; index += 1) {
+      try {
+        if (crypto.verify("sha256", payload, attempts[keyIndex], signatures[index])) return true;
+      } catch (error) {}
+    }
   }
   return false;
 }
@@ -207,18 +257,21 @@ function attestationKey(source, keyId) {
   const crypto = require("crypto");
   const attestation = decodeCbor(source["x-tray-attestation"]);
   const challenge = String(source["x-tray-attest-challenge"] || "");
-  if (!attestation || attestation.fmt !== "apple-appattest" || !challenge) return null;
+  if (!attestation) return { reason: "decode" };
+  if (attestation.fmt !== "apple-appattest") return { reason: "format" };
+  if (!challenge) return { reason: "challenge" };
   const stmt = attestation.attStmt;
   const authData = attestation.authData;
   const chain = stmt && stmt.x5c;
-  if (!Buffer.isBuffer(authData) || !Array.isArray(chain) || chain.length < 2) return null;
-  if (!Buffer.isBuffer(chain[0]) || !Buffer.isBuffer(chain[1])) return null;
+  if (!Buffer.isBuffer(authData) || !Array.isArray(chain) || chain.length < 2) return { reason: "decode" };
+  if (!Buffer.isBuffer(chain[0]) || !Buffer.isBuffer(chain[1])) return { reason: "decode" };
   const fields = authenticatorFields(authData);
-  if (!fields || fields.counter !== 0 || !fields.credentialId || !fields.aaguid) return null;
-  if (!fields.rpIdHash.equals(appIdHash())) return null;
-  if (!fields.aaguid.equals(PRODUCTION_AAGUID) && !fields.aaguid.equals(DEVELOPMENT_AAGUID)) return null;
+  if (!fields || !fields.credentialId || !fields.aaguid) return { reason: "auth" };
+  if (fields.counter !== 0) return { reason: "counter" };
+  if (!fields.rpIdHash.equals(appIdHash())) return { reason: "app" };
+  if (!fields.aaguid.equals(PRODUCTION_AAGUID) && !fields.aaguid.equals(DEVELOPMENT_AAGUID)) return { reason: "environment" };
   const expectedId = decode64(keyId);
-  if (!expectedId.length || !expectedId.equals(fields.credentialId)) return null;
+  if (!expectedId.length || !expectedId.equals(fields.credentialId)) return { reason: "key" };
   let leaf;
   let mid;
   let root;
@@ -227,15 +280,15 @@ function attestationKey(source, keyId) {
     mid = new crypto.X509Certificate(chain[1]);
     root = new crypto.X509Certificate(APP_ATTEST_ROOT);
   } catch (error) {
-    return null;
+    return { reason: "chain" };
   }
-  if (!certificateCurrent(leaf) || !certificateCurrent(mid) || !certificateCurrent(root)) return null;
-  if (leaf.verify(mid.publicKey) !== true || mid.verify(root.publicKey) !== true) return null;
+  if (!certificateCurrent(leaf) || !certificateCurrent(mid) || !certificateCurrent(root)) return { reason: "date" };
+  if (leaf.verify(mid.publicKey) !== true || mid.verify(root.publicKey) !== true) return { reason: "chain" };
   const clientDataHash = crypto.createHash("sha256").update(Buffer.from(challenge, "utf8")).digest();
   const nonce = crypto.createHash("sha256").update(Buffer.concat([authData, clientDataHash])).digest();
   const embedded = certificateNonce(chain[0]);
-  if (!embedded || !embedded.equals(nonce)) return null;
-  return leaf.publicKey.export({ type: "spki", format: "pem" });
+  if (!embedded || !embedded.equals(nonce)) return { reason: "nonce" };
+  return { publicKey: leaf.publicKey.export({ type: "spki", format: "pem" }) };
 }
 
 function docId(keyId) {
@@ -280,36 +333,42 @@ async function saveRecord(keyId, record) {
   }
 }
 
-async function confirmInstall(headers) {
+async function explainInstall(headers) {
   const source = headers || {};
-  if (!source["x-tray-assertion"] || !source["x-tray-key-id"]) return false;
-  if (!process.env.APPLE_TEAM_ID || process.env.APPLE_BUNDLE_ID !== "app.tray.jewelry") return false;
+  if (!source["x-tray-assertion"] || !source["x-tray-key-id"]) return "missing";
+  if (!process.env.APPLE_TEAM_ID || process.env.APPLE_BUNDLE_ID !== "app.tray.jewelry") return "config";
   const requestId = String(source["x-tray-request-id"] || "");
-  if (!requestId) return false;
+  if (!requestId) return "request";
   const assertion = decodeCbor(source["x-tray-assertion"]);
-  if (!assertion || !Buffer.isBuffer(assertion.signature) || !Buffer.isBuffer(assertion.authenticatorData)) return false;
+  if (!assertion || !Buffer.isBuffer(assertion.signature) || !Buffer.isBuffer(assertion.authenticatorData)) return "decode";
   const fields = authenticatorFields(assertion.authenticatorData);
-  if (!fields || !fields.rpIdHash.equals(appIdHash())) return false;
+  if (!fields) return "auth";
+  if (!fields.rpIdHash.equals(appIdHash())) return "app";
   const keyId = String(source["x-tray-key-id"]);
   let record = await loadRecord(keyId);
   if (!record) {
-    const publicKey = attestationKey(source, keyId);
-    if (!publicKey) return false;
-    record = { publicKey, counter: 0 };
-    if (!(await saveRecord(keyId, record))) return false;
+    const attested = attestationKey(source, keyId);
+    if (!attested || !attested.publicKey) return attested && attested.reason ? attested.reason : "decode";
+    record = { publicKey: attested.publicKey, counter: 0 };
+    if (!(await saveRecord(keyId, record))) return "save";
   }
-  if (!(fields.counter > record.counter)) return false;
+  if (!(fields.counter > record.counter)) return "counter";
   const crypto = require("crypto");
   let publicKey;
   try {
     publicKey = crypto.createPublicKey(record.publicKey);
   } catch (error) {
-    return false;
+    return "key";
   }
   const clientDataHash = crypto.createHash("sha256").update(Buffer.from(requestId, "utf8")).digest();
   const payload = Buffer.concat([assertion.authenticatorData, clientDataHash]);
-  if (!signatureMatches(payload, publicKey, assertion.signature)) return false;
-  return saveRecord(keyId, { publicKey: record.publicKey, counter: fields.counter });
+  if (!signatureMatches(payload, publicKey, assertion.signature)) return "signature";
+  if (!(await saveRecord(keyId, { publicKey: record.publicKey, counter: fields.counter }))) return "save";
+  return "ok";
+}
+
+async function confirmInstall(headers) {
+  return (await explainInstall(headers)) === "ok";
 }
 
 function deviceCheckReady() {
@@ -381,6 +440,7 @@ async function writeDeviceBits(token, used) {
 module.exports = {
   askApple,
   confirmInstall,
+  explainInstall,
   readDeviceBits,
   writeDeviceBits,
   deviceCheckReady,

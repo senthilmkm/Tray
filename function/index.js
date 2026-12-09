@@ -1,5 +1,5 @@
 const { run, modelLines, MAX_BODY, stored } = require("./contract");
-const { askApple, confirmInstall, readDeviceBits, writeDeviceBits } = require("./apple");
+const { askApple, explainInstall, readDeviceBits, writeDeviceBits } = require("./apple");
 
 const DESCRIBE_INSTRUCTION = "JSON only. sets run left to right. A pair sitting together is one set. A gap is not a set. category is Earrings, Necklace, Bangles, Ring, or Nose pin. metal is Gold, Silver, or Rose gold. weight is Delicate, Everyday, Festive, or Statement. line is at most 8 words, shape and size only. slot starts at 1. No other keys.";
 const MATCH_INSTRUCTION = "JSON only. ids is one id, or two ids from different categories, chosen from the list. No other keys.";
@@ -244,7 +244,19 @@ async function tray(req, res) {
       res.status(200).json({ ok: false, reason: "too-large" });
       return;
     }
-    const attested = proven(await confirmInstall(headers));
+    const proof = await explainInstall(headers);
+    const attested = proven(proof === "ok");
+    if (!attested) {
+      const seen = [
+        String(headers["x-tray-assertion"] || "").length,
+        String(headers["x-tray-key-id"] || "").length,
+        String(headers["x-tray-attestation"] || "").length,
+        String(headers["x-tray-attest-challenge"] || "").length
+      ].join(" ");
+      if (proof !== "missing") console.error("proof " + proof + " " + seen);
+      res.status(200).json({ ok: false, reason: proof === "missing" ? "unproven" : proof + " " + seen });
+      return;
+    }
     const requestId = String(headers["x-tray-request-id"] || "");
     const row = attested ? await readRow(requestId) : null;
     const identity = attested ? String(headers["x-tray-key-id"] || "") : "";
@@ -281,6 +293,7 @@ async function tray(req, res) {
     }
     res.status(200).json(publicAnswer(decision));
   } catch (error) {
+    console.error("proof throw " + (error && error.message ? error.message : "unknown"));
     res.status(200).json({ ok: false, reason: "unproven" });
   } finally {
     dropBuffer(image);
