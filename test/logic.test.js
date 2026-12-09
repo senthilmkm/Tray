@@ -1011,6 +1011,34 @@ test("a call is hashed, capped, and refused before the model is armed", async ()
   assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: { freeLeft: 0 } }).left, 0);
   assert.equal(contract.finishMatch(["a"], sets, { reserve: true, row: {} }).left, 0);
   assert.equal(contract.finishDescribe("one", [{ line: "" }]).reason, "empty");
+  let heldCalls = 0;
+  const stopped = await contract.run(Object.assign({}, base, {
+    kind: "match",
+    sets: sets.slice(0, 1),
+    apple: { freeLeft: 2 },
+    hold: async () => ({ ok: false, reason: "reserved", callModel: false }),
+    vertex: async () => { heldCalls += 1; return { ids: ["a"] }; }
+  }));
+  assert.equal(stopped.reason, "reserved");
+  assert.equal(heldCalls, 0);
+  const passed = await contract.run(Object.assign({}, base, {
+    kind: "match",
+    sets: sets.slice(0, 1),
+    apple: { freeLeft: 2 },
+    hold: async () => null,
+    vertex: async () => { heldCalls += 1; return { ids: ["a"] }; }
+  }));
+  assert.equal(passed.left, 1);
+  assert.equal(heldCalls, 1);
+  const locked = await contract.run(Object.assign({}, base, {
+    kind: "match",
+    sets: sets.slice(0, 1),
+    apple: { freeLeft: 2 },
+    hold: async () => { throw new Error("down"); },
+    vertex: async () => { heldCalls += 1; return { ids: ["a"] }; }
+  }));
+  assert.equal(locked.reason, "unproven");
+  assert.equal(heldCalls, 1);
 });
 
 test("the cloud entry stays unproven until Apple proves the install", async () => {
@@ -1151,6 +1179,23 @@ test("a signed proof opens the gate and a replay does not", async () => {
   const source = fs.readFileSync(path.join(__dirname, "../function/index.js"), "utf8");
   assert.match(source, /proven\(await confirmInstall\(headers\)\)/);
   assert.match(source, /readDeviceBits\(headers\["x-tray-device"\]\)/);
+  assert.match(source, /hold: holdReservation/);
+  assert.match(source, /photoField\(data\)/);
+  assert.doesNotMatch(source, /@google-cloud\/storage/);
+  const fresh = entry.reservationWrite(null, 2);
+  assert.equal(fresh.write, true);
+  assert.equal(fresh.row.status, "reserved");
+  assert.equal(fresh.row.left, 2);
+  assert.equal(fresh.row.image, undefined);
+  const stripped = entry.reservationWrite({ status: "done", ids: ["a"], sets: [], left: 1, image: Buffer.from([1, 2, 3]) }, 2);
+  assert.equal(stripped.write, true);
+  assert.equal(stripped.prior.image, undefined);
+  assert.equal(stripped.row.image, undefined);
+  assert.deepEqual(stripped.row.ids, ["a"]);
+  assert.equal(entry.reservationWrite({ status: "reserved", ids: [], sets: [], left: 2 }, 2).write, false);
+  assert.equal(entry.reservationWrite({ status: "refunded", reason: "refunded" }, 0).prior.reason, "refunded");
+  assert.equal(entry.reservationWrite({ status: "other" }, "nope").prior, null);
+  assert.equal(entry.reservationWrite(null, "nope").row.left, null);
   const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const requestId = "photo-1";
   const rp = crypto.createHash("sha256").update("TEAM.app.tray.jewelry").digest();
@@ -1166,6 +1211,12 @@ test("a signed proof opens the gate and a replay does not", async () => {
     "x-tray-key-id": "test-key",
     "x-tray-request-id": id
   });
+  apple.resetAttest();
+  for (let i = 0; i < 33; i += 1) apple.noteKey("cache-" + i, "pem", 0);
+  assert.equal(apple.cacheSize(), 32);
+  assert.equal(apple.hasKey("cache-0"), false);
+  assert.equal(apple.hasKey("cache-32"), true);
+  apple.resetAttest();
   apple.useMemoryStore();
   apple.noteKey("test-key", publicKey.export({ type: "spki", format: "pem" }), 0);
   process.env.APPLE_TEAM_ID = "TEAM";
@@ -1281,6 +1332,7 @@ test("the iPhone app is valid JavaScript", () => {
   [source, fs.readFileSync(path.join(__dirname, "../docs/terms.html"), "utf8"), fs.readFileSync(path.join(__dirname, "../docs/app.js"), "utf8")].forEach((file) => {
     prohibited.forEach((line) => assert.ok(file.includes(line), line));
   });
+  assert.match(source, /releaseBytes\(fitted\)/);
   assert.match(source, /function presentNative/);
   assert.match(source, /afterPrompt\(asked, access\)/);
   assert.match(source, /prepare\(false\)/);

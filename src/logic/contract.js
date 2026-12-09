@@ -280,6 +280,14 @@ function failCall(input, decision) {
 async function run(input) {
   const decision = gate(input || {});
   if (!decision.callModel) return decision;
+  if (decision.reserve === true && typeof input.hold === "function") {
+    try {
+      const held = await input.hold(decision);
+      if (held) return held;
+    } catch (error) {
+      return { ok: false, reason: "unproven", callModel: false, row: null };
+    }
+  }
   let model = null;
   try {
     model = await input.vertex(input);
@@ -306,6 +314,7 @@ module.exports = {
   gate,
   finishDescribe,
   finishMatch,
+  stored,
   run,
   MAX_BODY
 };

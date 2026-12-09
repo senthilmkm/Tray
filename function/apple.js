@@ -48,8 +48,25 @@ function resetAttest() {
   attestedKeys.clear();
 }
 
+function rememberKey(keyId, record) {
+  const id = String(keyId);
+  if (attestedKeys.has(id)) attestedKeys.delete(id);
+  attestedKeys.set(id, record);
+  if (memoryOnly || attestedKeys.size <= 32) return;
+  const oldest = attestedKeys.keys().next().value;
+  if (oldest != null && oldest !== id) attestedKeys.delete(oldest);
+}
+
 function noteKey(keyId, publicKey, counter) {
-  attestedKeys.set(String(keyId), { publicKey: String(publicKey), counter: Number(counter) || 0 });
+  rememberKey(keyId, { publicKey: String(publicKey), counter: Number(counter) || 0 });
+}
+
+function cacheSize() {
+  return attestedKeys.size;
+}
+
+function hasKey(keyId) {
+  return attestedKeys.has(String(keyId));
 }
 
 function certificateNonce(der) {
@@ -243,7 +260,7 @@ async function loadRecord(keyId) {
     const data = snap.data() || {};
     if (!data.publicKey) return null;
     const record = { publicKey: String(data.publicKey), counter: Number(data.counter) || 0 };
-    attestedKeys.set(keyId, record);
+    rememberKey(keyId, record);
     return record;
   } catch (error) {
     return null;
@@ -252,7 +269,7 @@ async function loadRecord(keyId) {
 
 async function saveRecord(keyId, record) {
   const stored = { publicKey: record.publicKey, counter: record.counter };
-  attestedKeys.set(keyId, stored);
+  rememberKey(keyId, stored);
   if (memoryOnly) return true;
   try {
     await firestore().collection("attest").doc(docId(keyId)).set(stored);
@@ -370,5 +387,7 @@ module.exports = {
   certificateNonce,
   useMemoryStore,
   resetAttest,
-  noteKey
+  noteKey,
+  cacheSize,
+  hasKey
 };

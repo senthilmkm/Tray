@@ -57,4 +57,10 @@ function decode64(base64) {
   return out;
 }
 
-module.exports = { installBuffer, decode64 };
+function releaseBytes(bytes) {
+  if (bytes && typeof bytes.fill === "function") {
+    try { bytes.fill(0); } catch (error) {}
+  }
+}
+
+module.exports = { installBuffer, decode64, releaseBytes };

@@ -1,4 +1,4 @@
-const { run, modelLines, MAX_BODY } = require("./contract");
+const { run, modelLines, MAX_BODY, stored } = require("./contract");
 const { askApple, confirmInstall, readDeviceBits, writeDeviceBits } = require("./apple");
 
 const DESCRIBE_INSTRUCTION = "JSON only. sets run left to right. A pair sitting together is one set. A gap is not a set. category is Earrings, Necklace, Bangles, Ring, or Nose pin. metal is Gold, Silver, or Rose gold. weight is Delicate, Everyday, Festive, or Statement. line is at most 8 words, shape and size only. slot starts at 1. No other keys.";
@@ -87,10 +87,40 @@ function dropBuffer(bytes) {
   }
 }
 
+function callRecord(row) {
+  const source = row || {};
+  return {
+    status: source.status || "",
+    reason: source.reason || "",
+    ids: Array.isArray(source.ids) ? source.ids : [],
+    sets: Array.isArray(source.sets) ? source.sets : [],
+    left: typeof source.left === "number" ? source.left : null
+  };
+}
+
+function photoField(row) {
+  return !!(row && (row.image != null || row.bytes != null || row.photo != null || row.jpeg != null));
+}
+
+function reservationWrite(existing, freeLeft) {
+  const known = existing && (existing.status === "done" || existing.status === "reserved" || existing.status === "refunded");
+  if (known) {
+    const clean = callRecord(existing);
+    return { write: photoField(existing), prior: clean, row: clean };
+  }
+  const left = typeof freeLeft === "number" ? freeLeft : null;
+  return { write: true, prior: null, row: callRecord({ status: "reserved", left }) };
+}
+
 async function readRow(requestId) {
   if (!requestId) return null;
-  const snap = await store().collection("calls").doc(requestId).get();
-  return snap.exists ? snap.data() : null;
+  const ref = store().collection("calls").doc(requestId);
+  const snap = await ref.get();
+  if (!snap.exists) return null;
+  const data = snap.data() || {};
+  const clean = callRecord(data);
+  if (photoField(data)) await ref.set(clean);
+  return clean;
 }
 
 async function readStamps(identity) {
@@ -103,77 +133,97 @@ async function readStamps(identity) {
 async function saveState(requestId, identity, decision) {
   const db = store();
   if (requestId && decision.row) {
-    await db.collection("calls").doc(requestId).set({
-      status: decision.row.status,
-      reason: decision.row.reason || "",
-      ids: decision.row.ids || [],
-      sets: decision.row.sets || [],
-      left: typeof decision.row.left === "number" ? decision.row.left : null
-    });
+    await db.collection("calls").doc(requestId).set(callRecord(decision.row));
   }
   if (identity && Array.isArray(decision.stamps)) {
     await db.collection("allowance").doc(identity).set({ stamps: decision.stamps });
   }
 }
 
+function clearImage(input) {
+  dropBuffer(input && input.image);
+  if (input) input.image = null;
+}
+
 async function callVertex(input) {
   const project = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCLOUD_PROJECT || "tray-jewelry-app";
   const location = process.env.VERTEX_LOCATION || "global";
   const model = process.env.TRAY_MODEL || "gemini-3.1-flash-lite";
-  const tokenResponse = await fetch("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token", {
-    headers: { "Metadata-Flavor": "Google" }
-  });
-  if (!tokenResponse.ok) throw new Error("token");
-  const token = await tokenResponse.json();
-  const text = input.kind === "describe"
-    ? DESCRIBE_INSTRUCTION + "\nmode " + (input.mode === "all" ? "all" : "one")
-    : MATCH_INSTRUCTION + "\n" + modelLines(input.tone, input.sets);
-  const host = location === "global"
-    ? "https://aiplatform.googleapis.com"
-    : "https://" + location + "-aiplatform.googleapis.com";
-  let encoded = input && input.image ? Buffer.from(input.image).toString("base64") : "";
-  dropBuffer(input && input.image);
-  if (input) input.image = null;
-  let payload = JSON.stringify({
-    contents: [{
-      role: "user",
-      parts: [
-        { text },
-        { inlineData: { mimeType: "image/jpeg", data: encoded } }
-      ]
-    }],
-    generationConfig: {
-      temperature: 0,
-      maxOutputTokens: input && input.kind === "describe" ? (input.mode === "all" ? 560 : 120) : 32,
-      responseMimeType: "application/json",
-      responseSchema: input && input.kind === "describe" ? DESCRIBE_SCHEMA : MATCH_SCHEMA,
-      thinkingConfig: { thinkingBudget: 0 }
-    }
-  });
-  encoded = null;
-  let response;
+  let encoded = "";
+  let payload = null;
+  let token = null;
   try {
-    response = await fetch(
+    const tokenResponse = await fetch("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token", {
+      headers: { "Metadata-Flavor": "Google" }
+    });
+    if (!tokenResponse.ok) throw new Error("token");
+    token = await tokenResponse.json();
+    const text = input.kind === "describe"
+      ? DESCRIBE_INSTRUCTION + "\nmode " + (input.mode === "all" ? "all" : "one")
+      : MATCH_INSTRUCTION + "\n" + modelLines(input.tone, input.sets);
+    const host = location === "global"
+      ? "https://aiplatform.googleapis.com"
+      : "https://" + location + "-aiplatform.googleapis.com";
+    encoded = input && input.image && typeof input.image.toString === "function" ? input.image.toString("base64") : "";
+    clearImage(input);
+    payload = JSON.stringify({
+      contents: [{
+        role: "user",
+        parts: [
+          { text },
+          { inlineData: { mimeType: "image/jpeg", data: encoded } }
+        ]
+      }],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: input && input.kind === "describe" ? (input.mode === "all" ? 560 : 120) : 32,
+        responseMimeType: "application/json",
+        responseSchema: input && input.kind === "describe" ? DESCRIBE_SCHEMA : MATCH_SCHEMA,
+        thinkingConfig: { thinkingBudget: 0 }
+      }
+    });
+    encoded = "";
+    const access = token && token.access_token;
+    token = null;
+    const response = await fetch(
       host + "/v1/projects/" + project + "/locations/" + location + "/publishers/google/models/" + model + ":generateContent",
       {
         method: "POST",
         headers: {
-          Authorization: "Bearer " + token.access_token,
+          Authorization: "Bearer " + access,
           "Content-Type": "application/json"
         },
         body: payload
       }
     );
-  } finally {
     payload = null;
+    if (!response.ok) throw new Error("vertex");
+    const body = await response.json();
+    const parts = body.candidates && body.candidates[0] && body.candidates[0].content && body.candidates[0].content.parts;
+    const raw = parts && parts[0] && parts[0].text;
+    if (!raw) throw new Error("empty");
+    const parsed = JSON.parse(raw);
+    return { sets: parsed.sets, ids: parsed.ids };
+  } finally {
+    encoded = "";
+    payload = null;
+    token = null;
+    clearImage(input);
   }
-  if (!response.ok) throw new Error("vertex");
-  const body = await response.json();
-  const parts = body.candidates && body.candidates[0] && body.candidates[0].content && body.candidates[0].content.parts;
-  const raw = parts && parts[0] && parts[0].text;
-  if (!raw) throw new Error("empty");
-  const parsed = JSON.parse(raw);
-  return { sets: parsed.sets, ids: parsed.ids };
+}
+
+async function holdReservation(decision) {
+  const requestId = decision && decision.row && decision.row.requestId;
+  if (!requestId) return null;
+  const ref = store().collection("calls").doc(String(requestId));
+  const freeLeft = decision.row.freeLeft;
+  return store().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const existing = snap.exists ? snap.data() : null;
+    const plan = reservationWrite(existing, freeLeft);
+    if (plan.write) tx.set(ref, plan.row);
+    return plan.prior ? stored(plan.prior) : null;
+  });
 }
 
 function dropRequest(req) {
@@ -221,7 +271,8 @@ async function tray(req, res) {
       stamps,
       apple,
       row,
-      vertex: callVertex
+      vertex: callVertex,
+      hold: holdReservation
     });
     if (attested) await saveState(requestId, identity, decision);
     if (attested && decision.writeBits) {
@@ -238,4 +289,4 @@ async function tray(req, res) {
   }
 }
 
-module.exports = { tray, run, publicAnswer, proven, askApple };
+module.exports = { tray, run, publicAnswer, proven, askApple, callRecord, reservationWrite };

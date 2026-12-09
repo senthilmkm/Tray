@@ -20,6 +20,7 @@ const { readyJpeg } = require("./src/io/scale");
 const { photoFileKind } = require("./src/logic/photo");
 const { cleanLine, outfitKey, describeRequestId } = require("./src/logic/contract");
 const { sendCall } = require("./src/io/call");
+const { releaseBytes } = require("./src/io/bytes");
 const { loadBox, saveBox, keepPhoto, holdFile } = require("./src/io/box");
 const { readBuildLabel, unlockBox, shareCopy, buyPlan, restorePlan, currentPlan, managePlan } = require("./src/io/device");
 const { theme } = require("./src/theme");
@@ -323,6 +324,7 @@ function Tray() {
     try {
       if (!bytes) bytes = await readBytes(uri);
       const prepared = bytes ? readyJpeg(bytes) : null;
+      if (prepared && prepared !== bytes) releaseBytes(bytes);
       if (prepared) bytes = prepared;
       const inspected = bytes ? inspectJpeg(bytes) : { ok: false, reason: "bad" };
       if (!inspected.ok && inspected.reason === "dark") dark = true;
@@ -331,24 +333,33 @@ function Tray() {
       tone = "neutral";
     }
     if (!alive.current || ticket !== photoTicket.current) {
+      releaseBytes(bytes);
       bytes = null;
       return;
     }
     setDraft({ uri, kind, tone });
     if (dark) {
       photoSource.current = bytes ? describeRequestId(bytes) : "";
+      releaseBytes(bytes);
       bytes = null;
       go({ type: "go", screen: kind === "outfit" ? "bad" : "quality", fromApp: true });
       return;
     }
-    const fitted = bytes ? fitJpeg(bytes) : null;
-    photoSource.current = fitted ? describeRequestId(fitted) : "";
+    const source = bytes;
+    const fitted = source ? fitJpeg(source) : null;
+    if (source && source !== fitted) releaseBytes(source);
     bytes = null;
+    photoSource.current = fitted ? describeRequestId(fitted) : "";
     if (kind === "outfit") {
       beginChoice(tone, fitted, ticket);
       return;
     }
-    const report = await nameFromPhoto(fitted, kind === "table" ? "all" : "one");
+    let report = null;
+    try {
+      report = await nameFromPhoto(fitted, kind === "table" ? "all" : "one");
+    } finally {
+      releaseBytes(fitted);
+    }
     if (!alive.current || ticket !== photoTicket.current) return;
     const named = report && report.named;
     const missed = kind === "table" ? !(named && named.length) : !(named && named[0]);
@@ -408,14 +419,21 @@ function Tray() {
 
   async function nameFromPhoto(bytes, mode) {
     const size = bytes && bytes.length ? bytes.length : 0;
-    const fitted = bytes ? fitJpeg(bytes) : null;
-    bytes = null;
-    if (!fitted) return { named: null, detail: faultLines(null, "Fit returned nothing. JPEG bytes: " + size + ".") };
-    const answer = await sendCall({ kind: "describe", mode, bytes: fitted });
-    if (!answer.ok || !answer.sets) return { named: null, detail: faultLines(answer, "The name was not returned.") };
-    const named = answer.sets.map(describedPiece).filter(Boolean);
-    if (!named.length) return { named: null, detail: faultLines(answer, "The answer had no usable line.") };
-    return { named, detail: "" };
+    let fitted = null;
+    try {
+      fitted = bytes ? fitJpeg(bytes) : null;
+      if (bytes && bytes !== fitted) releaseBytes(bytes);
+      bytes = null;
+      if (!fitted) return { named: null, detail: faultLines(null, "Fit returned nothing. JPEG bytes: " + size + ".") };
+      const answer = await sendCall({ kind: "describe", mode, bytes: fitted });
+      if (!answer.ok || !answer.sets) return { named: null, detail: faultLines(answer, "The name was not returned.") };
+      const named = answer.sets.map(describedPiece).filter(Boolean);
+      if (!named.length) return { named: null, detail: faultLines(answer, "The answer had no usable line.") };
+      return { named, detail: "" };
+    } finally {
+      releaseBytes(fitted);
+      releaseBytes(bytes);
+    }
   }
 
   async function saveFoundSets() {
@@ -599,11 +617,15 @@ function Tray() {
   async function beginChoice(tone, bytes, ticket) {
     const box = dataRef.current;
     if (!box || !alive.current || ticket !== photoTicket.current) {
+      releaseBytes(bytes);
       bytes = null;
       return;
     }
     const listed = shortlist(box.pieces, box.looks[0] ? box.looks[0].pieceIds : []);
-    const fitted = bytes ? fitJpeg(bytes) : null;
+    let fitted = null;
+    try {
+    fitted = bytes ? fitJpeg(bytes) : null;
+    if (bytes && bytes !== fitted) releaseBytes(bytes);
     bytes = null;
     if (fitted) {
       const saved = savedMatch(box, outfitKey(fitted, listed));
@@ -664,6 +686,10 @@ function Tray() {
       if (!current.choosing || current.waitToken !== token) return current;
       return reduceNav(current, { type: "answer", token, onPhone: true });
     });
+    } finally {
+      releaseBytes(fitted);
+      releaseBytes(bytes);
+    }
   }
 
   function wearWith(id) {
