@@ -210,6 +210,33 @@ test("a dark frame is not usable and the clothing crop drops the top", () => {
   const fitted = jpeg.decode(fitJpeg(wide));
   assert.equal(fitted.width, 768);
   assert.equal(fitted.height, 2);
+  assert.equal(fitJpeg(null), null);
+  assert.equal(fitJpeg(1), null);
+  assert.equal(fitJpeg(Buffer.from([0xff, 0xd8])), null);
+  assert.equal(fitJpeg(Buffer.alloc(11, 0xff)), null);
+  assert.equal(fitJpeg(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x01]), Buffer.alloc(6)])), null);
+  assert.equal(fitJpeg(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00]), Buffer.alloc(6)])), null);
+  assert.equal(fitJpeg(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00]), Buffer.alloc(12)])), null);
+  assert.equal(fitJpeg(Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x10, 0x00, 0x00]),
+    Buffer.alloc(4)
+  ])), null);
+  const extended = Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xc1, 0x00, 0x0b, 0x08, 0x00, 0x10, 0x00, 0x10]),
+    Buffer.alloc(4)
+  ]);
+  assert.equal(fitJpeg(extended), extended);
+  const progressive = Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xc2, 0x00, 0x0b, 0x08, 0x07, 0xd0, 0x07, 0xd0]),
+    Buffer.alloc(4)
+  ]);
+  assert.equal(fitJpeg(progressive), null);
+  const padded = Buffer.from(small);
+  padded[padded.indexOf(0xc0) - 1] = 0xff;
+  const slipped = Buffer.concat([padded.slice(0, padded.indexOf(0xc0) - 1), Buffer.from([0xff]), padded.slice(padded.indexOf(0xc0) - 1)]);
+  assert.equal(fitJpeg(slipped), slipped);
+  const copied = Array.from(small);
+  assert.equal(fitJpeg(copied)[0], 0xff);
 });
 
 test("choose photo keeps a jpeg, an heic photo, or a png", () => {
@@ -1133,11 +1160,13 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /options\.base64 = true/);
   assert.match(source, /label="Choose Photo"/);
   assert.match(source, /onCameraReady/);
+  assert.match(source, /function waitForCamera/);
   assert.match(source, /readyJpeg\(/);
   assert.match(source, /photoFileKind\(asset\)/);
   assert.match(source, /PHRASES\.photoFormats/);
   assert.match(source, /fontSize: 13/);
-  assert.match(source, /pictureSize="1280x720"/);
+  assert.match(source, /pointerEvents="none"/);
+  assert.equal(source.includes('pictureSize="1280x720"'), false);
   assert.equal(source.includes('label="Photos"'), false);
   assert.match(source, /modes\.Compatible/);
   assert.match(source, /tray-pick-/);

@@ -40,7 +40,11 @@ async function postFromFile(bytes, headers) {
     } catch (error) {
       parsed = null;
     }
-    return readAnswer(parsed);
+    const status = result && Number(result.status);
+    if (status >= 200 && status < 300 && parsed) return readAnswer(parsed);
+    return null;
+  } catch (error) {
+    return null;
   } finally {
     encoded = null;
     try { await legacy.deleteAsync(path, { idempotent: true }); } catch (error) {}

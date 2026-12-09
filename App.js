@@ -243,23 +243,28 @@ function Tray() {
   function jpegBytes(base64) {
     if (!base64 || typeof base64 !== "string") return null;
     try {
-      const bytes = decode64(base64.replace(/^data:image\/jpeg;base64,/i, ""));
-      if (bytes && bytes[0] === 0xff && bytes[1] === 0xd8) return bytes;
+      const cleaned = base64.replace(/^data:[^,]*,/i, "").replace(/\s/g, "");
+      const bytes = decode64(cleaned);
+      if (!bytes || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+      const start = Math.max(2, bytes.length - 16);
+      for (let i = bytes.length - 2; i >= start; i -= 1) {
+        if (bytes[i] === 0xff && bytes[i + 1] === 0xd9) return bytes;
+      }
     } catch (error) {}
     return null;
   }
 
   async function readBytes(uri) {
+    const legacy = require("expo-file-system/legacy");
+    try {
+      const bytes = jpegBytes(await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 }));
+      if (bytes) return bytes;
+    } catch (error) {}
     try {
       const fs = require("expo-file-system");
-      if (fs.File) {
-        const file = new fs.File(uri);
-        const bytes = jpegBytes(await file.base64());
-        if (bytes) return bytes;
-      }
+      if (fs.File) return jpegBytes(await new fs.File(uri).base64());
     } catch (error) {}
-    const legacy = require("expo-file-system/legacy");
-    return jpegBytes(await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 }));
+    return null;
   }
 
   async function saveJpeg(bytes) {
@@ -280,7 +285,8 @@ function Tray() {
     incoming.current = null;
     try {
       if (!bytes) bytes = await readBytes(uri);
-      bytes = readyJpeg(bytes);
+      const prepared = bytes ? readyJpeg(bytes) : null;
+      if (prepared) bytes = prepared;
       const inspected = bytes ? inspectJpeg(bytes) : { ok: false, reason: "bad" };
       if (!inspected.ok && inspected.reason === "dark") dark = true;
       if (inspected.ok) tone = inspected.tone;
@@ -430,14 +436,17 @@ function Tray() {
         return "unsupported";
       }
       if (asset.base64) {
-        const fitted = readyJpeg(jpegBytes(asset.base64));
+        const raw = jpegBytes(asset.base64);
         asset.base64 = "";
-        if (fitted) {
-          incoming.current = fitted;
-          try {
-            const saved = await saveJpeg(fitted);
-            if (saved) return saved;
-          } catch (error) {}
+        const fitted = raw ? readyJpeg(raw) : null;
+        if (fitted || raw) {
+          incoming.current = fitted || raw;
+          if (fitted) {
+            try {
+              const saved = await saveJpeg(fitted);
+              if (saved) return saved;
+            } catch (error) {}
+          }
         }
       }
       return asset.uri || "";
@@ -478,8 +487,57 @@ function Tray() {
     cameraReady.current = true;
   }
 
+  function cameraLive() {
+    return !!(cameraReady.current && preview.current && preview.current.takePictureAsync);
+  }
+
+  function waitForCamera() {
+    if (cameraLive()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const timer = setInterval(() => {
+        if (!alive.current || cameraLive() || Date.now() - started >= 4000) {
+          clearInterval(timer);
+          resolve(!!(alive.current && cameraLive()));
+        }
+      }, 50);
+    });
+  }
+
+  function within(promise, ms) {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(null), ms);
+      Promise.resolve(promise).then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      }, () => {
+        clearTimeout(timer);
+        resolve(null);
+      });
+    });
+  }
+
+  async function shoot() {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const camera = preview.current;
+      if (!camera || !camera.takePictureAsync) {
+        await within(new Promise((resolve) => setTimeout(resolve, 250)), 400);
+        continue;
+      }
+      const shot = await within(camera.takePictureAsync({ quality: 0.5, base64: true, shutterSound: true }), 2500);
+      if (!shot) continue;
+      const raw = shot.base64 ? jpegBytes(shot.base64) : null;
+      shot.base64 = "";
+      const fitted = raw ? readyJpeg(raw) : null;
+      if (fitted || raw) incoming.current = fitted || raw;
+      if (shot.uri || incoming.current) return shot.uri || "";
+    }
+    return "";
+  }
+
   async function takeFrame(kind) {
     if (photoBusy.current) return;
+    photoBusy.current = true;
     setCameraBlocked(false);
     setPhotoHold("shutter");
     try {
@@ -490,13 +548,23 @@ function Tray() {
         return;
       }
       setPreviewReady(true);
-      const camera = preview.current;
-      if (!cameraReady.current || !camera || !camera.takePictureAsync) return;
-      photoBusy.current = true;
+      const ready = await waitForCamera();
+      if (!alive.current) return;
       setReading(true);
-      const shot = await camera.takePictureAsync({ quality: 0.7 });
-      if (shot && shot.uri) await acceptPhoto(kind, shot.uri);
+      let uri = ready ? await shoot() : "";
+      if (!alive.current) return;
+      if (!uri && !incoming.current) {
+        setPreviewReady(false);
+        cameraReady.current = false;
+        await within(new Promise((resolve) => setTimeout(resolve, 300)), 500);
+        if (!alive.current) return;
+        uri = await chosenUri(false);
+      }
+      if (uri || incoming.current) await acceptPhoto(kind, uri || "");
+      else if (alive.current) setCameraBlocked(true);
     } catch (error) {
+      cameraReady.current = false;
+      if (alive.current) setCameraBlocked(true);
     } finally {
       photoBusy.current = false;
       setReading(false);
@@ -947,7 +1015,7 @@ function Tray() {
           </View>
           <View style={{ flex: 1, marginHorizontal: 12, marginBottom: 12, borderRadius: 22, overflow: "hidden", backgroundColor: outfit ? "#1a1614" : "#E7D3A1" }}>
             {CameraView ? (
-              <CameraView ref={preview} style={{ flex: 1 }} facing="back" mode="picture" pictureSize="1280x720" onCameraReady={onCameraReady} onMountError={() => {
+              <CameraView ref={preview} pointerEvents="none" style={{ flex: 1 }} facing="back" mode="picture" onCameraReady={onCameraReady} onMountError={() => {
                 cameraReady.current = false;
                 photoBusy.current = false;
                 setPhotoHold("");

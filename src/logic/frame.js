@@ -40,9 +40,33 @@ function inspectJpeg(buffer) {
   }
 }
 
+function jpegSize(buffer) {
+  try {
+    const data = buffer instanceof Uint8Array ? buffer : Buffer.from(buffer || []);
+    if (data.length < 11 || data[0] !== 0xff || data[1] !== 0xd8) return null;
+    let offset = 2;
+    while (offset + 8 < data.length && data[offset] === 0xff) {
+      const marker = data[offset + 1];
+      const length = (data[offset + 2] << 8) | data[offset + 3];
+      if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+        const height = (data[offset + 5] << 8) | data[offset + 6];
+        const width = (data[offset + 7] << 8) | data[offset + 8];
+        return width && height ? { width, height } : null;
+      }
+      if (length < 2) return null;
+      offset += 2 + length;
+    }
+    return null;
+  } catch (error) {
+    return null;
+  }
+}
+
 function fitJpeg(buffer) {
   try {
-    const decoded = jpeg.decode(buffer, { useTArray: true, formatAsRGBA: true });
+    const size = jpegSize(buffer);
+    if (size && Math.max(size.width, size.height) <= 768) return buffer;
+    const decoded = jpeg.decode(buffer, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024, maxResolutionInMP: 80 });
     const long = Math.max(decoded.width, decoded.height);
     if (long <= 768) return buffer;
     const scale = 768 / long;
