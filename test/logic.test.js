@@ -1274,6 +1274,13 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /Looking at the outfit and a few pieces/);
   assert.match(source, /Tray uses the outfit and leaves your face out/);
   assert.equal(PHRASES.nothingSent, "This photo stayed on this iPhone.");
+  const prohibited = [
+    "You may not add a pornographic image, a sexually explicit image, or any image related to pornography. This is strictly prohibited.",
+    "You are responsible for every photo you add. The owner of Tray is not responsible for a prohibited photo, or for any claim that arises from one."
+  ];
+  [source, fs.readFileSync(path.join(__dirname, "../docs/terms.html"), "utf8"), fs.readFileSync(path.join(__dirname, "../docs/app.js"), "utf8")].forEach((file) => {
+    prohibited.forEach((line) => assert.ok(file.includes(line), line));
+  });
   assert.match(source, /function presentNative/);
   assert.match(source, /afterPrompt\(asked, access\)/);
   assert.match(source, /prepare\(false\)/);

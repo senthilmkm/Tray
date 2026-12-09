@@ -1702,6 +1702,7 @@ function Tray() {
         <Text style={soft}>Three matches come with Tray, once. After that, Tray is $29.99 a year or $4.99 a month.</Text>,
         <Text style={soft}>Payment is charged to your Apple ID. A year or a month renews until you cancel in your Apple ID settings, at least a day before it renews. Your Apple ID is charged for the renewal within the day before it renews.</Text>,
         <Text style={soft}>Your jewelry stays on this iPhone, with the details of each piece. Deleting a saved look, or deleting Tray, does not bring a match back. Restore purchase, in Settings, brings a year or a month back onto this iPhone. When a year or a month ends, your jewelry stays, and Tray chooses on this iPhone until you pay again.</Text>,
+        <Text style={soft}>Use Tray only for jewelry you own and for an outfit you want to match with that jewelry. You may not add a pornographic image, a sexually explicit image, or any image related to pornography. This is strictly prohibited. You are responsible for every photo you add. The owner of Tray is not responsible for a prohibited photo, or for any claim that arises from one.</Text>,
         <Button label="Done" onPress={dismiss} />
       );
     }
