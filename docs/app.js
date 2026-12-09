@@ -23,6 +23,7 @@ const SCREENS = [
   ["Add", "table-found", "Pieces in this photo", "Back → discard. The pieces are not added"],
   ["Add", "camera", "Piece camera", "Back → Add"],
   ["Add", "denied", "Camera denied", "Back → Add"],
+  ["Add", "formats", "File kind", "Back → camera"],
   ["Add", "quality", "Quality warning", "Retake → camera"],
   ["Add", "confirm", "Confirm tags", "Back → discard"],
   ["Add", "discard", "Discard photo", "Discard → jewelry"],
@@ -369,6 +370,17 @@ function screens() {
         <div class="stack">
           <button class="btn" type="button" data-go="denied" data-toast="Opens iPhone Settings">Open Settings</button>
           <button class="btn line" type="button" data-go="confirm">Choose a photo</button>
+        </div>
+      </div>`, null);
+    case "formats":
+      return phone(`<div class="nav">${backBtn("camera")}<span style="width:44px"></span><span style="width:44px"></span></div>
+        <div class="scroll" style="display:flex;flex-direction:column">
+        <p class="word">PHOTO</p>
+        <h1 class="t">Tray cannot use this file.</h1>
+        <p class="lead">Choose a photo in one of these kinds.</p>
+        <p class="fine">JPEG, HEIC, or PNG.</p>
+        <div class="stack">
+          <button class="btn" type="button" data-go="camera">Choose another</button>
         </div>
       </div>`, null);
     case "quality":

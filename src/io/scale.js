@@ -42,7 +42,11 @@ function readTables(data) {
   let restart = 0;
   let offset = 2;
   while (offset + 4 < data.length) {
-    if (data[offset] !== 0xff) return null;
+    if (data[offset] !== 0xff) {
+      const found = seekMarker(data, offset);
+      if (found < 0) return null;
+      offset = found;
+    }
     while (data[offset] === 0xff) offset += 1;
     const marker = data[offset];
     offset += 1;
@@ -60,11 +64,19 @@ function readTables(data) {
       while (at < end) {
         const info = data[at];
         at += 1;
-        if (info >> 4) return null;
+        const wide = info >> 4;
+        if (wide > 1) return null;
         const table = new Uint16Array(64);
-        for (let i = 0; i < 64; i += 1) table[ZIGZAG[i]] = data[at + i];
+        if (!wide) {
+          for (let i = 0; i < 64; i += 1) table[ZIGZAG[i]] = data[at + i];
+          at += 64;
+        } else {
+          for (let i = 0; i < 64; i += 1) {
+            table[ZIGZAG[i]] = (data[at] << 8) | data[at + 1];
+            at += 2;
+          }
+        }
         quant[info & 15] = table;
-        at += 64;
       }
     } else if (marker === 0xc4) {
       let at = start;
@@ -111,6 +123,21 @@ function readTables(data) {
     offset = end;
   }
   return null;
+}
+
+function seekMarker(data, offset) {
+  const limit = Math.min(data.length - 1, offset + 65535);
+  for (let i = offset; i < limit; i += 1) {
+    if (data[i] !== 0xff) continue;
+    let at = i;
+    while (at < limit && data[at] === 0xff) at += 1;
+    const marker = data[at];
+    if (
+      marker === 0xc0 || marker === 0xc4 || marker === 0xda || marker === 0xdb || marker === 0xdd ||
+      marker === 0xfe || (marker >= 0xe0 && marker <= 0xef)
+    ) return i;
+  }
+  return -1;
 }
 
 function Scan(data, offset) {
@@ -279,6 +306,21 @@ function shrink(data) {
   return jpeg.encode({ data: rgba, width, height }, 60).data;
 }
 
+function readyJpeg(buffer) {
+  try {
+    const data = bytesOf(buffer);
+    if (!data || data[0] !== 0xff || data[1] !== 0xd8) return null;
+    const tables = readTables(data);
+    if (!tables || !tables.frame || tables.frame.precision !== 8) return null;
+    const pixels = tables.frame.width * tables.frame.height;
+    if (!pixels || pixels > 80000000) return null;
+    if (pixels <= 1500000) return data;
+    return shrink(data);
+  } catch (error) {
+    return null;
+  }
+}
+
 function scalePhoto(buffer) {
   try {
     const data = bytesOf(buffer);
@@ -289,4 +331,4 @@ function scalePhoto(buffer) {
   }
 }
 
-module.exports = { scalePhoto };
+module.exports = { scalePhoto, readyJpeg };

@@ -8,7 +8,7 @@ const { PAYWALL, PHRASES, visibleCopy, jargonIn } = require("../src/logic/copy")
 const { pagePadding, gridColumns, tileWidth, welcomeFrame, exampleFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows } = require("../src/logic/layout");
 const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay, savedWhen, historyOrder } = require("../src/logic/calendar");
 const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
-const { scalePhoto } = require("../src/io/scale");
+const { scalePhoto, readyJpeg } = require("../src/io/scale");
 const contract = require("../src/logic/contract");
 const crypto = require("crypto");
 const { weightRank, shortlist, choose, replacePiece, describeCombo, swapPiece, changeLine, filterPieces, metalScore } = require("../src/logic/match");
@@ -16,6 +16,7 @@ const allowance = require("../src/logic/allowance");
 const answer = require("../src/logic/answer");
 const storage = require("../src/logic/storage");
 const nav = require("../src/logic/navigate");
+const { photoFileKind } = require("../src/logic/photo");
 
 function piece(id, extra) {
   return Object.assign({
@@ -67,6 +68,8 @@ test("visible words stay plain", () => {
     spoken.forEach((line) => assert.equal(new RegExp("\\b" + word + "\\b", "i").test(line), false, word + " in " + line));
   });
   assert.equal(PHRASES.couldNotRead, "Tray could not read this photo. Type the details, then save.");
+  assert.equal(PHRASES.unsupportedFile, "Tray cannot use this file.");
+  assert.equal(PHRASES.photoFormats, "JPEG, HEIC, or PNG.");
   assert.equal(PHRASES.nameEach, "Name each piece, then save.");
   assert.equal(PHRASES.alreadyThere, "These pieces are already in your jewelry.");
   assert.equal(PHRASES.fromPhoto, "This photo shows the other pieces too.");
@@ -209,6 +212,26 @@ test("a dark frame is not usable and the clothing crop drops the top", () => {
   assert.equal(fitted.height, 2);
 });
 
+test("choose photo keeps a jpeg, an heic photo, or a png", () => {
+  assert.equal(photoFileKind(null), "");
+  assert.equal(photoFileKind({}), "");
+  assert.equal(photoFileKind({ mimeType: "image/jpeg" }), "JPEG");
+  assert.equal(photoFileKind({ mimeType: "image/jpg" }), "JPEG");
+  assert.equal(photoFileKind({ mimeType: "image/jpeg; charset=binary" }), "JPEG");
+  assert.equal(photoFileKind({ mimeType: "image/heic" }), "HEIC");
+  assert.equal(photoFileKind({ mimeType: "image/heif" }), "HEIC");
+  assert.equal(photoFileKind({ mimeType: "image/png" }), "PNG");
+  assert.equal(photoFileKind({ mimeType: "image/gif", fileName: "clip.jpg" }), "other");
+  assert.equal(photoFileKind({ mimeType: "image/webp" }), "other");
+  assert.equal(photoFileKind({ fileName: "Studs.JPEG" }), "JPEG");
+  assert.equal(photoFileKind({ fileName: "studs.jpg" }), "JPEG");
+  assert.equal(photoFileKind({ fileName: "pair.heif" }), "HEIC");
+  assert.equal(photoFileKind({ fileName: "pair.heic" }), "HEIC");
+  assert.equal(photoFileKind({ uri: "file:///tmp/piece.png?token=1" }), "PNG");
+  assert.equal(photoFileKind({ fileName: "notes.txt" }), "other");
+  assert.equal(photoFileKind({ fileName: "no-extension" }), "");
+});
+
 test("a large library photo is scaled before it is read", () => {
   assert.equal(scalePhoto(null), null);
   assert.equal(scalePhoto(Buffer.from("not a photo")), null);
@@ -234,6 +257,21 @@ test("a large library photo is scaled before it is read", () => {
   assert.ok(decoded.data[last] > decoded.data[last + 2]);
   const fitted = fitJpeg(scaled);
   assert.ok(fitted && fitted.length < 400 * 1024);
+  assert.equal(readyJpeg(null), null);
+  assert.equal(readyJpeg(Buffer.from("not a photo")), null);
+  assert.equal(readyJpeg(small), small);
+  const payload = Buffer.from("Exif\0tray");
+  const marker = Buffer.alloc(4 + payload.length);
+  marker[0] = 0xff;
+  marker[1] = 0xe1;
+  marker[2] = (payload.length + 1) >> 8;
+  marker[3] = (payload.length + 1) & 255;
+  payload.copy(marker, 4);
+  const encoded = jpeg.encode({ data: raw, width, height }, 80).data;
+  const shifted = Buffer.concat([encoded.slice(0, 2), marker, encoded.slice(2)]);
+  const recovered = readyJpeg(shifted);
+  const recoveredDecoded = jpeg.decode(recovered, { useTArray: true, formatAsRGBA: true });
+  assert.ok(Math.max(recoveredDecoded.width, recoveredDecoded.height) < 768);
 });
 
 test("the shortlist stays at eight and keeps a light piece, a strong piece, and a partner", () => {
@@ -699,6 +737,10 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "table-tip" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "tip" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "quality" })), "camera");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "formats" })), "camera");
+  state = nav.reduceNav(nav.initialNav(), { type: "go", screen: "formats", formatFrom: "outfit" });
+  assert.equal(state.formatFrom, "outfit");
+  assert.equal(nav.dismissTo(state), "outfit");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage", returnTo: "edit" })), "edit");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage", returnTo: "table-found" })), "table-found");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "storage" })), "confirm");
@@ -1090,6 +1132,12 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /exampleFrame\(width, inset\)/);
   assert.match(source, /options\.base64 = true/);
   assert.match(source, /label="Choose Photo"/);
+  assert.match(source, /onCameraReady/);
+  assert.match(source, /readyJpeg\(/);
+  assert.match(source, /photoFileKind\(asset\)/);
+  assert.match(source, /PHRASES\.photoFormats/);
+  assert.match(source, /fontSize: 13/);
+  assert.match(source, /pictureSize="1280x720"/);
   assert.equal(source.includes('label="Photos"'), false);
   assert.match(source, /modes\.Compatible/);
   assert.match(source, /tray-pick-/);

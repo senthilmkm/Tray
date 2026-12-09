@@ -15,7 +15,8 @@ const { matchesLeftLine } = require("./src/logic/allowance");
 const { describedPiece, readAnswer } = require("./src/logic/answer");
 const { monthGrid, shiftMonth, dayKey, friendlyDay, looksOn, savedWhen, historyOrder } = require("./src/logic/calendar");
 const { inspectJpeg, fitJpeg } = require("./src/logic/frame");
-const { scalePhoto } = require("./src/io/scale");
+const { readyJpeg } = require("./src/io/scale");
+const { photoFileKind } = require("./src/logic/photo");
 const { cleanLine, outfitKey, describeRequestId } = require("./src/logic/contract");
 const { sendCall } = require("./src/io/call");
 const { loadBox, saveBox, keepPhoto, holdFile } = require("./src/io/box");
@@ -64,6 +65,7 @@ function Tray() {
   const [photoHold, setPhotoHold] = useState("");
   const [unread, setUnread] = useState(false);
   const [previewReady, setPreviewReady] = useState(false);
+  const [cameraBlocked, setCameraBlocked] = useState(false);
   const [query, setQuery] = useState("");
   const [chips, setChips] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -82,6 +84,8 @@ function Tray() {
   const photoTicket = useRef(0);
   const photoBusy = useRef(false);
   const preview = useRef(null);
+  const cameraReady = useRef(false);
+  const incoming = useRef(null);
   const swapCategory = useRef("");
   const storageFrom = useRef("confirm");
   const photoSource = useRef("");
@@ -153,7 +157,10 @@ function Tray() {
           const asked = await Camera.requestCameraPermissionsAsync();
           granted = !!(asked && asked.granted);
         }
-        if (!gone) setPreviewReady(granted);
+        if (!gone) {
+          setPreviewReady(granted);
+          if (granted) setCameraBlocked(false);
+        }
       } catch (error) {
         if (!gone) setPreviewReady(false);
       }
@@ -164,6 +171,7 @@ function Tray() {
     }) : null;
     return () => {
       gone = true;
+      cameraReady.current = false;
       if (sub && sub.remove) sub.remove();
     };
   }, [nav.screen]);
@@ -232,25 +240,35 @@ function Tray() {
     setNav((current) => reduceNav(current, { type: "dismiss" }));
   }
 
+  function jpegBytes(base64) {
+    if (!base64 || typeof base64 !== "string") return null;
+    try {
+      const bytes = decode64(base64.replace(/^data:image\/jpeg;base64,/i, ""));
+      if (bytes && bytes[0] === 0xff && bytes[1] === 0xd8) return bytes;
+    } catch (error) {}
+    return null;
+  }
+
   async function readBytes(uri) {
     try {
       const fs = require("expo-file-system");
       if (fs.File) {
         const file = new fs.File(uri);
-        const base64 = await file.base64();
-        if (base64) return decode64(base64);
+        const bytes = jpegBytes(await file.base64());
+        if (bytes) return bytes;
       }
     } catch (error) {}
     const legacy = require("expo-file-system/legacy");
-    const base64 = await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 });
-    return decode64(base64);
+    return jpegBytes(await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 }));
   }
 
-  async function saveJpeg(base64) {
+  async function saveJpeg(bytes) {
     const legacy = require("expo-file-system/legacy");
-    if (!legacy || !legacy.cacheDirectory || !legacy.writeAsStringAsync || !legacy.EncodingType) return "";
+    if (!bytes || !legacy || !legacy.cacheDirectory || !legacy.writeAsStringAsync || !legacy.EncodingType) return "";
+    const encoded = typeof Buffer !== "undefined" ? Buffer.from(bytes).toString("base64") : "";
+    if (!encoded) return "";
     const path = legacy.cacheDirectory + "tray-pick-" + Date.now() + ".jpg";
-    await legacy.writeAsStringAsync(path, base64, { encoding: legacy.EncodingType.Base64 });
+    await legacy.writeAsStringAsync(path, encoded, { encoding: legacy.EncodingType.Base64 });
     return path;
   }
 
@@ -258,12 +276,12 @@ function Tray() {
     const ticket = ++photoTicket.current;
     let tone = "neutral";
     let dark = false;
-    let bytes = null;
+    let bytes = incoming.current;
+    incoming.current = null;
     try {
-      bytes = await readBytes(uri);
-      const smaller = scalePhoto(bytes);
-      if (smaller) bytes = smaller;
-      const inspected = inspectJpeg(bytes);
+      if (!bytes) bytes = await readBytes(uri);
+      bytes = readyJpeg(bytes);
+      const inspected = bytes ? inspectJpeg(bytes) : { ok: false, reason: "bad" };
       if (!inspected.ok && inspected.reason === "dark") dark = true;
       if (inspected.ok) tone = inspected.tone;
     } catch (error) {
@@ -397,6 +415,7 @@ function Tray() {
       if (library) {
         options.mediaTypes = ["images"];
         options.base64 = true;
+        options.quality = 0.35;
         const modes = ImagePicker.UIImagePickerPreferredAssetRepresentationMode;
         if (modes && modes.Compatible) options.preferredAssetRepresentationMode = modes.Compatible;
       }
@@ -405,12 +424,21 @@ function Tray() {
         : await ImagePicker.launchCameraAsync(options);
       if (!result || result.canceled || !result.assets || !result.assets[0]) return "";
       const asset = result.assets[0];
+      if (library && photoFileKind(asset) === "other") {
+        asset.base64 = "";
+        incoming.current = null;
+        return "unsupported";
+      }
       if (asset.base64) {
-        try {
-          const saved = await saveJpeg(asset.base64);
-          asset.base64 = "";
-          if (saved) return saved;
-        } catch (error) {}
+        const fitted = readyJpeg(jpegBytes(asset.base64));
+        asset.base64 = "";
+        if (fitted) {
+          incoming.current = fitted;
+          try {
+            const saved = await saveJpeg(fitted);
+            if (saved) return saved;
+          } catch (error) {}
+        }
       }
       return asset.uri || "";
     } catch (error) {
@@ -434,26 +462,37 @@ function Tray() {
     }
   }
 
+  async function allowCamera() {
+    const Camera = require("expo-camera");
+    const current = await Camera.getCameraPermissionsAsync();
+    if (current && current.granted) return true;
+    if (!current || current.canAskAgain !== false) {
+      const asked = await Camera.requestCameraPermissionsAsync();
+      if (asked && asked.granted) return true;
+    }
+    try { await Linking.openSettings(); } catch (error) {}
+    return false;
+  }
+
+  function onCameraReady() {
+    cameraReady.current = true;
+  }
+
   async function takeFrame(kind) {
     if (photoBusy.current) return;
-    photoBusy.current = true;
+    setCameraBlocked(false);
     setPhotoHold("shutter");
     try {
-      const Camera = require("expo-camera");
-      const current = await Camera.getCameraPermissionsAsync();
-      let granted = !!(current && current.granted);
-      if (!granted && current && current.canAskAgain !== false) {
-        const asked = await Camera.requestCameraPermissionsAsync();
-        granted = !!(asked && asked.granted);
-        if (!granted) return;
-      }
+      const granted = await allowCamera();
+      if (!alive.current) return;
       if (!granted) {
-        Promise.resolve(Linking.openSettings()).catch(() => {});
+        setCameraBlocked(true);
         return;
       }
       setPreviewReady(true);
       const camera = preview.current;
-      if (!camera || !camera.takePictureAsync) return;
+      if (!cameraReady.current || !camera || !camera.takePictureAsync) return;
+      photoBusy.current = true;
       setReading(true);
       const shot = await camera.takePictureAsync({ quality: 0.7 });
       if (shot && shot.uri) await acceptPhoto(kind, shot.uri);
@@ -469,7 +508,11 @@ function Tray() {
     photoKind.current = kind;
     await holdPhoto(library ? "photos" : "shutter", async () => {
       const uri = await chosenUri(library);
-      if (uri) await acceptPhoto(kind, uri);
+      if (uri === "unsupported") {
+        go({ type: "go", screen: "formats", formatFrom: kind === "outfit" ? "outfit" : "camera", fromApp: true });
+        return;
+      }
+      if (uri || incoming.current) await acceptPhoto(kind, uri || "");
     });
   }
 
@@ -886,11 +929,13 @@ function Tray() {
     if (nav.screen === "camera" || nav.screen === "outfit") {
       const outfit = nav.screen === "outfit";
       const kind = outfit ? "outfit" : photoKind.current === "table" ? "table" : "piece";
-      const hint = outfit
-        ? "Step back so the neckline, sleeves, and color show."
-        : kind === "table"
-          ? "Space between each piece. A pair worn together stays together."
-          : "One piece, filling the photo. A pair of earrings is one piece.";
+      const hint = cameraBlocked
+        ? "Tray needs the camera for new photos."
+        : outfit
+          ? "Step back so the neckline, sleeves, and color show."
+          : kind === "table"
+            ? "Space between each piece. A pair worn together stays together."
+            : "One piece, filling the photo. A pair of earrings is one piece.";
       let CameraView = null;
       if (previewReady) {
         try { CameraView = require("expo-camera").CameraView; } catch (error) { CameraView = null; }
@@ -902,7 +947,13 @@ function Tray() {
           </View>
           <View style={{ flex: 1, marginHorizontal: 12, marginBottom: 12, borderRadius: 22, overflow: "hidden", backgroundColor: outfit ? "#1a1614" : "#E7D3A1" }}>
             {CameraView ? (
-              <CameraView ref={preview} style={{ flex: 1 }} facing="back" mode="picture" />
+              <CameraView ref={preview} style={{ flex: 1 }} facing="back" mode="picture" pictureSize="1280x720" onCameraReady={onCameraReady} onMountError={() => {
+                cameraReady.current = false;
+                photoBusy.current = false;
+                setPhotoHold("");
+                setReading(false);
+                if (alive.current) setCameraBlocked(true);
+              }} />
             ) : <View style={{ flex: 1 }} />}
             <View style={{ position: "absolute", top: 14, left: 14, right: 14, backgroundColor: "rgba(251,248,244,0.92)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
               <Text style={{ color: theme.ink, fontSize: 13, lineHeight: 18 }}>{reading ? "Reading this photo." : hint}</Text>
@@ -936,6 +987,17 @@ function Tray() {
           Promise.resolve(Linking.openSettings()).catch(() => setToast("Tray could not open Settings."));
         }} />,
         <Button kind="line" label="Choose a photo" busy={photoHold === "photos"} disabled={reading} onPress={() => pickPhoto(photoKind.current, true)} />
+      );
+    }
+    if (nav.screen === "formats") {
+      const back = nav.formatFrom === "outfit" ? "outfit" : "camera";
+      return page(
+        () => go({ type: "go", screen: back }),
+        <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>PHOTO</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>{PHRASES.unsupportedFile}</Text>,
+        <Text style={soft}>{PHRASES.unsupportedLead}</Text>,
+        <Text style={{ color: theme.soft, fontSize: 13, lineHeight: 18 }}>{PHRASES.photoFormats}</Text>,
+        <Button label="Choose another" busy={photoHold === "photos"} disabled={reading} onPress={() => pickPhoto(photoKind.current, true)} />
       );
     }
     if (nav.screen === "quality") {

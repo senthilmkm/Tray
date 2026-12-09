@@ -9,6 +9,7 @@ function initialNav() {
     shareFrom: "suggestion",
     legalFrom: "settings",
     lookFrom: "looks",
+    formatFrom: "camera",
     dirty: false,
     hasLooks: false,
     toast: ""
@@ -49,6 +50,8 @@ function dismissTo(state) {
       return "add-choice";
     case "quality":
       return "camera";
+    case "formats":
+      return state.formatFrom === "outfit" ? "outfit" : "camera";
     case "confirm":
       return "discard";
     case "storage":
@@ -90,7 +93,7 @@ function matchEntry({ count, disclosure, from }) {
 
 const KNOWN = new Set([
   "welcome", "how", "disclosure", "box", "search", "add-choice", "tip", "table-tip", "table-found", "camera", "denied",
-  "quality", "confirm", "discard", "storage", "piece", "edit", "delete-piece",
+  "quality", "formats", "confirm", "discard", "storage", "piece", "edit", "delete-piece",
   "set", "outfit", "bad", "waiting", "paywall", "suggestion", "offline",
   "looks", "calendar", "look", "delete-look", "share", "settings", "privacy",
   "tips", "copy", "history", "help", "terms", "erase1", "erase2", "lock"
@@ -118,6 +121,7 @@ function reduceNav(state, action) {
       shareFrom: action.shareFrom || state.shareFrom,
       legalFrom: action.legalFrom || state.legalFrom,
       lookFrom: action.lookFrom || state.lookFrom,
+      formatFrom: action.formatFrom || state.formatFrom,
       choosing: action.screen === "waiting",
       dirty: action.dirty === true
     };
