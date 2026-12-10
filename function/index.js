@@ -51,11 +51,22 @@ function readImage(req) {
   return Buffer.alloc(0);
 }
 
+function oneHeader(value) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return String(raw == null ? "" : raw).split(",")[0].trim().toLowerCase();
+}
+
+function headerLength(value) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return String(raw == null ? "" : raw).length;
+}
+
 function readSets(req) {
   const value = req.headers && req.headers["x-tray-sets"];
-  if (!value) return [];
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw) return [];
   try {
-    const parsed = JSON.parse(value);
+    const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
   } catch (error) {
     return [];
@@ -69,6 +80,12 @@ function publicAnswer(decision) {
   if (Array.isArray(decision.ids)) body.ids = decision.ids;
   if (typeof decision.left === "number") body.left = decision.left;
   return body;
+}
+
+function reply(res, body) {
+  const reason = String((body && (body.reason || (body.ok === true ? "ok" : ""))) || "unproven").replace(/[\r\n]/g, " ").trim().slice(0, 80);
+  try { res.set("x-tray-reason", reason || "unproven"); } catch (error) {}
+  res.status(200).json(body);
 }
 
 let database = null;
@@ -241,11 +258,13 @@ async function tray(req, res) {
     image = readImage(req || {});
     const declared = Number(headers["content-length"] || 0);
     if (image.length > MAX_BODY || declared > MAX_BODY) {
-      res.status(200).json({ ok: false, reason: "too-large" });
+      reply(res, { ok: false, reason: "too-large" });
       return;
     }
     const proof = await explainInstall(headers);
     const attested = proven(proof === "ok");
+    const kind = oneHeader(headers["x-tray-kind"]);
+    const sets = readSets(req || {});
     if (!attested) {
       const seen = [
         String(headers["x-tray-assertion"] || "").length,
@@ -253,8 +272,9 @@ async function tray(req, res) {
         String(headers["x-tray-attestation"] || "").length,
         String(headers["x-tray-attest-challenge"] || "").length
       ].join(" ");
+      console.error("choice " + [proof, kind || "empty", sets.length, headerLength(headers["x-tray-device"]), "early"].join(" "));
       if (proof !== "missing") console.error("proof " + proof + " " + seen);
-      res.status(200).json({ ok: false, reason: proof === "missing" ? "unproven" : proof + " " + seen });
+      reply(res, { ok: false, reason: proof === "missing" ? "unproven" : proof + " " + seen });
       return;
     }
     const requestId = String(headers["x-tray-request-id"] || "");
@@ -264,16 +284,17 @@ async function tray(req, res) {
     const pending = attested ? askApple(headers["x-tray-app-user"]) : null;
     let apple = pending && typeof pending.then === "function" ? await pending : pending;
     const paid = apple && (apple.plan === "year" || apple.plan === "month");
-    if (attested && !paid && String(headers["x-tray-kind"] || "") === "match") {
-      const counted = await readDeviceBits(headers["x-tray-device"]);
+    if (attested && !paid && kind === "match") {
+      const deviceHeader = headers["x-tray-device"];
+      const counted = await readDeviceBits(Array.isArray(deviceHeader) ? deviceHeader[0] : deviceHeader);
       if (counted) apple = counted;
     }
     const decision = await run({
-      kind: String(headers["x-tray-kind"] || ""),
-      mode: String(headers["x-tray-mode"] || ""),
+      kind,
+      mode: oneHeader(headers["x-tray-mode"]),
       requestId,
-      tone: String(headers["x-tray-tone"] || ""),
-      sets: readSets(req || {}),
+      tone: oneHeader(headers["x-tray-tone"]),
+      sets,
       image,
       imageCount: image.length ? 1 : 0,
       byteLength: image.length,
@@ -291,10 +312,12 @@ async function tray(req, res) {
       const used = typeof decision.left === "number" ? 3 - decision.left : 3;
       await writeDeviceBits(headers["x-tray-device"], used);
     }
-    res.status(200).json(publicAnswer(decision));
+    const left = apple && typeof apple.freeLeft === "number" ? apple.freeLeft : "none";
+    console.error("choice " + [proof, kind || "empty", sets.length, headerLength(headers["x-tray-device"]), left, decision.ok ? "ok" : (decision.reason || "unproven")].join(" "));
+    reply(res, publicAnswer(decision));
   } catch (error) {
     console.error("proof throw " + (error && error.message ? error.message : "unknown"));
-    res.status(200).json({ ok: false, reason: "unproven" });
+    reply(res, { ok: false, reason: "unproven" });
   } finally {
     dropBuffer(image);
     image = null;
@@ -302,4 +325,4 @@ async function tray(req, res) {
   }
 }
 
-module.exports = { tray, run, publicAnswer, proven, askApple, callRecord, reservationWrite };
+module.exports = { tray, run, publicAnswer, proven, askApple, callRecord, reservationWrite, oneHeader };

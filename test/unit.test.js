@@ -168,8 +168,36 @@ test.describe("unit", { concurrency: false }, () => {
     orphan.remove();
     Tray.state.discardFrom = "confirm";
     Tray.state.screen = "waiting";
+    Tray.state.waitStep = 0;
     assert.match(Tray.screens(), /class="spin"/);
     assert.match(Tray.screens(), /One moment/);
+    assert.match(Tray.screens(), /Looking at the outfit and a few pieces/);
+    assert.doesNotMatch(Tray.screens(), /Stay on this screen/);
+    Tray.state.waitStep = 3;
+    assert.match(Tray.screens(), /Stay on this screen\. The choice appears here/);
+    assert.doesNotMatch(Tray.screens(), /Looking at the outfit and a few pieces/);
+    Tray.state.waitStep = 14;
+    assert.match(Tray.screens(), /The pieces for this outfit are next/);
+    Tray.state.waitStep = 15;
+    assert.match(Tray.screens(), /Looking at the outfit and a few pieces/);
+    assert.deepEqual(Tray.WAIT_LINES, [
+      "Looking at the outfit and a few pieces.",
+      "The color, the neckline, and what you already own.",
+      "One piece, or two that belong together.",
+      "Stay on this screen. The choice appears here.",
+      "The neckline decides how much it can hold.",
+      "A quiet piece when the day is simple.",
+      "A stronger piece when the outfit asks for it.",
+      "Earrings first. Then the neck, if it is open.",
+      "Only pieces you have already saved.",
+      "Two pieces only when they are different kinds.",
+      "A small pair can be enough.",
+      "The cloth and the light choose with you.",
+      "This screen stays until the choice is ready.",
+      "Nothing is saved until you keep the look.",
+      "The pieces for this outfit are next."
+    ]);
+    Tray.state.waitStep = 0;
     assert.doesNotMatch(Tray.screens(), /match left/);
     Tray.state.screen = "suggestion";
     assert.match(Tray.screens(), /Chosen for this outfit/);

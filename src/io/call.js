@@ -47,6 +47,39 @@ async function appUserId() {
   }
 }
 
+function headerReason(headers) {
+  if (!headers) return "";
+  let value = "";
+  if (typeof headers.get === "function") value = headers.get("x-tray-reason");
+  else {
+    const key = Object.keys(headers).find((item) => String(item).toLowerCase() === "x-tray-reason");
+    value = key ? headers[key] : "";
+  }
+  const raw = Array.isArray(value) ? value[0] : value;
+  return String(raw || "").split(",")[0].trim().toLowerCase();
+}
+
+function withHeader(parsed, headers) {
+  const reason = headerReason(headers);
+  if (!reason || (parsed && parsed.ok === true) || (parsed && parsed.reason)) return parsed;
+  return Object.assign({}, parsed || {}, { ok: false, reason });
+}
+
+async function readResponse(response) {
+  let parsed = null;
+  try {
+    if (response && typeof response.text === "function") {
+      const text = await response.text();
+      parsed = text ? JSON.parse(text) : null;
+    } else if (response && typeof response.json === "function") {
+      parsed = await response.json();
+    }
+  } catch (error) {
+    parsed = null;
+  }
+  return readAnswer(withHeader(parsed, response && response.headers));
+}
+
 async function postFromFile(bytes, headers) {
   let legacy = null;
   try {
@@ -75,7 +108,8 @@ async function postFromFile(bytes, headers) {
       parsed = null;
     }
     const status = result && Number(result.status);
-    if (status >= 200 && status < 300 && parsed) return readAnswer(parsed);
+    const answered = withHeader(parsed, result && result.headers);
+    if (status >= 200 && status < 300 && (parsed || headerReason(result && result.headers))) return readAnswer(answered);
     return null;
   } catch (error) {
     return null;
@@ -95,13 +129,7 @@ async function postFromFetch(bytes, headers) {
       body: requestBody(bytes),
       signal: controller ? controller.signal : undefined
     });
-    let parsed = null;
-    try {
-      parsed = await response.json();
-    } catch (error) {
-      parsed = null;
-    }
-    return readAnswer(parsed);
+    return readResponse(response);
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -147,13 +175,24 @@ function noteAnswer(answer, proof, bytes, error) {
   return answer;
 }
 
+function matchSets(sets) {
+  return (sets || []).slice(0, 8).map((set) => ({
+    id: set && set.id,
+    category: set && set.category,
+    metal: set && set.metal,
+    weight: set && set.weight,
+    line: set && (set.line || set.name || "")
+  }));
+}
+
 async function sendCall({ kind, mode, bytes, sets, tone }) {
   if (!bytes || !bytes.length) {
     const answer = readAnswer(null);
     answer.detail = "No JPEG bytes to send.";
     return noteAnswer(answer, null, null, null);
   }
-  const requestId = kind === "describe" ? describeRequestId(bytes) : outfitKey(bytes, sets || []);
+  const listed = kind === "describe" ? (sets || []).slice(0, 8) : matchSets(sets);
+  const requestId = kind === "describe" ? describeRequestId(bytes) : outfitKey(bytes, listed);
   const proof = await proofHeaders(requestId);
   const headers = {
     "Content-Type": "image/jpeg",
@@ -161,7 +200,7 @@ async function sendCall({ kind, mode, bytes, sets, tone }) {
     "x-tray-mode": mode || "",
     "x-tray-request-id": requestId,
     "x-tray-tone": tone || "",
-    "x-tray-sets": JSON.stringify((sets || []).slice(0, 8)),
+    "x-tray-sets": JSON.stringify(listed),
     "x-tray-app-user": await appUserId(),
     "x-tray-assertion": proof["x-tray-assertion"],
     "x-tray-key-id": proof["x-tray-key-id"],
@@ -178,4 +217,4 @@ async function sendCall({ kind, mode, bytes, sets, tone }) {
   }
 }
 
-module.exports = { sendCall, encode64, CALL_URL };
+module.exports = { sendCall, encode64, CALL_URL, headerReason };

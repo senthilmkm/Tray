@@ -78,8 +78,30 @@ const initialState = {
   calMonth: 11,
   storePair: "",
   look: "western",
-  discardFrom: "confirm"
+  discardFrom: "confirm",
+  waitStep: 0
 };
+const WAIT_LINES = [
+  "Looking at the outfit and a few pieces.",
+  "The color, the neckline, and what you already own.",
+  "One piece, or two that belong together.",
+  "Stay on this screen. The choice appears here.",
+  "The neckline decides how much it can hold.",
+  "A quiet piece when the day is simple.",
+  "A stronger piece when the outfit asks for it.",
+  "Earrings first. Then the neck, if it is open.",
+  "Only pieces you have already saved.",
+  "Two pieces only when they are different kinds.",
+  "A small pair can be enough.",
+  "The cloth and the light choose with you.",
+  "This screen stays until the choice is ready.",
+  "Nothing is saved until you keep the look.",
+  "The pieces for this outfit are next."
+];
+function waitSentence() {
+  const step = Math.abs(Math.floor(Number(state.waitStep)) || 0) % WAIT_LINES.length;
+  return WAIT_LINES[step];
+}
 const state = Object.assign({}, initialState);
 function reset() {
   clearTimeout(waitTimer);
@@ -511,7 +533,7 @@ function screens() {
         <div class="wait-mid">
           <div class="spin" aria-hidden="true"></div>
           <h1 class="t">One moment.</h1>
-          <p class="lead">Looking at the outfit and a few pieces.</p>
+          <p class="lead">${waitSentence()}</p>
         </div>
         <div class="stack">
           <button class="btn ghost" type="button" data-go="box">Cancel</button>
@@ -1001,5 +1023,7 @@ globalThis.Tray = {
   renderAll,
   fit,
   boot,
-  reset
+  reset,
+  WAIT_LINES,
+  waitSentence
 };

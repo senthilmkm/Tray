@@ -4,7 +4,7 @@ const path = require("path");
 const test = require("node:test");
 const jpeg = require("jpeg-js");
 const { HELP } = require("../src/logic/help");
-const { PAYWALL, PHRASES, visibleCopy, jargonIn } = require("../src/logic/copy");
+const { PAYWALL, PHRASES, WAITING, visibleCopy, jargonIn } = require("../src/logic/copy");
 const { pagePadding, gridColumns, tileWidth, welcomeFrame, exampleFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows } = require("../src/logic/layout");
 const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay, savedWhen, historyOrder } = require("../src/logic/calendar");
 const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
@@ -1058,6 +1058,10 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
   const entry = require("../function");
   assert.equal(entry.proven(), false);
   assert.equal(entry.askApple(), null);
+  assert.equal(entry.oneHeader("match, match"), "match");
+  assert.equal(entry.oneHeader(["Match"]), "match");
+  assert.equal(entry.oneHeader(""), "");
+  assert.equal(entry.oneHeader(null), "");
   let body = null;
   const res = {
     status(code) {
@@ -1254,8 +1258,10 @@ test("a signed proof opens the gate and a replay does not", async () => {
   const source = fs.readFileSync(path.join(__dirname, "../function/index.js"), "utf8");
   assert.match(source, /explainInstall\(headers\)/);
   assert.match(source, /proven\(proof === "ok"\)/);
-  assert.match(source, /readDeviceBits\(headers\["x-tray-device"\]\)/);
+  assert.match(source, /readDeviceBits\(Array\.isArray\(deviceHeader\) \? deviceHeader\[0\] : deviceHeader\)/);
+  assert.match(source, /headers\["x-tray-device"\]/);
   assert.match(source, /hold: holdReservation/);
+  assert.match(source, /x-tray-reason/);
   assert.match(source, /photoField\(data\)/);
   assert.match(source, /collection\("allowance"\)\.doc\(docId\(identity\)\)/);
   assert.equal(apple.docId("a/b+c=").indexOf("/"), -1);
@@ -1357,19 +1363,30 @@ test("the phone posts the fitted jpeg once and retries a reserved call with the 
   const previous = global.fetch;
   const seen = [];
   global.fetch = async (url, options) => {
-    seen.push({ url, kind: options.headers["x-tray-kind"], id: options.headers["x-tray-request-id"], bytes: options.body.length });
+    seen.push({ url, kind: options.headers["x-tray-kind"], id: options.headers["x-tray-request-id"], bytes: options.body.length, sets: options.headers["x-tray-sets"] });
     return {
       json: async () => ({ ok: false, reason: seen.length === 1 ? "reserved" : "unproven" })
     };
   };
   try {
-    const answer = await call.sendCall({ kind: "match", bytes: Buffer.from("jpeg"), sets: [{ id: "a" }], tone: "warm" });
+    const answer = await call.sendCall({ kind: "match", bytes: Buffer.from("jpeg"), sets: [{ id: "a", photo: "file://piece.jpg", category: "Earrings", line: "studs" }], tone: "warm" });
     assert.equal(answer.reason, "unproven");
     assert.equal(seen.length, 2);
+    assert.equal(seen[0].sets.includes("photo"), false);
+    assert.equal(seen[0].sets.includes("studs"), true);
     assert.equal(seen[0].url, call.CALL_URL);
     assert.equal(seen[0].kind, "match");
     assert.equal(seen[0].bytes, 4);
     assert.equal(seen[1].id, seen[0].id);
+    global.fetch = async () => ({
+      headers: { get: (name) => (name === "x-tray-reason" ? "denied" : "") },
+      text: async () => ""
+    });
+    assert.equal((await call.sendCall({ kind: "match", bytes: Buffer.from("jpeg"), sets: [{ id: "a" }] })).reason, "denied");
+    global.fetch = async () => ({ text: async () => "{\"ok\":false,\"reason\":\"denied\"}" });
+    assert.equal((await call.sendCall({ kind: "match", bytes: Buffer.from("jpeg"), sets: [{ id: "a" }] })).reason, "denied");
+    assert.equal(call.headerReason({ "X-Tray-Reason": "Denied" }), "denied");
+    assert.equal(call.headerReason(null), "");
     global.fetch = async () => { throw new Error("down"); };
     assert.equal((await call.sendCall({ kind: "describe", bytes: Buffer.from("jpeg") })).reason, "unproven");
     assert.equal((await call.sendCall({ kind: "describe", bytes: null })).reason, "unproven");
@@ -1430,7 +1447,28 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, />Search</);
   assert.equal(source.includes("⌕"), false);
   assert.match(source, /Hide details/);
-  assert.match(source, /Looking at the outfit and a few pieces/);
+  assert.equal(WAITING.length >= 15, true);
+  assert.deepEqual(WAITING, [
+    "Looking at the outfit and a few pieces.",
+    "The color, the neckline, and what you already own.",
+    "One piece, or two that belong together.",
+    "Stay on this screen. The choice appears here.",
+    "The neckline decides how much it can hold.",
+    "A quiet piece when the day is simple.",
+    "A stronger piece when the outfit asks for it.",
+    "Earrings first. Then the neck, if it is open.",
+    "Only pieces you have already saved.",
+    "Two pieces only when they are different kinds.",
+    "A small pair can be enough.",
+    "The cloth and the light choose with you.",
+    "This screen stays until the choice is ready.",
+    "Nothing is saved until you keep the look.",
+    "The pieces for this outfit are next."
+  ]);
+  assert.match(source, /setWaitLine\(\(current\) => \(current \+ 1\) % WAITING\.length\)/);
+  assert.match(source, /toLowerCase\(\) === "denied"/);
+  assert.match(source, /screen: "paywall", paywallFrom: "match", fromApp: true/);
+  assert.match(source, /WAITING\[waitLine\]/);
   assert.match(source, /Tray uses the outfit and leaves your face out/);
   assert.equal(PHRASES.nothingSent, "This photo stayed on this iPhone.");
   const prohibited = [

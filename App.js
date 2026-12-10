@@ -9,7 +9,7 @@ const { initialNav, reduceNav, tabsVisible, pieceExit, matchEntry, linkScreen, n
 const { allowPress, tileWidth, markNavigation, pieceCountLine, welcomeFrame, exampleFrame } = require("./src/logic/layout");
 const { sheetGap, afterPrompt } = require("./src/logic/present");
 const { HELP } = require("./src/logic/help");
-const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT } = require("./src/logic/copy");
+const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT, WAITING } = require("./src/logic/copy");
 const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece, alreadyAdded } = require("./src/logic/storage");
 const { shortlist, choose, describeCombo, swapPiece, filterPieces, changeLine } = require("./src/logic/match");
 const { matchesLeftLine } = require("./src/logic/allowance");
@@ -98,6 +98,16 @@ function Tray() {
   const nativeClosed = useRef(0);
   const faultRef = useRef("");
   const [hold, setHold] = useState("");
+  const [waitLine, setWaitLine] = useState(0);
+
+  useEffect(() => {
+    if (nav.screen !== "waiting") return undefined;
+    setWaitLine(0);
+    const timer = setInterval(() => {
+      setWaitLine((current) => (current + 1) % WAITING.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [nav.screen]);
 
   useEffect(() => {
     alive.current = true;
@@ -673,12 +683,9 @@ function Tray() {
       });
       return;
     }
-    if (answer.reason === "denied") {
+    if (String(answer.reason || "").trim().toLowerCase() === "denied") {
       setCombo(result);
-      setNav((current) => {
-        if (!current.choosing || current.waitToken !== token) return current;
-        return reduceNav(current, { type: "go", screen: "paywall", paywallFrom: "match" });
-      });
+      apply({ type: "go", screen: "paywall", paywallFrom: "match", fromApp: true });
       return;
     }
     setCombo(result);
@@ -1338,7 +1345,7 @@ function Tray() {
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: pad }}>
             <Spinner size="large" />
             <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 16, textAlign: "center" }]}>One moment.</Text>
-            <Text style={[soft, { marginTop: 8, textAlign: "center" }]}>Looking at the outfit and a few pieces.</Text>
+            <Text accessibilityLiveRegion="polite" style={[soft, { marginTop: 8, textAlign: "center" }]}>{WAITING[waitLine] || WAITING[0]}</Text>
           </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 16 }}>
             <Button kind="ghost" label="Cancel" onPress={dismiss} />

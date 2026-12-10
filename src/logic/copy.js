@@ -49,6 +49,24 @@ const WEIGHT_LABELS = {
 
 const WEIGHT_HINT = "Fine is small. Simple is for most days. Celebration is dressy. Bold is the one people notice.";
 
+const WAITING = [
+  "Looking at the outfit and a few pieces.",
+  "The color, the neckline, and what you already own.",
+  "One piece, or two that belong together.",
+  "Stay on this screen. The choice appears here.",
+  "The neckline decides how much it can hold.",
+  "A quiet piece when the day is simple.",
+  "A stronger piece when the outfit asks for it.",
+  "Earrings first. Then the neck, if it is open.",
+  "Only pieces you have already saved.",
+  "Two pieces only when they are different kinds.",
+  "A small pair can be enough.",
+  "The cloth and the light choose with you.",
+  "This screen stays until the choice is ready.",
+  "Nothing is saved until you keep the look.",
+  "The pieces for this outfit are next."
+];
+
 const BANNED = [
   "gemini",
   "server",
@@ -65,7 +83,7 @@ const BANNED = [
 
 function visibleCopy() {
   return [PAYWALL.title, PAYWALL.lead, PAYWALL.once, PAYWALL.renew, PAYWALL.year, PAYWALL.month, PAYWALL.restore, PAYWALL.later, WEIGHT_HINT]
-    .concat(Object.values(PHRASES), Object.values(WEIGHT_LABELS));
+    .concat(Object.values(PHRASES), Object.values(WEIGHT_LABELS), WAITING);
 }
 
 function jargonIn(text) {
@@ -73,4 +91,4 @@ function jargonIn(text) {
   return BANNED.filter((word) => new RegExp("\\b" + word + "\\b", "i").test(value));
 }
 
-module.exports = { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT, BANNED, visibleCopy, jargonIn };
+module.exports = { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT, WAITING, BANNED, visibleCopy, jargonIn };
