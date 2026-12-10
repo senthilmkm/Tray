@@ -393,32 +393,59 @@ function usedFromBits(bit0, bit1) {
   return 0;
 }
 
+function normalizeDeviceToken(value) {
+  return String(value || "").replace(/[\r\n\t]/g, "").trim().replace(/ /g, "+");
+}
+
 function missingBitState(text) {
   const line = String(text || "").trim().toLowerCase();
   if (!line || line.length > 80) return false;
   return line.indexOf("failed to find bit state") !== -1 || line.indexOf("bit state not found") !== -1;
 }
 
+function bitsFromText(text, ok) {
+  const line = String(text || "").trim();
+  if (missingBitState(line)) return { freeLeft: 3 };
+  if (ok !== true) return null;
+  if (!line) return { freeLeft: 3 };
+  let body = null;
+  try {
+    body = JSON.parse(line);
+  } catch (error) {
+    return null;
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body) || body.error) return null;
+  if (!("bit0" in body) && !("bit1" in body)) {
+    return Object.keys(body).length ? null : { freeLeft: 3 };
+  }
+  return { freeLeft: 3 - usedFromBits(body.bit0 === true, body.bit1 === true) };
+}
+
 async function readDeviceBits(token) {
-  if (!deviceCheckReady() || !token) return null;
+  const ready = normalizeDeviceToken(token);
+  if (!deviceCheckReady() || !ready) {
+    if (deviceCheckReady() && !ready) console.error("bits 0 empty");
+    return null;
+  }
   try {
     const response = await fetch("https://api.devicecheck.apple.com/v1/query_two_bits", {
       method: "POST",
       headers: { Authorization: "Bearer " + signAppleJwt(), "Content-Type": "application/json" },
       body: JSON.stringify({
-        device_token: String(token),
+        device_token: ready,
         timestamp: Date.now(),
         transaction_id: "tray-read-" + Date.now()
       })
     });
-    if (!response.ok) return null;
     const text = await response.text();
-    if (missingBitState(text)) return { freeLeft: 3 };
-    const body = JSON.parse(text);
-    const bit0 = !!(body && body.bit0 === true);
-    const bit1 = !!(body && body.bit1 === true);
-    return { freeLeft: 3 - usedFromBits(bit0, bit1) };
+    const counted = bitsFromText(text, response.ok === true);
+    if (counted) return counted;
+    const status = Number(response.status) || (response.ok ? 200 : 0);
+    const note = String(text || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    console.error("bits " + ready.length + " " + status + " " + note);
+    return null;
   } catch (error) {
+    console.error("bits " + ready.length + " throw");
     return null;
   }
 }

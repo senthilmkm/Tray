@@ -1146,6 +1146,43 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
     assert.equal(await apple.readDeviceBits(""), null);
     global.fetch = async () => ({ ok: true, text: async () => { throw new Error("down"); } });
     assert.equal(await apple.readDeviceBits("token"), null);
+    global.fetch = async () => ({ ok: true, status: 200, text: async () => "  " });
+    assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 3 });
+    global.fetch = async () => ({ ok: false, status: 400, text: async () => "Failed to find bit state" });
+    assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 3 });
+    let posted = "";
+    global.fetch = async (_url, options) => {
+      posted = JSON.parse(options.body).device_token;
+      return { ok: false, status: 400, text: async () => "Missing or incorrectly formatted device token payload" };
+    };
+    assert.equal(await apple.readDeviceBits("ab cd/ef"), null);
+    assert.equal(posted, "ab+cd/ef");
+    global.fetch = async (_url, options) => {
+      posted = JSON.parse(options.body).device_token;
+      return { ok: true, status: 200, text: async () => "Failed to find bit state" };
+    };
+    const counted = await apple.readDeviceBits("ab cd");
+    assert.equal(posted, "ab+cd");
+    assert.deepEqual(counted, { freeLeft: 3 });
+    const opened = await contract.run({
+      attested: true,
+      armed: true,
+      imageCount: 1,
+      byteLength: 20,
+      now: Date.now(),
+      kind: "match",
+      requestId: "match-1",
+      sets: [{ id: "a", category: "Earrings", metal: "Gold", weight: "Everyday", line: "small studs" }],
+      apple: counted,
+      hold: async () => null,
+      vertex: async (input) => {
+        assert.equal(input.kind, "match");
+        return { ids: ["a"] };
+      }
+    });
+    assert.equal(opened.ok, true);
+    assert.deepEqual(opened.ids, ["a"]);
+    assert.equal(opened.left, 2);
     assert.equal(await apple.writeDeviceBits("token", 1), true);
     assert.equal(await apple.writeDeviceBits("token", 0), true);
     assert.equal(await apple.writeDeviceBits("token", 3), true);
