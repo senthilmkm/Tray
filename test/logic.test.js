@@ -69,6 +69,11 @@ test("visible words stay plain", () => {
     spoken.forEach((line) => assert.equal(new RegExp("\\b" + word + "\\b", "i").test(line), false, word + " in " + line));
   });
   assert.equal(PHRASES.couldNotRead, "Tray could not read this photo. Type the details, then save.");
+  assert.equal(PHRASES.readPhoto, "Read from this photo. Name, category, metal, and how it looks are filled in. Change any of them, then save.");
+  assert.equal(PHRASES.chosen, "Chosen for this outfit.");
+  assert.match(fs.readFileSync(path.join(__dirname, "../App.js"), "utf8"), /PHRASES\.readPhoto/);
+  assert.match(fs.readFileSync(path.join(__dirname, "../App.js"), "utf8"), /PHRASES\.chosen/);
+  assert.match(fs.readFileSync(path.join(__dirname, "../docs/app.js"), "utf8"), /Read from this photo\. Name, category, metal, and how it looks are filled in/);
   assert.equal(PHRASES.unsupportedFile, "Tray cannot use this file.");
   assert.equal(PHRASES.photoFormats, "JPEG, HEIC, or PNG.");
   assert.equal(PHRASES.nameEach, "Name each piece, then save.");
@@ -1203,6 +1208,8 @@ test("a signed proof opens the gate and a replay does not", async () => {
   assert.match(source, /readDeviceBits\(headers\["x-tray-device"\]\)/);
   assert.match(source, /hold: holdReservation/);
   assert.match(source, /photoField\(data\)/);
+  assert.match(source, /collection\("allowance"\)\.doc\(docId\(identity\)\)/);
+  assert.equal(apple.docId("a/b+c=").indexOf("/"), -1);
   assert.doesNotMatch(source, /@google-cloud\/storage/);
   const fresh = entry.reservationWrite(null, 2);
   assert.equal(fresh.write, true);
@@ -1225,7 +1232,8 @@ test("a signed proof opens the gate and a replay does not", async () => {
   counter.writeUInt32BE(1);
   const auth = Buffer.concat([rp, Buffer.from([0x05]), counter]);
   const client = crypto.createHash("sha256").update(requestId).digest();
-  const signature = crypto.sign("sha256", Buffer.concat([auth, client]), { key: privateKey, dsaEncoding: "ieee-p1363" });
+  const signed = crypto.createHash("sha256").update(Buffer.concat([auth, client])).digest();
+  const signature = crypto.sign("sha256", signed, { key: privateKey, dsaEncoding: "ieee-p1363" });
   const broken = Buffer.from(signature);
   broken[0] ^= 1;
   const headersFor = (sig, id) => ({
@@ -1248,6 +1256,35 @@ test("a signed proof opens the gate and a replay does not", async () => {
     assert.equal(await apple.confirmInstall(headersFor(signature, "other-photo")), false);
     assert.equal(await apple.confirmInstall(headersFor(signature, requestId)), true);
     assert.equal(await apple.confirmInstall(headersFor(signature, requestId)), false);
+    const deviceCounter = Buffer.alloc(4);
+    deviceCounter.writeUInt32BE(1);
+    const deviceAuth = Buffer.concat([rp, Buffer.from([0x45]), deviceCounter]);
+    const deviceId = "photo-device";
+    const deviceClient = crypto.createHash("sha256").update(deviceId).digest();
+    const deviceNonce = crypto.createHash("sha256").update(Buffer.concat([deviceAuth, deviceClient])).digest();
+    const deviceSig = crypto.sign("sha256", deviceNonce, { key: privateKey, dsaEncoding: "ieee-p1363" });
+    apple.noteKey("device-key", publicKey.export({ type: "spki", format: "pem" }), 0);
+    const deviceHeaders = {
+      "x-tray-assertion": cborMap([["signature", cborBytes(deviceSig)], ["authenticatorData", cborBytes(deviceAuth)]]).toString("base64"),
+      "x-tray-key-id": "device-key",
+      "x-tray-request-id": deviceId
+    };
+    assert.equal(deviceAuth.length, 37);
+    assert.equal(await apple.explainInstall(deviceHeaders), "ok");
+    const derCounter = Buffer.alloc(4);
+    derCounter.writeUInt32BE(1);
+    const derAuth = Buffer.concat([rp, Buffer.from([0x05]), derCounter]);
+    const derId = "photo-der";
+    const derClient = crypto.createHash("sha256").update(derId).digest();
+    const derNonce = crypto.createHash("sha256").update(Buffer.concat([derAuth, derClient])).digest();
+    const derSig = crypto.sign("sha256", derNonce, privateKey);
+    apple.noteKey("der-key", publicKey.export({ type: "spki", format: "pem" }), 0);
+    assert.equal(derSig[0], 0x30);
+    assert.equal(await apple.confirmInstall({
+      "x-tray-assertion": cborMap([["signature", cborBytes(derSig)], ["authenticatorData", cborBytes(derAuth)]]).toString("base64"),
+      "x-tray-key-id": "der-key",
+      "x-tray-request-id": derId
+    }), true);
   } finally {
     apple.resetAttest();
     delete process.env.APPLE_TEAM_ID;

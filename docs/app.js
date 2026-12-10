@@ -333,7 +333,7 @@ function screens() {
       return phone(`<div class="nav">${backBtn("discard")}<h2>Pieces</h2><span style="width:44px"></span></div>
         <div class="scroll">
           <img class="example" src="../assets/arrange-all.jpg" alt="Pieces spaced on a plain table, in clear daylight">
-          <p class="lead">Name each piece in this photo.</p>
+          <p class="lead">Read from this photo. Name, category, metal, and how it looks are filled in. Change any of them, then save.</p>
           ${foundPiece("Small gold studs", "Earrings", "Gold", "Simple")}
           ${foundPiece("Gold hoops", "Earrings", "Gold", "Simple")}
           ${foundPiece("Silver hoops", "Earrings", "Silver", "Simple")}
@@ -402,6 +402,7 @@ function screens() {
     case "confirm":
       return phone(`<div class="nav">${backBtn("discard")}<h2>Save piece</h2><span style="width:44px"></span></div>
         <div class="scroll">
+          <div class="banner">Read from this photo. Name, category, metal, and how it looks are filled in. Change any of them, then save.<br><b>Earrings · Gold · Simple</b></div>
           <div class="field"><label>Name</label><input placeholder="Studs, a chain, a ring" value="Small gold studs"></div>
           <div class="field"><label>Note</label><input value=""></div>
           <div class="field"><label>Category</label><div class="opts"><button class="mini on" type="button" data-pick="one">Earrings</button><button class="mini" type="button" data-pick="one">Necklace</button><button class="mini" type="button" data-pick="one">Bangles</button><button class="mini" type="button" data-pick="one">Ring</button><button class="mini" type="button" data-pick="one">Nose pin</button></div></div>
@@ -531,17 +532,16 @@ function screens() {
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
           ${state.screen === "offline" ? `<div class="banner">Chosen from your jewelry. This does not use a match.</div>` : ""}
-          ${state.screen === "suggestion" && !state.plan ? `<div class="banner">${leftLine(state.freeLeft)}</div>` : ""}
-          <div class="silk" style="background-image:url('../assets/outfit-western.jpg')"></div>
+          <div class="silk" style="height:240px;background-image:url('../assets/outfit-western.jpg')"></div>
           <p class="meta">For this outfit.</p>
+          ${state.screen === "suggestion" ? `<div class="ready">Chosen for this outfit.<b>${first.name} and ${second.name}</b></div>` : ""}
           <div class="pair">${tile(first, "stay")}${tile(second, "stay")}</div>
           <p class="reason">${reason}</p>
+          ${state.screen === "suggestion" && !state.plan ? `<p class="meta">${leftLine(state.freeLeft)}</p>` : ""}
           ${state.boxCount > 1 ? other : ""}
           <div style="height:12px"></div>
-          <div class="row-actions">
-            <button class="btn" type="button" data-save="1">Save this look</button>
-            ${state.boxCount > 1 ? `<button class="btn line" type="button" data-go="swap">Choose a different piece</button>` : ""}
-          </div>
+          <button class="btn" type="button" data-save="1">Save this look</button>
+          ${state.boxCount > 1 ? `<button class="btn line" type="button" data-go="swap">Choose a different piece</button>` : ""}
         </div>`, null);
     }
     case "swap": {

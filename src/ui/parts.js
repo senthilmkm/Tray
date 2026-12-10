@@ -125,8 +125,8 @@ function Tabs({ current, onTab }) {
 function Chip({ label, on, onPress }) {
   return (
     <Tap label={label} onPress={onPress} style={{ marginRight: 8, marginBottom: 8 }}>
-      <View style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 16, backgroundColor: on ? theme.blush : theme.paper, borderWidth: 1, borderColor: theme.line, justifyContent: "center" }}>
-        <Text style={{ color: theme.ink }}>{label}</Text>
+      <View style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 16, backgroundColor: on ? theme.blush : theme.paper, borderWidth: on ? 1.5 : 1, borderColor: on ? theme.gold : theme.line, justifyContent: "center" }}>
+        <Text style={{ color: theme.ink, fontWeight: on ? "600" : "400" }}>{label}</Text>
       </View>
     </Tap>
   );

@@ -1035,11 +1035,11 @@ function Tray() {
           }} />
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
-          {unread ? <Banner text={PHRASES.couldNotRead} /> : null}
+          {unread ? <Banner text={PHRASES.couldNotRead} /> : <ReadNote text={PHRASES.readPhoto} />}
+          {unread ? <Text style={soft}>Name each piece in this photo.</Text> : null}
           {draft && draft.uri ? (
             <Image source={{ uri: draft.uri }} style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: 18, backgroundColor: "#F7F1E8", marginBottom: 12 }} />
           ) : null}
-          <Text style={soft}>Name each piece in this photo.</Text>
           {foundSets.map((item) => (
             <View key={item.key} style={{ marginTop: 8 }}>
               <Field label="Name" placeholder="Studs, a chain, a ring" value={item.name} onChange={(name) => setFoundSets((rows) => rows.map((row) => row.key === item.key ? Object.assign({}, row, { name }) : row))} />
@@ -1176,6 +1176,12 @@ function Tray() {
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
           {!editing && unread ? <Banner text={PHRASES.couldNotRead} /> : null}
+          {!editing && !unread ? (
+            <ReadNote text={PHRASES.readPhoto} detail={[edit.category, edit.metal, WEIGHT_LABELS[edit.weight] || edit.weight].filter(Boolean).join(" · ")} />
+          ) : null}
+          {!editing && draft && draft.uri ? (
+            <Image source={{ uri: draft.uri }} style={{ width: "100%", aspectRatio: 1, borderRadius: 18, backgroundColor: "#F7F1E8", marginBottom: 4 }} />
+          ) : null}
           <Field label="Name" placeholder={editing ? "" : "Studs, a chain, a ring"} value={edit.name} onChange={(name) => setEdit(Object.assign({}, edit, { name, dirty: true }))} />
           <Field label="Note" value={edit.note} onChange={(note) => setEdit(Object.assign({}, edit, { note, dirty: true }))} />
           <Choice label="Category" values={CATEGORIES} selected={edit.category} onPick={(category) => setEdit(Object.assign({}, edit, { category, dirty: true }))} />
@@ -1387,38 +1393,37 @@ function Tray() {
           </View>
           <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 24 }}>
             {nav.screen === "offline" ? <Banner text={PHRASES.onPhone + " " + PHRASES.onPhoneDetail} /> : null}
-            {nav.screen === "suggestion" && !data.plan && typeof matchesLeft === "number" ? <Banner text={matchesLeftLine(matchesLeft)} /> : null}
             {draft && draft.uri ? (
               <View>
-                <Image source={{ uri: draft.uri }} style={{ width: "100%", height: 168, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }} />
+                <Image source={{ uri: draft.uri }} style={{ width: "100%", height: 240, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }} />
                 <Text style={soft}>For this outfit.</Text>
               </View>
             ) : null}
+            {nav.screen === "suggestion" ? (
+              <ReadNote text={PHRASES.chosen} detail={shown.pieces.map((item) => item.name).filter(Boolean).join(" and ")} />
+            ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
               {shown.pieces.map((item) => (
-                <PieceTile key={item.id} piece={item} width={tileWidth(width, 2)} onPress={() => {
+                <PieceTile key={item.id} piece={item} width={tileWidth(width, shown.pieces.length > 1 ? 2 : 1)} onPress={() => {
                   setSelectedId(item.id);
                   go({ type: "go", screen: "piece", returnTo: nav.screen });
                 }} />
               ))}
             </View>
-            <Text style={[soft, { marginVertical: 8 }]}>{shown.sentence}</Text>
+            <Text style={[serif, { fontSize: 22, lineHeight: 30, marginTop: 14 }]}>{shown.sentence}</Text>
+            {nav.screen === "suggestion" && !data.plan && typeof matchesLeft === "number" ? (
+              <Text style={[soft, { marginTop: 8 }]}>{matchesLeftLine(matchesLeft)}</Text>
+            ) : null}
             {shown.alt ? (
               <Button kind="line" label={"Wear the " + shown.alt[0].name + " instead"} onPress={() => setCombo(Object.assign({}, shown, { pieces: shown.alt, alt: shown.pieces, sentence: describeCombo(shown.alt, draft && draft.tone) }))} />
             ) : null}
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Button label="Save this look" onPress={saveCurrentLook} />
-              </View>
-              {change ? (
-                <View style={{ flex: 1 }}>
-                  <Button kind="line" label={change.label} onPress={() => {
-                    swapCategory.current = change.category;
-                    go({ type: "sheet", name: "swap" });
-                  }} />
-                </View>
-              ) : null}
-            </View>
+            <Button label="Save this look" onPress={saveCurrentLook} />
+            {change ? (
+              <Button kind="line" label={change.label} onPress={() => {
+                swapCategory.current = change.category;
+                go({ type: "sheet", name: "swap" });
+              }} />
+            ) : null}
           </ScrollView>
           {nav.sheet === "swap" ? (
             <Sheet title={change ? change.label : "Choose a different piece"} onClose={() => go({ type: "sheet", name: null })}>
@@ -2020,6 +2025,15 @@ page.flow = { trayPage: "flow" };
 
 function Banner({ text }) {
   return <View style={{ backgroundColor: theme.blush, borderRadius: 14, padding: 12, marginBottom: 8 }}><Text style={{ color: theme.ink }}>{text}</Text></View>;
+}
+
+function ReadNote({ text, detail }) {
+  return (
+    <View style={{ backgroundColor: theme.paper, borderRadius: 14, borderWidth: 1, borderColor: theme.gold, padding: 12, marginBottom: 8 }}>
+      <Text style={{ color: theme.ink, lineHeight: 20 }}>{text}</Text>
+      {detail ? <Text style={{ color: theme.deep, fontWeight: "600", marginTop: 6 }}>{detail}</Text> : null}
+    </View>
+  );
 }
 
 function Field({ label, value, onChange, placeholder }) {

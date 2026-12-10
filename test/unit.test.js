@@ -132,7 +132,7 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.plan = "";
     Tray.state.freeLeft = 1;
     Tray.state.screen = "table-found";
-    assert.match(Tray.screens(), /Name each piece in this photo/);
+    assert.match(Tray.screens(), /Read from this photo\. Name, category, metal, and how it looks are filled in/);
     assert.match(Tray.screens(), /Small gold studs/);
     assert.match(Tray.screens(), /Silver hoops/);
     assert.match(Tray.screens(), /Rose gold ring/);
@@ -172,6 +172,7 @@ test.describe("unit", { concurrency: false }, () => {
     assert.match(Tray.screens(), /One moment/);
     assert.doesNotMatch(Tray.screens(), /match left/);
     Tray.state.screen = "suggestion";
+    assert.match(Tray.screens(), /Chosen for this outfit/);
     assert.match(Tray.screens(), /1 match left/);
     Tray.state.plan = "year";
     assert.doesNotMatch(Tray.screens(), /match left/);

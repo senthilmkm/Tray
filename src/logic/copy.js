@@ -27,6 +27,8 @@ const PHRASES = {
   storageFull: "Nothing was saved. Your jewelry is unchanged.",
   tooDark: "That photo is too dark to read.",
   couldNotRead: "Tray could not read this photo. Type the details, then save.",
+  readPhoto: "Read from this photo. Name, category, metal, and how it looks are filled in. Change any of them, then save.",
+  chosen: "Chosen for this outfit.",
   unsupportedFile: "Tray cannot use this file.",
   unsupportedLead: "Choose a photo in one of these kinds.",
   photoFormats: "JPEG, HEIC, or PNG.",

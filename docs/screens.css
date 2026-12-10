@@ -401,7 +401,7 @@
     font-size: 13px;
     color: var(--ink);
   }
-  .mini.on { background: var(--blush); border-color: transparent; }
+  .mini.on { background: var(--blush); border-color: var(--gold); border-width: 1.5px; font-weight: 600; }
   .camera {
     flex: 1;
     margin: 0 12px 12px;
@@ -478,6 +478,14 @@
     font-size: 13px;
     margin-bottom: 10px;
   }
+  .ready {
+    background: var(--paper);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    padding: 12px;
+    margin: 8px 0 12px;
+  }
+  .ready b { display: block; margin-top: 6px; color: var(--deep); }
   .sheet {
     position: absolute; left: 0; right: 0; bottom: 0;
     max-height: 72%;

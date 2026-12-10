@@ -198,18 +198,19 @@ function appIdHash() {
   return crypto.createHash("sha256").update(appId).digest();
 }
 
-function authenticatorFields(authData) {
+function authenticatorFields(authData, credential) {
   if (!authData || authData.length < 37) return null;
   const fields = {
     rpIdHash: authData.subarray(0, 32),
     counter: authData.readUInt32BE(33),
     credentialId: null
   };
-  if ((authData[32] & 0x40) === 0) return fields;
+  // A real assertion is 37 bytes and still sets the attested-credential flag.
+  if (!credential) return fields;
   if (authData.length < 55) return null;
   const idLength = authData.readUInt16BE(53);
   const end = 55 + idLength;
-  if (end > authData.length) return null;
+  if (!idLength || end > authData.length) return null;
   fields.credentialId = authData.subarray(55, end);
   fields.aaguid = authData.subarray(37, 53);
   return fields;
@@ -265,7 +266,7 @@ function attestationKey(source, keyId) {
   const chain = stmt && stmt.x5c;
   if (!Buffer.isBuffer(authData) || !Array.isArray(chain) || chain.length < 2) return { reason: "decode" };
   if (!Buffer.isBuffer(chain[0]) || !Buffer.isBuffer(chain[1])) return { reason: "decode" };
-  const fields = authenticatorFields(authData);
+  const fields = authenticatorFields(authData, true);
   if (!fields || !fields.credentialId || !fields.aaguid) return { reason: "auth" };
   if (fields.counter !== 0) return { reason: "counter" };
   if (!fields.rpIdHash.equals(appIdHash())) return { reason: "app" };
@@ -341,7 +342,7 @@ async function explainInstall(headers) {
   if (!requestId) return "request";
   const assertion = decodeCbor(source["x-tray-assertion"]);
   if (!assertion || !Buffer.isBuffer(assertion.signature) || !Buffer.isBuffer(assertion.authenticatorData)) return "decode";
-  const fields = authenticatorFields(assertion.authenticatorData);
+  const fields = authenticatorFields(assertion.authenticatorData, false);
   if (!fields) return "auth";
   if (!fields.rpIdHash.equals(appIdHash())) return "app";
   const keyId = String(source["x-tray-key-id"]);
@@ -361,8 +362,8 @@ async function explainInstall(headers) {
     return "key";
   }
   const clientDataHash = crypto.createHash("sha256").update(Buffer.from(requestId, "utf8")).digest();
-  const payload = Buffer.concat([assertion.authenticatorData, clientDataHash]);
-  if (!signatureMatches(payload, publicKey, assertion.signature)) return "signature";
+  const nonce = crypto.createHash("sha256").update(Buffer.concat([assertion.authenticatorData, clientDataHash])).digest();
+  if (!signatureMatches(nonce, publicKey, assertion.signature)) return "signature";
   if (!(await saveRecord(keyId, { publicKey: record.publicKey, counter: fields.counter }))) return "save";
   return "ok";
 }
@@ -445,6 +446,7 @@ module.exports = {
   writeDeviceBits,
   deviceCheckReady,
   certificateNonce,
+  docId,
   useMemoryStore,
   resetAttest,
   noteKey,

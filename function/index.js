@@ -1,5 +1,5 @@
 const { run, modelLines, MAX_BODY, stored } = require("./contract");
-const { askApple, explainInstall, readDeviceBits, writeDeviceBits } = require("./apple");
+const { askApple, explainInstall, readDeviceBits, writeDeviceBits, docId } = require("./apple");
 
 const DESCRIBE_INSTRUCTION = "JSON only. sets run left to right. A pair sitting together is one set. A gap is not a set. category is Earrings, Necklace, Bangles, Ring, or Nose pin. metal is Gold, Silver, or Rose gold. weight is Delicate, Everyday, Festive, or Statement. line is at most 8 words, shape and size only. slot starts at 1. No other keys.";
 const MATCH_INSTRUCTION = "JSON only. ids is one id, or two ids from different categories, chosen from the list. No other keys.";
@@ -125,7 +125,7 @@ async function readRow(requestId) {
 
 async function readStamps(identity) {
   if (!identity) return [];
-  const snap = await store().collection("allowance").doc(identity).get();
+  const snap = await store().collection("allowance").doc(docId(identity)).get();
   const data = snap.exists ? snap.data() : null;
   return data && Array.isArray(data.stamps) ? data.stamps : [];
 }
@@ -136,7 +136,7 @@ async function saveState(requestId, identity, decision) {
     await db.collection("calls").doc(requestId).set(callRecord(decision.row));
   }
   if (identity && Array.isArray(decision.stamps)) {
-    await db.collection("allowance").doc(identity).set({ stamps: decision.stamps });
+    await db.collection("allowance").doc(docId(identity)).set({ stamps: decision.stamps });
   }
 }
 
