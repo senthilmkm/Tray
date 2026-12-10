@@ -1,0 +1,13 @@
+---
+description: Say whether a code change needs an EAS update or a new iOS build
+alwaysApply: true
+---
+
+# Phone delivery
+
+When you change code, say in that same reply what the phone needs. Do not run `eas update` or `eas build` unless the user asks.
+
+- JavaScript, copy, or screens (`App.js`, `src/`, catalog screens): an update. No new build. Give `eas update --channel production --environment production --platform ios --message "..."` and say to open Tray, wait about 10 seconds, force-quit, and open it again.
+- Native iOS (Swift, entitlements, plugins, or `app.json` native config): a new build.
+- Cloud Function only (`function/`): neither. Say the phone uses the deployed function.
+- A mixed change names each part.
