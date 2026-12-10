@@ -755,20 +755,29 @@ function Tray() {
     }
   }
 
-  function saveCurrentLook() {
+  async function saveCurrentLook() {
     if (!combo) return;
-    const look = {
-      id: combo.pieces.map((piece) => piece.id).join("-") + "-" + dayKey(new Date()),
-      title: combo.pieces.map((piece) => piece.name).join(" and "),
-      pieceIds: combo.pieces.map((piece) => piece.id),
-      sentence: combo.sentence,
-      savedOn: dayKey(new Date()),
-      onPhone: combo.onPhone === true
-    };
-    const box = boxNow();
-    commit({ looks: saveLook(box.looks, look) });
-    setLookId(look.id);
-    setToast(PHRASES.savedLook);
+    if (!beginHold("save-look")) return;
+    try {
+      const savedOn = dayKey(new Date());
+      const id = combo.pieces.map((piece) => piece.id).join("-") + "-" + savedOn;
+      const outfit = draft && draft.uri ? await keepPhoto(draft.uri, "outfit-" + id) : "";
+      const look = {
+        id,
+        title: combo.pieces.map((piece) => piece.name).join(" and "),
+        pieceIds: combo.pieces.map((piece) => piece.id),
+        sentence: combo.sentence,
+        savedOn,
+        onPhone: combo.onPhone === true,
+        outfit
+      };
+      const box = boxNow();
+      commit({ looks: saveLook(box.looks, look) });
+      setLookId(look.id);
+      setToast(PHRASES.savedLook);
+    } finally {
+      endHold();
+    }
   }
 
   if (!data) {
@@ -1417,7 +1426,7 @@ function Tray() {
             {shown.alt ? (
               <Button kind="line" label={"Wear the " + shown.alt[0].name + " instead"} onPress={() => setCombo(Object.assign({}, shown, { pieces: shown.alt, alt: shown.pieces, sentence: describeCombo(shown.alt, draft && draft.tone) }))} />
             ) : null}
-            <Button label="Save this look" onPress={saveCurrentLook} />
+            <Button label="Save this look" busy={hold === "save-look"} onPress={saveCurrentLook} />
             {change ? (
               <Button kind="line" label={change.label} onPress={() => {
                 swapCategory.current = change.category;
@@ -1481,6 +1490,7 @@ function Tray() {
                     go({ type: "go", screen: "look", lookFrom: "looks" });
                   }} style={{ marginBottom: 12 }}>
                     <View style={{ flexDirection: "row", alignItems: "center" }}>
+                      {item.outfit ? <Image source={{ uri: item.outfit }} style={{ width: 56, height: 72, borderRadius: 10, marginRight: 8, backgroundColor: "#1a1614" }} /> : null}
                       {item.pieceIds.slice(0, 2).map((id) => {
                         const found = data.pieces.find((entry) => entry.id === id);
                         return found ? <Image key={id} source={{ uri: found.photo }} style={{ width: 48, height: 48, borderRadius: 10, marginRight: 6 }} /> : null;
@@ -1556,7 +1566,13 @@ function Tray() {
           } />
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
-          <Text style={soft}>{look.sentence}</Text>
+          {look.outfit ? (
+            <View>
+              <Image source={{ uri: look.outfit }} style={{ width: "100%", height: 240, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }} />
+              <Text style={soft}>For this outfit.</Text>
+            </View>
+          ) : null}
+          <Text style={[soft, { marginTop: 12 }]}>{look.sentence}</Text>
           <Text style={[soft, { marginVertical: 8 }]}>{friendlyDay(look.savedOn)}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
             {look.pieceIds.map((id) => {

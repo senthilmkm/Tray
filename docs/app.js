@@ -566,7 +566,7 @@ function screens() {
       return phone(`<div class="nav"><h2>Looks</h2><button class="icon-btn" type="button" data-go="calendar" aria-label="Calendar">Calendar</button></div>
         <div class="scroll">
           <button class="btn" type="button" data-match="1">Match an outfit</button>
-          <button class="rowlink look-row" type="button" data-go="look"><span class="look-photos">${icon("studs")}${icon("chain")}</span><span>Red silk<small>Studs and short chain · today</small></span></button>
+          <button class="rowlink look-row" type="button" data-go="look"><span class="look-outfit"></span><span class="look-photos">${icon("studs")}${icon("chain")}</span><span>Red silk<small>Studs and short chain · today</small></span></button>
         </div>`, "Looks");
     case "calendar":
       return phone(`<div class="nav">${backBtn(state.calendarHasLook ? "looks" : "looks-empty")}<h2>${monthTitle()}</h2><span class="month-arrows"><button class="icon-btn" type="button" data-month="-1" aria-label="Previous month">‹</button><button class="icon-btn" type="button" data-month="1" aria-label="Next month">›</button></span></div>
@@ -577,7 +577,8 @@ function screens() {
       return phone(`<div class="nav">${backBtn("looks")}<h2>Look</h2>
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
-          <div class="silk"></div>
+          <div class="silk" style="height:240px"></div>
+          <p class="meta">For this outfit.</p>
           <div class="pair">${tile(p[0], "piece")}${tile(p[1], "piece")}</div>
           <p class="reason">Gold with this red. A high neckline, so the short chain and the small studs.</p>
           <button class="btn line danger" type="button" data-go="delete-look">Delete look</button>

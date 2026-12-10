@@ -70,7 +70,8 @@ function normalizeLook(raw) {
     pieceIds: raw.pieceIds.map(String),
     sentence: String(raw.sentence || ""),
     savedOn: String(raw.savedOn),
-    onPhone: raw.onPhone !== false
+    onPhone: raw.onPhone !== false,
+    outfit: String(raw.outfit || "")
   };
 }
 
@@ -216,8 +217,14 @@ function savedMatch(data, key) {
 }
 
 function saveLook(looks, look) {
-  if ((looks || []).some((item) => item.id === look.id)) return looks;
-  return [look].concat(looks || []);
+  const list = looks || [];
+  const index = list.findIndex((item) => item.id === look.id);
+  if (index < 0) return [look].concat(list);
+  const current = list[index];
+  if (!look.outfit || current.outfit) return list;
+  const next = list.slice();
+  next[index] = Object.assign({}, current, { outfit: look.outfit });
+  return next;
 }
 
 function removeLook(looks, id) {

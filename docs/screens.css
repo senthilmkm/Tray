@@ -593,6 +593,10 @@
   .month-arrows .icon-btn { font-size: 28px; width: 44px; }
   .look-row { display: flex; align-items: center; gap: 10px; text-align: left; }
   .look-row > span:last-child { flex: 1; min-width: 0; }
+  .look-outfit {
+    width: 56px; height: 72px; border-radius: 10px; flex-shrink: 0;
+    background: var(--outfit) center 16% / cover no-repeat;
+  }
   .look-photos { display: flex; gap: 6px; flex-shrink: 0; }
   .look-photos .jewel { width: 48px; height: 48px; border-radius: 10px; }
   .build {

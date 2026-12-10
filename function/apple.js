@@ -393,6 +393,12 @@ function usedFromBits(bit0, bit1) {
   return 0;
 }
 
+function missingBitState(text) {
+  const line = String(text || "").trim().toLowerCase();
+  if (!line || line.length > 80) return false;
+  return line.indexOf("failed to find bit state") !== -1 || line.indexOf("bit state not found") !== -1;
+}
+
 async function readDeviceBits(token) {
   if (!deviceCheckReady() || !token) return null;
   try {
@@ -406,7 +412,9 @@ async function readDeviceBits(token) {
       })
     });
     if (!response.ok) return null;
-    const body = await response.json();
+    const text = await response.text();
+    if (missingBitState(text)) return { freeLeft: 3 };
+    const body = JSON.parse(text);
     const bit0 = !!(body && body.bit0 === true);
     const bit1 = !!(body && body.bit1 === true);
     return { freeLeft: 3 - usedFromBits(bit0, bit1) };

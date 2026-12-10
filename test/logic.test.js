@@ -555,7 +555,7 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
     ],
     looks: [
       { id: "l", savedOn: "2026-12-07", pieceIds: ["a"], onPhone: false },
-      { id: "named", savedOn: "2026-12-07", pieceIds: ["a"], title: "Red silk", sentence: "Gold." },
+      { id: "named", savedOn: "2026-12-07", pieceIds: ["a"], title: "Red silk", sentence: "Gold.", outfit: "silk.jpg" },
       { id: "empty", savedOn: "2026-12-07", pieceIds: [] },
       { id: "bad" }
     ],
@@ -568,6 +568,8 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   assert.equal(kept.data.pieces[0].metal, "Gold");
   assert.equal(kept.data.pieces[0].setWith, "");
   assert.equal(kept.data.looks.length, 2);
+  assert.equal(kept.data.looks[0].outfit, "");
+  assert.equal(kept.data.looks[1].outfit, "silk.jpg");
   assert.equal(kept.data.pieces[1].name, "Studs");
   assert.equal(kept.data.pieces[1].line, "Studs");
   assert.equal(kept.data.remembered.length, 0);
@@ -632,6 +634,8 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   assert.equal(erased.faceId, true);
   const once = storage.saveLook(null, { id: "l" });
   assert.equal(storage.saveLook(once, { id: "l" }).length, 1);
+  assert.equal(storage.saveLook([{ id: "l", outfit: "a.jpg" }], { id: "l", outfit: "b.jpg" })[0].outfit, "a.jpg");
+  assert.equal(storage.saveLook([{ id: "l" }], { id: "l", outfit: "b.jpg" })[0].outfit, "b.jpg");
   assert.equal(storage.removeLook(null, "l").length, 0);
   assert.equal(storage.removeLook(once, "l").length, 0);
   assert.equal(storage.emptyData().schema, 1);
@@ -680,7 +684,7 @@ test("a later tap keeps the rest of the box readable", () => {
     seenWelcome: true,
     pieces: [piece("a", { setWith: "b", category: "Hat" }), { id: "bare" }, piece("b", { setWith: "missing" }), piece("a", { name: "Second" })],
     looks: [
-      { id: "l", savedOn: "2026-12-07", pieceIds: ["a", "gone"], title: "Red silk" },
+      { id: "l", savedOn: "2026-12-07", pieceIds: ["a", "gone"], title: "Red silk", outfit: "outfit.jpg" },
       { id: "l", savedOn: "2026-12-07", pieceIds: ["b"] },
       { id: "only", savedOn: "2026-12-07", pieceIds: ["gone"] }
     ],
@@ -701,6 +705,7 @@ test("a later tap keeps the rest of the box readable", () => {
   assert.equal(box.looks.length, 1);
   assert.deepEqual(box.looks[0].pieceIds, ["a"]);
   assert.equal(box.looks[0].title, "a");
+  assert.equal(box.looks[0].outfit, "outfit.jpg");
   const renamed = storage.revise(box, {
     pieces: box.pieces.map((item) => item.id === "a" ? Object.assign({}, item, { name: "Studs" }) : item)
   });
@@ -1121,18 +1126,25 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
     const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
     process.env.APPLE_KEY_ID = "KEY";
     process.env.APPLE_DEVICECHECK_KEY = privateKey.export({ type: "pkcs8", format: "pem" });
-    global.fetch = async () => ({ ok: true, json: async () => ({}) });
+    const bits = (body, ok = true) => ({ ok, text: async () => (typeof body === "string" ? body : JSON.stringify(body)) });
+    global.fetch = async () => bits({});
     assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 3 });
-    global.fetch = async () => ({ ok: true, json: async () => ({ bit0: true, bit1: false }) });
+    global.fetch = async () => bits("Failed to find bit state");
+    assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 3 });
+    global.fetch = async () => bits("Bit State Not Found");
+    assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 3 });
+    global.fetch = async () => bits("nope");
+    assert.equal(await apple.readDeviceBits("token"), null);
+    global.fetch = async () => bits({ bit0: true, bit1: false });
     assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 2 });
-    global.fetch = async () => ({ ok: true, json: async () => ({ bit0: false, bit1: true }) });
+    global.fetch = async () => bits({ bit0: false, bit1: true });
     assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 1 });
-    global.fetch = async () => ({ ok: true, json: async () => ({ bit0: true, bit1: true }) });
+    global.fetch = async () => bits({ bit0: true, bit1: true });
     assert.deepEqual(await apple.readDeviceBits("token"), { freeLeft: 0 });
-    global.fetch = async () => ({ ok: false, json: async () => ({}) });
+    global.fetch = async () => bits({}, false);
     assert.equal(await apple.readDeviceBits("token"), null);
     assert.equal(await apple.readDeviceBits(""), null);
-    global.fetch = async () => ({ ok: true, json: async () => { throw new Error("down"); } });
+    global.fetch = async () => ({ ok: true, text: async () => { throw new Error("down"); } });
     assert.equal(await apple.readDeviceBits("token"), null);
     assert.equal(await apple.writeDeviceBits("token", 1), true);
     assert.equal(await apple.writeDeviceBits("token", 0), true);
@@ -1468,6 +1480,10 @@ test("the iPhone app is valid JavaScript", () => {
   const saveLookFn = source.slice(source.indexOf("function saveCurrentLook"), source.indexOf("function saveCurrentLook") + 800);
   assert.equal(saveLookFn.includes('screen: "look"'), false);
   assert.match(saveLookFn, /PHRASES\.savedLook/);
+  assert.match(saveLookFn, /keepPhoto/);
+  assert.match(saveLookFn, /outfit/);
+  assert.match(source, /item\.outfit/);
+  assert.match(source, /look\.outfit/);
   const tiles = fs.readFileSync(path.join(__dirname, "..", "src", "ui", "parts.js"), "utf8");
   assert.match(tiles, /piece\.photo \?/);
   assert.equal(/piece\.shared \?/.test(tiles), false);
