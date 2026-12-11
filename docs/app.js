@@ -79,8 +79,20 @@ const initialState = {
   storePair: "",
   look: "western",
   discardFrom: "confirm",
-  waitStep: 0
+  waitStep: 0,
+  matchesLeft: null
 };
+function paywallBack() {
+  if (state.paywallFrom === "settings") return "settings";
+  if (state.paywallFrom === "box") return "box";
+  return "offline";
+}
+function matchNote() {
+  if (state.plan === "year" || state.plan === "month") return "";
+  if (typeof state.matchesLeft !== "number") return "";
+  if (state.matchesLeft <= 0) return "The three matches are used.";
+  return leftLine(state.matchesLeft);
+}
 const WAIT_LINES = [
   "Looking at the outfit and a few pieces.",
   "The color, the neckline, and what you already own.",
@@ -164,7 +176,7 @@ const HELP = [
   ["Which photos can Choose Photo use?", "JPEG, HEIC, or PNG. Tray cannot use another kind of file."],
   ["What if Tray cannot read the photo?", "Tray could not read this photo. Type the details, then save. Naming a piece does not use a match. A very dark piece can be kept, or retaken in the light. A very dark outfit is retaken. The photo stayed on this iPhone."],
   ["How do I say a piece is worn with another?", "Open the piece and tap Worn with. Choose the other piece, or None."],
-  ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial."],
+  ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial. When they are used, and there is no year or month yet, Jewelry, the year screen, Settings, and History say the three matches are used. A year or a month leaves that line off."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
   ["What does \"Chosen from your jewelry.\" mean?", "Tray picked from the pieces on this iPhone. This does not use a match."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],
@@ -294,9 +306,13 @@ function screens() {
         </div>`, "Jewelry");
     case "box": {
       const countLine = previewPieceCount(state.size, p.length);
+      const usedLine = !state.plan && state.matchesLeft === 0
+        ? `<button class="count" type="button" data-go="paywall" data-paywall-from="box">The three matches are used.</button>`
+        : "";
       return phone(`<div class="nav"><h2>Jewelry</h2>
           <button class="icon-btn" type="button" data-go="search" aria-label="Search">Search</button></div>
         <p class="count">${countLine}</p>
+        ${usedLine}
         <div class="scroll">
           <div class="chips">
             <button class="mini" type="button" data-go="filters">Filter</button>
@@ -510,9 +526,10 @@ function screens() {
         </div>
       </div>`, null);
     case "paywall":
-      return phone(`<div class="nav">${backBtn(state.paywallFrom === "settings" ? "settings" : "offline")}<h2>A year with Tray.</h2><span style="width:44px"></span></div>
+      return phone(`<div class="nav">${backBtn(paywallBack())}<h2>A year with Tray.</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
         ${state.paywallFrom === "settings" ? "" : `<div class="silk" style="background-image:url('../assets/outfit-western.jpg');margin-bottom:12px"></div>`}
+        ${matchNote() ? `<p class="lead">${matchNote()}</p>` : ""}
         <p class="lead">Three matches come with Tray, once. Then $29.99 a year, or $4.99 a month. A year is the main choice.</p>
         <p class="meta">Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.</p>
         <p class="meta">Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your Apple ID is charged for the renewal within the day before it renews. Your jewelry stays on this iPhone.</p>
@@ -626,7 +643,7 @@ function screens() {
           <button class="rowlink" type="button" data-go="privacy">What leaves this iPhone<small>The outfit photo and the details of your pieces</small></button>
           <button class="rowlink" type="button" data-go="tips">Photo tips<small>Clear daylight. One piece, or all of them</small></button>
           <button class="rowlink" type="button" data-face="1">Face ID<small><span class="${state.face ? "on" : "off"}">${state.face ? "On." : "Off."}</span> ${state.face ? "Tray asks when you open it" : "Your jewelry stays unlocked"}</small></button>
-          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>${state.plan === "year" ? "Manage the year" : state.plan === "month" ? "Manage the month" : "$29.99 a year"}<small>${state.plan === "year" || state.plan === "month" ? "Opens where you pay Apple." : "Or $4.99 a month. Three matches come first."}</small></button>
+          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>${state.plan === "year" ? "Manage the year" : state.plan === "month" ? "Manage the month" : "$29.99 a year"}<small>${state.plan === "year" || state.plan === "month" ? "Opens where you pay Apple." : (matchNote() || "Or $4.99 a month. Three matches come first.")}</small></button>
           <button class="rowlink" type="button" data-restore="1">Restore purchase<small>On this iPhone</small></button>
           <button class="rowlink" type="button" data-copy="1">Save a copy<small>A page of your jewelry</small></button>
           <button class="rowlink" type="button" data-go="history">History<small>When each piece was saved</small></button>
@@ -662,6 +679,7 @@ function screens() {
     case "history":
       return phone(`<div class="nav">${backBtn("settings")}<h2>History</h2><span style="width:44px"></span></div>
         <div class="scroll">
+          ${matchNote() ? `<p class="meta">${matchNote()}</p>` : ""}
           ${[
             ["ring", "Rose gold ring", "December 8, 2026, 5:17 PM"],
             ["nose", "Nose pin", "December 8, 2026, 4:02 PM"],
@@ -825,6 +843,7 @@ document.body.addEventListener("click", (event) => {
   if (!t || !$("glass")) return;
   if (t.dataset.clearSave) state.saved = false;
   if (t.dataset.fromSettings) state.paywallFrom = "settings";
+  if (t.dataset.paywallFrom) state.paywallFrom = t.dataset.paywallFrom;
   if (t.dataset.share) {
     state.shareFrom = state.screen === "look" ? "look" : "suggestion";
     state.toast = "Share sheet opened";
@@ -865,7 +884,7 @@ document.body.addEventListener("click", (event) => {
     return;
   }
   if (t.dataset.paywallDismiss) {
-    go(state.paywallFrom === "settings" ? "settings" : "offline");
+    go(paywallBack());
     return;
   }
   if (t.dataset.restore) {

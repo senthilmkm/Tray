@@ -535,6 +535,11 @@ test("a match is spent only after it is accepted, and a failure gives it back", 
   assert.equal(allowance.cancelBeforeAccept({ freeLeft: 3 }).plan, "");
   assert.equal(allowance.afterDeleteLook({ freeLeft: 1 }).plan, "");
   assert.equal(allowance.afterDeleteLook({ freeLeft: 1, plan: "", spent: false }).spent, false);
+  assert.equal(allowance.matchCountLine(null), "");
+  assert.equal(allowance.matchCountLine(NaN), "");
+  assert.equal(allowance.matchCountLine(0), PHRASES.usedMatches);
+  assert.equal(allowance.matchCountLine(2), "2 matches left.");
+  assert.equal(PHRASES.usedMatches, "The three matches are used.");
   assert.equal(allowance.matchesLeftLine(1), "1 match left.");
   assert.equal(allowance.matchesLeftLine(0), "0 matches left.");
   assert.equal(allowance.matchesLeftLine("nope"), "0 matches left.");
@@ -640,6 +645,14 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   assert.equal(storage.removeLook(once, "l").length, 0);
   assert.equal(storage.emptyData().schema, 1);
   assert.equal(storage.emptyData().remembered.length, 0);
+  assert.equal(storage.emptyData().matchesLeft, null);
+  assert.equal(storage.revise(storage.emptyData(), { matchesLeft: 0 }).matchesLeft, 0);
+  assert.equal(storage.revise(storage.emptyData(), { matchesLeft: 2.9 }).matchesLeft, 2);
+  assert.equal(storage.revise(storage.emptyData(), { matchesLeft: 4 }).matchesLeft, null);
+  assert.equal(storage.revise(storage.emptyData(), { matchesLeft: -1 }).matchesLeft, null);
+  assert.equal(storage.revise(storage.emptyData(), { matchesLeft: NaN }).matchesLeft, null);
+  assert.equal(storage.eraseBox({ matchesLeft: 0, plan: "year", faceId: true }).matchesLeft, 0);
+  assert.equal(storage.migrate({ pieces: [], matchesLeft: 1 }).data.matchesLeft, 1);
   assert.equal(erased.remembered.length, 0);
   const remembered = storage.migrate({
     pieces: [{ id: "a", photo: "a.jpg", name: "one two three four five six seven eight nine" }],
@@ -885,6 +898,7 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(state.entry, "");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "settings" })), "settings");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "match" })), "offline");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "box" })), "box");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "" })), "suggestion");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "look" })), "look");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "history" })), "settings");

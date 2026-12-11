@@ -13,8 +13,16 @@ function emptyData() {
     faceId: false,
     seenWelcome: false,
     plan: "",
-    remembered: []
+    remembered: [],
+    matchesLeft: null
   };
+}
+
+function wholeLeft(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  const whole = Math.floor(value);
+  if (whole < 0 || whole > 3) return null;
+  return whole;
 }
 
 function keptPlan(stored, checked, incoming) {
@@ -148,7 +156,8 @@ function revise(current, changes) {
     faceId: incoming.faceId === true,
     seenWelcome: incoming.seenWelcome === true,
     plan: planValue(incoming.plan, base.plan),
-    remembered: memoryList(incoming.remembered, Array.isArray(base.remembered) ? base.remembered : [])
+    remembered: memoryList(incoming.remembered, Array.isArray(base.remembered) ? base.remembered : []),
+    matchesLeft: wholeLeft(incoming.matchesLeft)
   };
 }
 
@@ -177,7 +186,8 @@ function migrate(raw) {
       faceId: raw.faceId === true,
       seenWelcome: raw.seenWelcome === true,
       plan: raw.plan === "year" || raw.plan === "month" ? raw.plan : "",
-      remembered: Array.isArray(raw.remembered) ? raw.remembered.map(normalizeMemory).filter(Boolean) : []
+      remembered: Array.isArray(raw.remembered) ? raw.remembered.map(normalizeMemory).filter(Boolean) : [],
+      matchesLeft: raw.matchesLeft
     }, {})
   };
 }
@@ -191,7 +201,8 @@ function eraseBox(data) {
     faceId: data.faceId === true,
     seenWelcome: true,
     plan: data.plan === "year" || data.plan === "month" ? data.plan : "",
-    remembered: []
+    remembered: [],
+    matchesLeft: wholeLeft(data && data.matchesLeft)
   };
 }
 

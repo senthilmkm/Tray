@@ -35,6 +35,12 @@ function matchesLeftLine(value) {
   return count === 1 ? "1 match left." : count + " matches left.";
 }
 
+function matchCountLine(left) {
+  if (typeof left !== "number" || !Number.isFinite(left)) return "";
+  if (Math.floor(left) <= 0) return require("./copy").PHRASES.usedMatches;
+  return matchesLeftLine(left);
+}
+
 function afterDeleteLook(state) {
   return { freeLeft: state.freeLeft, plan: state.plan || "", spent: !!state.spent };
 }
@@ -49,6 +55,7 @@ module.exports = {
   failAfterAccept,
   cancelBeforeAccept,
   matchesLeftLine,
+  matchCountLine,
   afterDeleteLook,
   ignoreClock
 };

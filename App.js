@@ -12,7 +12,7 @@ const { HELP } = require("./src/logic/help");
 const { PAYWALL, PHRASES, WEIGHT_LABELS, WEIGHT_HINT, WAITING } = require("./src/logic/copy");
 const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, savedMatch, remember, keptPlan, revise, normalizePiece, alreadyAdded } = require("./src/logic/storage");
 const { shortlist, choose, describeCombo, swapPiece, filterPieces, changeLine } = require("./src/logic/match");
-const { matchesLeftLine } = require("./src/logic/allowance");
+const { matchesLeftLine, matchCountLine } = require("./src/logic/allowance");
 const { describedPiece, readAnswer } = require("./src/logic/answer");
 const { monthGrid, shiftMonth, dayKey, friendlyDay, looksOn, savedWhen, historyOrder } = require("./src/logic/calendar");
 const { inspectJpeg, fitJpeg } = require("./src/logic/frame");
@@ -119,6 +119,7 @@ function Tray() {
         const box = loaded.data || emptyData();
         dataRef.current = box;
         setData(box);
+        setMatchesLeft(typeof box.matchesLeft === "number" ? box.matchesLeft : null);
         setPreserved(loaded.preserved);
         let opened = "";
         try { opened = linkScreen(await Linking.getInitialURL()); } catch (error) { opened = ""; }
@@ -669,7 +670,10 @@ function Tray() {
           sentence
         })
       });
-      setMatchesLeft(typeof answer.left === "number" ? answer.left : null);
+      if (typeof answer.left === "number") {
+        setMatchesLeft(answer.left);
+        commit({ matchesLeft: answer.left });
+      } else setMatchesLeft(null);
       setCombo({
         pieces: picked,
         onePiece: picked.length === 1 && latest.pieces.length === 1,
@@ -685,6 +689,8 @@ function Tray() {
     }
     if (String(answer.reason || "").trim().toLowerCase() === "denied") {
       setCombo(result);
+      setMatchesLeft(0);
+      commit({ matchesLeft: 0 });
       apply({ type: "go", screen: "paywall", paywallFrom: "match", fromApp: true });
       return;
     }
@@ -922,6 +928,11 @@ function Tray() {
                 </Tap>
               ) : null}
             />
+            {nav.screen === "box" && !data.plan && data.matchesLeft === 0 ? (
+              <Tap label={PHRASES.usedMatches} onPress={() => go({ type: "go", screen: "paywall", paywallFrom: "box" })} style={{ alignItems: "center", paddingBottom: 8 }}>
+                <Text style={{ textAlign: "center", color: theme.deep, fontSize: 15 }}>{PHRASES.usedMatches}</Text>
+              </Tap>
+            ) : null}
             {nav.screen === "box" && !chips.length && data.pieces.length > 0 ? (
               <Text style={{ textAlign: "center", color: theme.soft, fontSize: 15, paddingBottom: 4 }}>{pieceCountLine(data.pieces.length)}</Text>
             ) : null}
@@ -1365,6 +1376,7 @@ function Tray() {
             {draft && draft.uri && nav.paywallFrom !== "settings" ? (
               <Image source={{ uri: draft.uri }} style={{ width: "100%", height: 168, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 16 }} />
             ) : null}
+            {!data.plan && matchCountLine(data && data.matchesLeft) ? <Text style={[soft, { marginBottom: 8 }]}>{matchCountLine(data.matchesLeft)}</Text> : null}
             <Text style={soft}>{PAYWALL.lead}</Text>
             <Text style={[soft, { marginTop: 8 }]}>{PAYWALL.once}</Text>
             <Text style={[soft, { marginTop: 8 }]}>{PAYWALL.renew}</Text>
@@ -1654,6 +1666,7 @@ function Tray() {
             <NavBar title="History" onClose={() => go({ type: "go", screen: "settings" })} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: pad, flexGrow: 1 }}>
+            {!data.plan && matchCountLine(data && data.matchesLeft) ? <Text style={[soft, { marginBottom: 12 }]}>{matchCountLine(data.matchesLeft)}</Text> : null}
             {rows.length === 0 ? (
               <Text style={soft}>Pieces you save show up here.</Text>
             ) : rows.map((item) => {
@@ -1683,7 +1696,7 @@ function Tray() {
     }
     if (nav.screen === "settings") {
       const planLabel = data.plan === "year" ? "Manage the year" : data.plan === "month" ? "Manage the month" : "$29.99 a year";
-      const planLine = data.plan === "year" || data.plan === "month" ? "Opens where you pay Apple." : "Or $4.99 a month. Three matches come first.";
+      const planLine = data.plan === "year" || data.plan === "month" ? "Opens where you pay Apple." : (matchCountLine(data.matchesLeft) || "Or $4.99 a month. Three matches come first.");
       return (
         <View style={{ flex: 1 }}>
           <View style={{ paddingHorizontal: pad }}>
@@ -1895,14 +1908,19 @@ function Tray() {
         if (!alive.current || mark !== flow.current || !opened) return;
         const result = opened.value;
         if (result && result.cancelled) return;
-        if (result && result.ok && (result.plan === "year" || result.plan === "month")) {
+        let paidPlan = result && result.ok ? result.plan : "";
+        if (paidPlan !== "year" && paidPlan !== "month") {
+          const again = await currentPlan();
+          if (again && again.checked === true) paidPlan = again.plan;
+        }
+        if (paidPlan === "year" || paidPlan === "month") {
           const box = dataRef.current;
-          if (box) commit({ plan: result.plan });
+          if (box) commit({ plan: paidPlan });
           go({
             type: "go",
             fromApp: true,
-            screen: navRef.current.paywallFrom === "settings" ? "settings" : "offline",
-            toast: result.plan === "year" ? PHRASES.yearToast : PHRASES.monthToast
+            screen: navRef.current.paywallFrom === "settings" ? "settings" : navRef.current.paywallFrom === "box" ? "box" : "offline",
+            toast: paidPlan === "year" ? PHRASES.yearToast : PHRASES.monthToast
           });
           return;
         }

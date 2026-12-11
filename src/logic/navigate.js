@@ -65,7 +65,9 @@ function dismissTo(state) {
     case "set":
       return state.afterSet || state.returnTo || "confirm";
     case "paywall":
-      return state.paywallFrom === "settings" ? "settings" : "offline";
+      if (state.paywallFrom === "settings") return "settings";
+      if (state.paywallFrom === "box") return "box";
+      return "offline";
     case "calendar":
       return "looks";
     case "delete-look":
