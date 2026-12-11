@@ -110,7 +110,7 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
 | Welcome | Continue → How it works | Skip → Box, empty |
-| How it works | Pictures of one piece and of all of them, then Continue → Disclosure | Back → Welcome |
+| How it works | Pictures of one piece and of all of them, then Continue → Add | Back → Welcome |
 | Disclosure | Continue → Outfit camera, and remember the yes | Not now → the screen she came from. Match will ask again |
 
 ### Box

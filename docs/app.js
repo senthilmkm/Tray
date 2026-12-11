@@ -11,7 +11,7 @@ const PIECES = [
 
 const SCREENS = [
   ["Start", "welcome", "Welcome", "Continue → In clear daylight"],
-  ["Start", "how", "In clear daylight", "Continue → what is sent"],
+  ["Start", "how", "In clear daylight", "Continue → Add"],
   ["Start", "disclosure", "Photo disclosure", "Not now → previous screen"],
   ["Jewelry", "box-empty", "Empty jewelry", "Tabs only"],
   ["Jewelry", "box", "Jewelry", "Tabs, search, filters. The piece count shows under the title"],
@@ -169,7 +169,7 @@ function calendarGrid() {
   return `<div class="cal">${html}</div>`;
 }
 const HELP = [
-  ["How do I match an outfit?", "Add the jewelry you own. Tap Match. The first time, Tray tells you what leaves this iPhone. Then photograph the outfit. Tray shows what to wear with it. Save this look if you want that outfit again. With no pieces yet, Match opens Add a piece."],
+  ["How do I match an outfit?", "Add the jewelry you own. Tap Match. The first time, Tray tells you what leaves this iPhone. Then photograph the outfit. Tray shows what to wear with it. Save this look if you want that outfit again. Back does not save it. With no pieces yet, Match opens Add a piece."],
   ["Do my jewelry photos leave this iPhone?", "Once, when Tray writes the details of a piece. Those details stay here. An outfit match does not take the jewelry photos off this iPhone again."],
   ["What leaves this iPhone when Tray chooses?", "A photo of the outfit, with your face left out, and the details of your pieces. The same outfit, with the same pieces, opens the choice already made. It does not leave again, and it does not use another match."],
   ["Can I photograph every piece at once?", "Yes. Tap Add a piece, then All of them. Leave space between each piece, on a plain table or floor, in clear daylight. Take photo opens the camera. Choose Photo uses a photo you already took. A pair worn together stays together."],
@@ -289,7 +289,7 @@ function screens() {
         <img class="example" src="../assets/arrange-all.jpg" alt="Pieces spaced on a plain table, in clear daylight">
         <p class="lead">All of them sit apart. A pair worn together stays together, with a gap before the next piece.</p>
         <div class="stack">
-          <button class="btn" type="button" data-go="disclosure" data-from="how">Continue</button>
+          <button class="btn" type="button" data-go="add-choice">Continue</button>
         </div>
       </div>`, null);
     case "disclosure":
@@ -583,6 +583,7 @@ function screens() {
           ${state.screen === "suggestion" && !state.plan ? `<p class="meta">${leftLine(state.freeLeft)}</p>` : ""}
           ${state.boxCount > 1 ? other : ""}
           <div style="height:12px"></div>
+          ${state.saved ? "" : `<p class="meta">Back does not save this look.</p>`}
           <button class="btn" type="button" data-save="1">Save this look</button>
           ${state.boxCount > 1 ? `<button class="btn line" type="button" data-go="swap">Choose a different piece</button>` : ""}
         </div>`, null);

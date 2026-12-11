@@ -1,5 +1,5 @@
 const HELP = [
-  ["How do I match an outfit?", "Add the jewelry you own. Tap Match. The first time, Tray tells you what leaves this iPhone. Then photograph the outfit. Tray shows what to wear with it. Save this look if you want that outfit again. With no pieces yet, Match opens Add a piece."],
+  ["How do I match an outfit?", "Add the jewelry you own. Tap Match. The first time, Tray tells you what leaves this iPhone. Then photograph the outfit. Tray shows what to wear with it. Save this look if you want that outfit again. Back does not save it. With no pieces yet, Match opens Add a piece."],
   ["Do my jewelry photos leave this iPhone?", "Once, when Tray writes the details of a piece. Those details stay here. An outfit match does not take the jewelry photos off this iPhone again."],
   ["What leaves this iPhone when Tray chooses?", "A photo of the outfit, with your face left out, and the details of your pieces. The same outfit, with the same pieces, opens the choice already made. It does not leave again, and it does not use another match."],
   ["Can I photograph every piece at once?", "Yes. Tap Add a piece, then All of them. Leave space between each piece, on a plain table or floor, in clear daylight. Take photo opens the camera. Choose Photo uses a photo you already took. A pair worn together stays together."],

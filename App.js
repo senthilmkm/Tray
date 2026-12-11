@@ -62,6 +62,11 @@ function Tray() {
   const [locked, setLocked] = useState(false);
   const [draft, setDraft] = useState(null);
   const [combo, setCombo] = useState(null);
+  const [lookKept, setLookKept] = useState(false);
+  function showCombo(next) {
+    setLookKept(false);
+    setCombo(next);
+  }
   const [matchesLeft, setMatchesLeft] = useState(null);
   const [reading, setReading] = useState(false);
   const [photoHold, setPhotoHold] = useState("");
@@ -672,7 +677,7 @@ function Tray() {
     if (fitted) {
       const saved = savedMatch(box, outfitKey(fitted, listed));
       if (saved) {
-        setCombo(saved);
+        showCombo(saved);
         apply({ type: "go", screen: "suggestion" });
         return;
       }
@@ -705,7 +710,7 @@ function Tray() {
         setMatchesLeft(answer.left);
         commit({ matchesLeft: answer.left });
       } else setMatchesLeft(null);
-      setCombo({
+      showCombo({
         pieces: picked,
         onePiece: picked.length === 1 && latest.pieces.length === 1,
         alt: null,
@@ -719,13 +724,13 @@ function Tray() {
       return;
     }
     if (String(answer.reason || "").trim().toLowerCase() === "denied") {
-      setCombo(result);
+      showCombo(result);
       setMatchesLeft(0);
       commit({ matchesLeft: 0 });
       apply({ type: "go", screen: "paywall", paywallFrom: "match", fromApp: true });
       return;
     }
-    setCombo(result);
+    showCombo(result);
     setNav((current) => {
       if (!current.choosing || current.waitToken !== token) return current;
       return reduceNav(current, { type: "answer", token, onPhone: true });
@@ -819,6 +824,7 @@ function Tray() {
       commit({ looks: saveLook(box.looks, look) });
       setLookId(look.id);
       setToast(PHRASES.savedLook);
+      setLookKept(true);
     } finally {
       endHold();
     }
@@ -964,7 +970,7 @@ function Tray() {
         <Text style={[soft, { marginTop: 12 }]}>All of them sit apart. A pair worn together stays together, with a gap before the next piece.</Text>,
         <Button label="Continue" onPress={() => {
           commit({ seenWelcome: true });
-          go({ type: "go", screen: "disclosure", returnTo: "box" });
+          go({ type: "go", screen: "add-choice", returnTo: "box" });
         }} />
       );
     }
@@ -1504,8 +1510,9 @@ function Tray() {
               <Text style={[soft, { marginTop: 8 }]}>{matchesLeftLine(matchesLeft)}</Text>
             ) : null}
             {shown.alt ? (
-              <Button kind="line" label={"Wear the " + shown.alt[0].name + " instead"} onPress={() => setCombo(Object.assign({}, shown, { pieces: shown.alt, alt: shown.pieces, sentence: describeCombo(shown.alt, draft && draft.tone) }))} />
+              <Button kind="line" label={"Wear the " + shown.alt[0].name + " instead"} onPress={() => showCombo(Object.assign({}, shown, { pieces: shown.alt, alt: shown.pieces, sentence: describeCombo(shown.alt, draft && draft.tone) }))} />
             ) : null}
+            {lookKept ? null : <Text style={[soft, { marginTop: 8 }]}>{PHRASES.unsavedLook}</Text>}
             <Button label="Save this look" busy={hold === "save-look"} onPress={saveCurrentLook} />
             {change ? (
               <Button kind="line" label={change.label} onPress={() => {
@@ -1525,7 +1532,7 @@ function Tray() {
                 return choices.map((item) => (
                   <Row key={item.id} label={item.name} detail={WEIGHT_LABELS[item.weight] || item.weight} onPress={() => {
                     const pieces = swapPiece(shown.pieces, item);
-                    setCombo(Object.assign({}, shown, { pieces, sentence: describeCombo(pieces, draft && draft.tone) }));
+                    showCombo(Object.assign({}, shown, { pieces, sentence: describeCombo(pieces, draft && draft.tone) }));
                     go({ type: "sheet", name: null });
                   }} />
                 ));

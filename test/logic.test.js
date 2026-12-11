@@ -80,6 +80,7 @@ test("visible words stay plain", () => {
   assert.equal(PHRASES.typeName, "Type a name, then save.");
   assert.equal(PHRASES.pieceRemoved, "The photo and the details are removed from this iPhone. A saved look that used only this piece is removed. A saved look that used it with other pieces keeps the pieces that remain.");
   assert.equal(PHRASES.lookRemoved, "This does not give a match back. The pieces stay in Jewelry.");
+  assert.equal(PHRASES.unsavedLook, "Back does not save this look.");
 });
 
 test("layout, presses, and the build line", () => {
@@ -1582,6 +1583,8 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /label="Next pieces"/);
   assert.match(source, /onLongPress=\{\(\) => setPendingDelete\(item\.id\)\}/);
   assert.match(source, /go\(\{ type: "go", screen: "how" \}\)/);
+  assert.match(source, /label="Continue"[\s\S]{0,180}screen: "add-choice"/);
+  assert.match(source, /PHRASES\.unsavedLook/);
   assert.match(source, /PHRASES\.pieceRemoved/);
   assert.match(source, /PHRASES\.lookRemoved/);
   assert.match(source, /A pair of earrings is one piece/);

@@ -57,7 +57,7 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.boot();
   });
 
-  test("continue opens daylight, then what is sent, then not now lands in an empty box", () => {
+  test("continue opens daylight, then the choice, then back lands in an empty box", () => {
     assert.equal(document.getElementById("story").hidden, false);
     assert.match(document.getElementById("story").textContent, /wedding guest/);
     click('[data-skip-welcome="1"]');
@@ -66,9 +66,9 @@ test.describe("regression", { concurrency: false }, () => {
     assert.match(glass(), /In clear daylight/);
     assert.match(glass(), /A pair of earrings is one piece/);
     assert.match(glass(), /A pair worn together stays together/);
-    click('[data-go="disclosure"]');
-    assert.equal(Tray.state.screen, "disclosure");
-    assert.match(glass(), /The outfit photo leaves this iPhone/);
+    click('[data-go="add-choice"]');
+    assert.equal(Tray.state.screen, "add-choice");
+    assert.match(glass(), /How do you want to add your jewelry/);
     click('[data-go="box-empty"]');
     assert.equal(Tray.state.screen, "box-empty");
     assert.equal(Tray.state.boxCount, 0);
@@ -389,6 +389,7 @@ test.describe("regression", { concurrency: false }, () => {
 
   test("not this, swap, bad photo, denied camera, and quality stay on the phone", () => {
     click('[data-jump="suggestion"]');
+    assert.match(glass(), /Back does not save this look/);
     assert.match(glass(), /Wear the Jhumkas instead/);
     assert.match(glass(), /Choose a different piece/);
     assert.doesNotMatch(glass(), /Try another piece/);
@@ -422,7 +423,7 @@ test.describe("regression", { concurrency: false }, () => {
 
     Tray.state.screen = "how";
     Tray.draw();
-    assert.match(glass(), /data-go="disclosure"/);
+    assert.match(glass(), /data-go="add-choice"/);
     assert.doesNotMatch(glass(), />Skip</);
 
     Tray.state.boxCount = 8;
