@@ -21,6 +21,15 @@ function describedPiece(set) {
   };
 }
 
+function spokenLine(text) {
+  const line = cleanLine(text);
+  if (!line) return "";
+  const lower = line.toLowerCase();
+  const banned = ["gemini", "server", "stylist", "devicecheck", "transaction", "sandbox", "ota", "runtime", "bits", "girls", "bestie"];
+  if (banned.some((word) => lower.includes(word))) return "";
+  return line;
+}
+
 function readAnswer(body) {
   if (!body || body.ok !== true) {
     return {
@@ -28,16 +37,17 @@ function readAnswer(body) {
       reason: body && body.reason ? String(body.reason) : "unproven",
       sets: null,
       ids: null,
-      left: null
+      left: null,
+      line: null
     };
   }
   const sets = Array.isArray(body.sets) ? body.sets : null;
   const ids = Array.isArray(body.ids) ? body.ids.map(String).slice(0, 2) : null;
   if (!sets && !ids) {
-    return { ok: false, reason: "unproven", sets: null, ids: null, left: null };
+    return { ok: false, reason: "unproven", sets: null, ids: null, left: null, line: null };
   }
   const left = typeof body.left === "number" && Number.isFinite(body.left) ? body.left : null;
-  return { ok: true, reason: "", sets, ids, left };
+  return { ok: true, reason: "", sets, ids, left, line: spokenLine(body.line) };
 }
 
 module.exports = { describedPiece, readAnswer };

@@ -234,7 +234,7 @@ function finishDescribe(mode, sets) {
   return { ok: true, sets: accepted.sets, callModel: false, row: { status: "done", sets: accepted.sets } };
 }
 
-function finishMatch(ids, sentSets, decision) {
+function finishMatch(ids, sentSets, decision, line) {
   const accepted = acceptMatch(ids, sentSets);
   const reserved = !!(decision && decision.reserve === true);
   if (!accepted.ok) {
@@ -248,6 +248,8 @@ function finishMatch(ids, sentSets, decision) {
     };
   }
   const body = { ok: true, ids: accepted.ids, callModel: false, refund: false, writeBits: reserved };
+  const sentence = cleanLine(line);
+  if (sentence) body.line = sentence;
   if (reserved) {
     const remaining = Number(decision.row && decision.row.freeLeft);
     const whole = Number.isFinite(remaining) ? Math.floor(remaining) : 0;
@@ -299,7 +301,7 @@ async function run(input) {
     done.stamps = decision.stamps;
     return done;
   }
-  return finishMatch(model && model.ids, input.sets, decision);
+  return finishMatch(model && model.ids, input.sets, decision, model && model.line);
 }
 
 module.exports = {

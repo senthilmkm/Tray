@@ -18,14 +18,14 @@ async function readEntitlement(secret, appUserId) {
   });
   if (!response.ok) return null;
   const body = await response.json();
-  const choose = body && body.subscriber && body.subscriber.entitlements && body.subscriber.entitlements.choose;
-  if (!choose) return null;
-  if (choose.expires_date) {
-    const expires = Date.parse(choose.expires_date);
+  const paid = body && body.subscriber && body.subscriber.entitlements && body.subscriber.entitlements.tray_pro;
+  if (!paid) return null;
+  if (paid.expires_date) {
+    const expires = Date.parse(paid.expires_date);
     if (!Number.isFinite(expires) || expires <= Date.now()) return null;
   }
-  if (sameProduct(choose.product_identifier, YEAR)) return { plan: "year" };
-  if (sameProduct(choose.product_identifier, MONTH)) return { plan: "month" };
+  if (sameProduct(paid.product_identifier, YEAR)) return { plan: "year" };
+  if (sameProduct(paid.product_identifier, MONTH)) return { plan: "month" };
   return null;
 }
 

@@ -1022,9 +1022,13 @@ test("a call is hashed, capped, and refused before the model is armed", async ()
   assert.equal(matched.writeBits, true);
   const bad = await contract.run(Object.assign({}, base, { kind: "match", sets, apple: { freeLeft: 1 }, vertex: async () => ({ ids: ["missing"] }) }));
   assert.equal(bad.refund, true);
-  const year = await contract.run(Object.assign({}, base, { kind: "match", sets, apple: { plan: "year" }, vertex: async () => ({ ids: ["a", "b"] }) }));
+  const year = await contract.run(Object.assign({}, base, { kind: "match", sets, apple: { plan: "year" }, vertex: async () => ({ ids: ["a", "b"], line: "Gold with this open neck and these studs today please extra" }) }));
   assert.equal(year.left, undefined);
   assert.equal(year.writeBits, false);
+  assert.equal(year.line, "Gold with this open neck and these studs");
+  const month = await contract.run(Object.assign({}, base, { kind: "match", sets, apple: { plan: "month" }, vertex: async () => ({ ids: ["a"] }) }));
+  assert.equal(month.ok, true);
+  assert.equal(month.line, undefined);
   const yearDown = await contract.run(Object.assign({}, base, { kind: "match", sets, apple: { plan: "year" }, vertex: async () => { throw new Error("down"); } }));
   assert.equal(yearDown.refund, false);
   const freeDown = await contract.run(Object.assign({}, base, { kind: "match", sets: sets.slice(0, 1), apple: { freeLeft: 3 }, vertex: async () => { throw new Error("down"); } }));
@@ -1119,26 +1123,31 @@ test("the cloud entry stays unproven until Apple proves the install", async () =
     process.env.REVENUECAT_SECRET = "test-secret";
     global.fetch = async () => ({
       ok: true,
-      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "tray.stylist.yearly", expires_date: "2999-01-01T00:00:00Z" } } } })
+      json: async () => ({ subscriber: { entitlements: { tray_pro: { product_identifier: "tray.stylist.yearly", expires_date: "2999-01-01T00:00:00Z" } } } })
     });
     assert.deepEqual(await apple.askApple("anon"), { plan: "year" });
     global.fetch = async () => ({
       ok: true,
-      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "tray.stylist.monthly:monthly", expires_date: "2999-01-01T00:00:00Z" } } } })
+      json: async () => ({ subscriber: { entitlements: { tray_pro: { product_identifier: "tray.stylist.monthly:monthly", expires_date: "2999-01-01T00:00:00Z" } } } })
     });
     assert.deepEqual(await apple.askApple("anon"), { plan: "month" });
     global.fetch = async () => ({ ok: false, json: async () => ({}) });
     assert.equal(await apple.askApple("anon"), null);
     global.fetch = async () => ({
       ok: true,
-      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "tray.stylist.yearly", expires_date: "2000-01-01T00:00:00Z" } } } })
+      json: async () => ({ subscriber: { entitlements: { tray_pro: { product_identifier: "tray.stylist.yearly", expires_date: "2000-01-01T00:00:00Z" } } } })
     });
     assert.equal(await apple.askApple("anon"), null);
     global.fetch = async () => ({ ok: true, json: async () => ({ subscriber: { entitlements: {} } }) });
     assert.equal(await apple.askApple("anon"), null);
     global.fetch = async () => ({
       ok: true,
-      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "other" } } } })
+      json: async () => ({ subscriber: { entitlements: { tray_pro: { product_identifier: "other" } } } })
+    });
+    assert.equal(await apple.askApple("anon"), null);
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({ subscriber: { entitlements: { choose: { product_identifier: "tray.stylist.monthly", expires_date: "2999-01-01T00:00:00Z" } } } })
     });
     assert.equal(await apple.askApple("anon"), null);
     const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
@@ -1422,7 +1431,9 @@ test("a returned answer is kept only when it names a set or a piece", () => {
     weight: "Everyday"
   });
   assert.equal(answer.describedPiece({ line: "Temple jhumkas", category: "Other", metal: "Brass", weight: "Heavy" }).category, "Earrings");
-  assert.deepEqual(answer.readAnswer(null), { ok: false, reason: "unproven", sets: null, ids: null, left: null });
+  assert.deepEqual(answer.readAnswer(null), { ok: false, reason: "unproven", sets: null, ids: null, left: null, line: null });
+  assert.equal(answer.readAnswer({ ok: true, ids: ["a"], line: "Gold with this open neck." }).line, "Gold with this open neck.");
+  assert.equal(answer.readAnswer({ ok: true, ids: ["a"], line: "The server chose these." }).line, "");
   assert.equal(answer.readAnswer({ ok: false }).reason, "unproven");
   assert.equal(answer.readAnswer({ ok: false, reason: "denied" }).reason, "denied");
   assert.equal(answer.readAnswer({ ok: true, sets: [] }).ok, true);
@@ -1556,14 +1567,15 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /markColor=\{data\.faceId \? "#1B7F4E" : "#8C2F2A"\}/);
   assert.match(source, /Wear the /);
   assert.match(source, /\$29\.99 a year/);
-  assert.match(source, /Manage the year/);
-  assert.match(source, /Manage the month/);
+  assert.match(source, /A year with Tray/);
+  assert.match(source, /A month with Tray/);
+  assert.match(source, /From your jewelry/);
   assert.match(source, /Or \$4\.99 a month/);
   assert.match(source, /When each piece was saved/);
   assert.match(source, /returnTo: "history"/);
   assert.equal(source.includes("Year or month"), false);
   assert.equal(source.includes("jewelryOverflow"), false);
-  assert.match(source, /title="Wear this"/);
+  assert.match(source, /"Wear this"/);
   assert.equal(source.includes("Try another piece"), false);
   assert.equal(source.includes("Let Tray choose"), false);
   const saveLookFn = source.slice(source.indexOf("function saveCurrentLook"), source.indexOf("function saveCurrentLook") + 800);

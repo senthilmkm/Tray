@@ -530,8 +530,8 @@ function screens() {
         <div class="scroll" style="display:flex;flex-direction:column">
         ${state.paywallFrom === "settings" ? "" : `<div class="silk" style="background-image:url('../assets/outfit-western.jpg');margin-bottom:12px"></div>`}
         ${matchNote() ? `<p class="lead">${matchNote()}</p>` : ""}
-        <p class="lead">Three matches come with Tray, once. Then $29.99 a year, or $4.99 a month. A year is the main choice.</p>
-        <p class="meta">Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.</p>
+        <p class="lead">$29.99 a year, or $4.99 a month. A year is the main choice.</p>
+        <p class="meta">Three matches come with Tray, once. They are not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.</p>
         <p class="meta">Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your Apple ID is charged for the renewal within the day before it renews. Your jewelry stays on this iPhone.</p>
         <div class="stack">
           <button class="btn" type="button" data-plan="year">$29.99 a year</button>
@@ -567,7 +567,7 @@ function screens() {
       const other = stronger
         ? `<button class="btn line" type="button" data-pair="quiet">Wear the Small gold studs instead</button>`
         : `<button class="btn line" type="button" data-pair="strong">Wear the Jhumkas instead</button>`;
-      return phone(`<div class="nav">${backBtn("box")}<h2>Wear this</h2>
+      return phone(`<div class="nav">${backBtn("box")}<h2>${state.screen === "offline" ? "From your jewelry" : "Wear this"}</h2>
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
           ${state.screen === "offline" ? `<div class="banner">Chosen from your jewelry. This does not use a match.</div>` : ""}
@@ -643,7 +643,7 @@ function screens() {
           <button class="rowlink" type="button" data-go="privacy">What leaves this iPhone<small>The outfit photo and the details of your pieces</small></button>
           <button class="rowlink" type="button" data-go="tips">Photo tips<small>Clear daylight. One piece, or all of them</small></button>
           <button class="rowlink" type="button" data-face="1">Face ID<small><span class="${state.face ? "on" : "off"}">${state.face ? "On." : "Off."}</span> ${state.face ? "Tray asks when you open it" : "Your jewelry stays unlocked"}</small></button>
-          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>${state.plan === "year" ? "Manage the year" : state.plan === "month" ? "Manage the month" : "$29.99 a year"}<small>${state.plan === "year" || state.plan === "month" ? "Opens where you pay Apple." : (matchNote() || "Or $4.99 a month. Three matches come first.")}</small></button>
+          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>${state.plan === "year" ? "A year with Tray" : state.plan === "month" ? "A month with Tray" : "$29.99 a year"}<small>${state.plan === "year" || state.plan === "month" ? "Opens where you pay Apple." : (matchNote() || "Or $4.99 a month. Three matches come first.")}</small></button>
           <button class="rowlink" type="button" data-restore="1">Restore purchase<small>On this iPhone</small></button>
           <button class="rowlink" type="button" data-copy="1">Save a copy<small>A page of your jewelry</small></button>
           <button class="rowlink" type="button" data-go="history">History<small>When each piece was saved</small></button>

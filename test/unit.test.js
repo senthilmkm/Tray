@@ -249,6 +249,9 @@ test.describe("unit", { concurrency: false }, () => {
     assert.match(Tray.screens(), /height:240px"><\/div>\s*<p class="meta">For this outfit\.<\/p>\s*<div class="pair">/);
     Tray.state.screen = "offline";
     assert.match(Tray.screens(), /Chosen from your jewelry\. This does not use a match/);
+    assert.match(Tray.screens(), /From your jewelry/);
+    assert.doesNotMatch(Tray.screens(), /Wear this/);
+    Tray.state.screen = "suggestion";
     assert.match(Tray.screens(), /Wear this/);
     assert.doesNotMatch(Tray.screens(), /Try another piece/);
 
@@ -264,10 +267,10 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.face = true;
     Tray.state.plan = "year";
     assert.match(Tray.screens(), /class="on">On\.<\/span> Tray asks/);
-    assert.match(Tray.screens(), />Manage the year<small>Opens where you pay Apple\./);
+    assert.match(Tray.screens(), />A year with Tray<small>Opens where you pay Apple\./);
     assert.match(Tray.screens(), /data-manage="1"/);
     Tray.state.plan = "month";
-    assert.match(Tray.screens(), />Manage the month<small>Opens where you pay Apple\./);
+    assert.match(Tray.screens(), />A month with Tray<small>Opens where you pay Apple\./);
 
     Tray.state.screen = "box";
     Tray.draw();

@@ -2,7 +2,7 @@ const { run, modelLines, MAX_BODY, stored } = require("./contract");
 const { askApple, explainInstall, readDeviceBits, writeDeviceBits, docId } = require("./apple");
 
 const DESCRIBE_INSTRUCTION = "JSON only. sets run left to right. A pair sitting together is one set. A gap is not a set. category is Earrings, Necklace, Bangles, Ring, or Nose pin. metal is Gold, Silver, or Rose gold. weight is Delicate, Everyday, Festive, or Statement. line is at most 8 words, shape and size only. slot starts at 1. No other keys.";
-const MATCH_INSTRUCTION = "JSON only. ids is one id, or two ids from different categories, chosen from the list. No other keys.";
+const MATCH_INSTRUCTION = "JSON only. ids is one id, or two ids from different categories, chosen from the list. line is at most 8 words on why these pieces suit this outfit. No other keys.";
 
 const DESCRIBE_SCHEMA = {
   type: "object",
@@ -29,7 +29,8 @@ const DESCRIBE_SCHEMA = {
 const MATCH_SCHEMA = {
   type: "object",
   properties: {
-    ids: { type: "array", maxItems: 2, items: { type: "string" } }
+    ids: { type: "array", maxItems: 2, items: { type: "string" } },
+    line: { type: "string" }
   },
   required: ["ids"]
 };
@@ -78,6 +79,7 @@ function publicAnswer(decision) {
   if (!body.ok) body.reason = decision.reason || "unproven";
   if (Array.isArray(decision.sets)) body.sets = decision.sets;
   if (Array.isArray(decision.ids)) body.ids = decision.ids;
+  if (typeof decision.line === "string" && decision.line) body.line = decision.line;
   if (typeof decision.left === "number") body.left = decision.left;
   return body;
 }
@@ -220,7 +222,7 @@ async function callVertex(input) {
     const raw = parts && parts[0] && parts[0].text;
     if (!raw) throw new Error("empty");
     const parsed = JSON.parse(raw);
-    return { sets: parsed.sets, ids: parsed.ids };
+    return { sets: parsed.sets, ids: parsed.ids, line: parsed.line };
   } finally {
     encoded = "";
     payload = null;

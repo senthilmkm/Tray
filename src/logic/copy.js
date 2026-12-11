@@ -1,7 +1,7 @@
 const PAYWALL = {
   title: "A year with Tray.",
-  lead: "Three matches come with Tray, once. Then $29.99 a year, or $4.99 a month. A year is the main choice.",
-  once: "Those three matches are once, not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.",
+  lead: "$29.99 a year, or $4.99 a month. A year is the main choice.",
+  once: "Three matches come with Tray, once. They are not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.",
   renew: "Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your Apple ID is charged for the renewal within the day before it renews. Your jewelry stays on this iPhone.",
   year: "$29.99 a year",
   month: "$4.99 a month",

@@ -660,7 +660,7 @@ function Tray() {
       ? answer.ids.map((id) => (dataRef.current || box).pieces.find((piece) => piece.id === id)).filter(Boolean)
       : [];
     if (picked.length && picked.length === answer.ids.length && fitted) {
-      const sentence = describeCombo(picked, tone);
+      const sentence = (answer.line && String(answer.line).trim()) || describeCombo(picked, tone);
       const latest = dataRef.current || box;
       const current = latest;
       commit({
@@ -1413,7 +1413,7 @@ function Tray() {
       return (
         <View style={{ flex: 1 }}>
           <View style={{ paddingHorizontal: pad }}>
-            <NavBar title="Wear this" onClose={dismiss} right={
+            <NavBar title={nav.screen === "offline" ? "From your jewelry" : "Wear this"} onClose={dismiss} right={
               <Tap label="Share" disabled={hold === "share"} onPress={() => shareText(shown ? [shown.sentence].concat(shown.pieces.map((item) => item.name)) : ["The jewelry for this outfit"])} style={{ minWidth: 44, paddingHorizontal: 4, alignItems: "center" }}>
                 {hold === "share" ? <Spinner /> : <Text style={{ fontSize: 16, color: theme.ink }}>Share</Text>}
               </Tap>
@@ -1502,7 +1502,7 @@ function Tray() {
                     return found ? found.name : "";
                   }).filter(Boolean);
                   const day = friendlyDay(item.savedOn);
-                  const detail = names.length && day ? names.join(" and ") + " · " + day : names.join(" and ") || day;
+                  const detail = [item.sentence, names.join(" and "), day].filter(Boolean).join(" · ");
                   return (
                   <Tap key={item.id} label={item.title} onPress={() => {
                     setLookId(item.id);
@@ -1695,7 +1695,7 @@ function Tray() {
       );
     }
     if (nav.screen === "settings") {
-      const planLabel = data.plan === "year" ? "Manage the year" : data.plan === "month" ? "Manage the month" : "$29.99 a year";
+      const planLabel = data.plan === "year" ? "A year with Tray" : data.plan === "month" ? "A month with Tray" : "$29.99 a year";
       const planLine = data.plan === "year" || data.plan === "month" ? "Opens where you pay Apple." : (matchCountLine(data.matchesLeft) || "Or $4.99 a month. Three matches come first.");
       return (
         <View style={{ flex: 1 }}>

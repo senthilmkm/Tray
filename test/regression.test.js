@@ -140,7 +140,7 @@ test.describe("regression", { concurrency: false }, () => {
       assert.equal(Tray.state.screen, "offline");
       assert.match(glass(), /Chosen from your jewelry/);
       assert.match(glass(), /This does not use a match/);
-      assert.match(glass(), /Wear this/);
+      assert.match(glass(), /From your jewelry/);
       Tray.state.paywallFrom = "match";
       Tray.state.screen = "paywall";
       Tray.draw();

@@ -176,7 +176,7 @@ This is the viral loop. No account, no feed. The card is made to be posted. Jewe
 
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
-| Settings | Rows. $29.99 a year opens the paywall. The line under it says or $4.99 a month, and that three matches come first. After she pays, the row says Manage the year or Manage the month and opens the Apple subscription sheet. Restore stays here. The bottom line is the build, Tray on this iPhone · 1.0.0 (1), and it is not a button | Tabs |
+| Settings | Rows. $29.99 a year opens the paywall. The line under it says or $4.99 a month, and that three matches come first. After she pays, the row says A year with Tray or A month with Tray and opens the Apple subscription sheet. Restore stays here. The bottom line is the build, Tray on this iPhone · 1.0.0 (1), and it is not a button | Tabs |
 | What is sent | Done → the screen that opened it | Close → that same screen |
 | Photo tips | Done → Settings | Close → Settings |
 | Face ID | The switch. Off by default. Turning it on asks the next time she opens Tray | Leaving the screen keeps the switch where she put it. iOS cancel on the system prompt leaves it off |

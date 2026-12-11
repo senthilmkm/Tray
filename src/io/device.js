@@ -43,7 +43,7 @@ async function shareCopy(pieces) {
 }
 
 const PUBLIC_SDK_KEY = "appl_stoLxUBAKJzWzjinnTSznLMUfRZ";
-const ENTITLEMENT = "choose";
+const ENTITLEMENT = "tray_pro";
 const YEAR_ID = "tray.stylist.yearly";
 const MONTH_ID = "tray.stylist.monthly";
 
