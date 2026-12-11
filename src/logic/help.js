@@ -7,7 +7,7 @@ const HELP = [
   ["Which photos can Choose Photo use?", "JPEG, HEIC, or PNG. Tray cannot use another kind of file."],
   ["What if Tray cannot read the photo?", "Tray could not read this photo. Type the details, then save. Naming a piece does not use a match. A very dark piece can be kept, or retaken in the light. A very dark outfit is retaken. The photo stayed on this iPhone."],
   ["How do I say a piece is worn with another?", "Open the piece and tap Worn with. Choose the other piece, or None."],
-  ["How do I delete a piece?", "Press and hold it in Jewelry. Delete removes the photo and the details from this iPhone. Cancel leaves the piece. Opening the piece also has Delete piece."],
+  ["How do I delete a piece?", "Press and hold it in Jewelry. Delete removes the photo and the details from this iPhone. A saved look that used only this piece is removed. A saved look that used it with other pieces keeps the pieces that remain. Cancel leaves the piece. Opening the piece also has Delete piece."],
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial. When they are used, and there is no year or month yet, Jewelry, the year screen, Settings, and History say the three matches are used. A year or a month leaves that line off."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],

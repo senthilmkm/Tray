@@ -880,7 +880,7 @@ function Tray() {
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: "rgba(42,33,24,0.28)", justifyContent: "center", padding: 24 }}>
           <View style={{ backgroundColor: theme.paper, borderRadius: 22, padding: 20 }}>
             <Text style={[serif, { fontSize: 22, lineHeight: 28 }]}>Delete {removing.name}?</Text>
-            <Text style={[soft, { marginTop: 8 }]}>The photo and the details are removed from this iPhone.</Text>
+            <Text style={[soft, { marginTop: 8 }]}>{PHRASES.pieceRemoved}</Text>
             <Button label="Delete" onPress={() => {
               const box = boxNow();
               commit({ pieces: box.pieces.filter((item) => item.id !== removing.id) });
@@ -946,7 +946,7 @@ function Tray() {
         <WelcomeClip />,
         <Button label="Continue" onPress={() => {
           commit({ seenWelcome: true });
-          go({ type: "go", screen: "disclosure", returnTo: "box" });
+          go({ type: "go", screen: "how" });
         }} />
       );
     }
@@ -1402,7 +1402,7 @@ function Tray() {
         page.end,
         () => go({ type: "go", screen: "piece" }),
         <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Delete {piece.name}?</Text>,
-        <Text style={soft}>The photo and the details are removed from this iPhone.</Text>,
+        <Text style={soft}>{PHRASES.pieceRemoved}</Text>,
         <Button label="Delete" onPress={() => {
           const box = boxNow();
           commit({ pieces: box.pieces.filter((item) => item.id !== selectedId) });

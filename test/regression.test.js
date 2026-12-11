@@ -57,11 +57,14 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.boot();
   });
 
-  test("skip opens what is sent, then not now lands in an empty box", () => {
+  test("continue opens daylight, then what is sent, then not now lands in an empty box", () => {
     assert.equal(document.getElementById("story").hidden, false);
     assert.match(document.getElementById("story").textContent, /wedding guest/);
     click('[data-skip-welcome="1"]');
     assert.equal(document.getElementById("story").hidden, true);
+    assert.equal(Tray.state.screen, "how");
+    assert.match(glass(), /In clear daylight/);
+    click('[data-go="disclosure"]');
     assert.equal(Tray.state.screen, "disclosure");
     assert.match(glass(), /The outfit photo leaves this iPhone/);
     click('[data-go="box-empty"]');
@@ -411,6 +414,7 @@ test.describe("regression", { concurrency: false }, () => {
     Tray.state.screen = "welcome";
     Tray.draw();
     assert.match(glass(), /jewelry on this iPhone/);
+    assert.match(glass(), /data-go="how"/);
     assert.match(glass(), /data-skip-welcome="1"/);
     assert.doesNotMatch(glass(), />Skip</);
 

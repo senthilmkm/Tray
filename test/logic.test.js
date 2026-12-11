@@ -78,6 +78,7 @@ test("visible words stay plain", () => {
   assert.equal(PHRASES.alreadyThere, "These pieces are already in your jewelry.");
   assert.equal(PHRASES.fromPhoto, "This photo shows the other pieces too.");
   assert.equal(PHRASES.typeName, "Type a name, then save.");
+  assert.equal(PHRASES.pieceRemoved, "The photo and the details are removed from this iPhone. A saved look that used only this piece is removed. A saved look that used it with other pieces keeps the pieces that remain.");
 });
 
 test("layout, presses, and the build line", () => {
@@ -1579,6 +1580,8 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /Nothing matches that\./);
   assert.match(source, /label="Next pieces"/);
   assert.match(source, /onLongPress=\{\(\) => setPendingDelete\(item\.id\)\}/);
+  assert.match(source, /go\(\{ type: "go", screen: "how" \}\)/);
+  assert.match(source, /PHRASES\.pieceRemoved/);
   assert.match(source, /setPendingLook\(item\.id\)/);
   assert.match(source, /label="Previous pieces"/);
   assert.match(source, /Keyboard\.dismiss\(\)/);

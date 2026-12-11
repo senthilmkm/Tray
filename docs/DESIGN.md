@@ -138,7 +138,7 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Storage full | OK → Confirm, nothing was saved | The only action is OK |
 | Piece | Edit. Share is not here | Close → Box |
 | Edit | Save → Piece. She can change the name, the note, the category, the metal, and the weight | Close → Piece, changes dropped, no question if she did not type. If she typed, same discard pattern as Confirm |
-| Delete piece | Delete → Box. Press and hold a card in Jewelry opens the same words in a popup. Cancel leaves the piece | Cancel → Piece |
+| Delete piece | Delete → Box. Press and hold a card in Jewelry opens the same words in a popup. A saved look that used only this piece is removed. A saved look that used it with other pieces keeps the pieces that remain. Cancel leaves the piece | Cancel → Piece |
 | Choose a set | Save the link → Confirm or Edit | Close → the screen underneath |
 
 ### Match

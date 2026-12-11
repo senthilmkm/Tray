@@ -10,7 +10,7 @@ const PIECES = [
 ];
 
 const SCREENS = [
-  ["Start", "welcome", "Welcome", "Continue → what is sent"],
+  ["Start", "welcome", "Welcome", "Continue → In clear daylight"],
   ["Start", "how", "In clear daylight", "Continue → what is sent"],
   ["Start", "disclosure", "Photo disclosure", "Not now → previous screen"],
   ["Jewelry", "box-empty", "Empty jewelry", "Tabs only"],
@@ -177,7 +177,7 @@ const HELP = [
   ["Which photos can Choose Photo use?", "JPEG, HEIC, or PNG. Tray cannot use another kind of file."],
   ["What if Tray cannot read the photo?", "Tray could not read this photo. Type the details, then save. Naming a piece does not use a match. A very dark piece can be kept, or retaken in the light. A very dark outfit is retaken. The photo stayed on this iPhone."],
   ["How do I say a piece is worn with another?", "Open the piece and tap Worn with. Choose the other piece, or None."],
-  ["How do I delete a piece?", "Press and hold it in Jewelry. Delete removes the photo and the details from this iPhone. Cancel leaves the piece. Opening the piece also has Delete piece."],
+  ["How do I delete a piece?", "Press and hold it in Jewelry. Delete removes the photo and the details from this iPhone. A saved look that used only this piece is removed. A saved look that used it with other pieces keeps the pieces that remain. Cancel leaves the piece. Opening the piece also has Delete piece."],
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial. When they are used, and there is no year or month yet, Jewelry, the year screen, Settings, and History say the three matches are used. A year or a month leaves that line off."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],
@@ -277,7 +277,7 @@ function screens() {
         <p class="lead">Add it once, in clear daylight. Then photograph the outfit. Tray chooses what to wear with it, from the jewelry on this iPhone.</p>
         <video class="welcome-clip" src="../assets/welcome-pieces.mp4" autoplay muted loop playsinline aria-label="She photographs her jewelry, then the outfit, and Tray shows what to wear with it."></video>
         <div class="stack">
-          <button class="btn" type="button" data-go="disclosure" data-skip-welcome="1">Continue</button>
+          <button class="btn" type="button" data-go="how" data-skip-welcome="1">Continue</button>
         </div>
       </div>`, null);
     case "how":
@@ -494,7 +494,7 @@ function screens() {
       return phone(`<div class="nav">${backBtn("piece")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end">
         <h1 class="t">Delete jhumkas?</h1>
-        <p class="lead">The photo and the details are removed from this iPhone.</p>
+        <p class="lead">The photo and the details are removed from this iPhone. A saved look that used only this piece is removed. A saved look that used it with other pieces keeps the pieces that remain.</p>
         <button class="btn" type="button" data-go="box">Delete</button>
         <button class="btn ghost" type="button" data-go="piece">Cancel</button>
       </div>`, null);
