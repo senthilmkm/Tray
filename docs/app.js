@@ -35,7 +35,7 @@ const SCREENS = [
   ["Match", "outfit", "Outfit camera", "Back → jewelry"],
   ["Match", "bad", "Bad photo", "Back → jewelry"],
   ["Match", "waiting", "Choosing", "Cancel → jewelry. The match is not spent"],
-  ["Match", "paywall", "Paywall", "Not now → on-phone suggestion"],
+  ["Match", "paywall", "Paywall", "Not now → Jewelry, or Looks"],
   ["Match", "suggestion", "Suggestion", "Back → jewelry, not saved"],
   ["Match", "offline", "Wear this", "Back → jewelry"],
   ["Match", "swap", "Choose a different piece", "Back → suggestion"],
@@ -85,7 +85,8 @@ const initialState = {
 function paywallBack() {
   if (state.paywallFrom === "settings") return "settings";
   if (state.paywallFrom === "box") return "box";
-  return "offline";
+  if (state.from === "looks" || state.from === "looks-empty") return state.from;
+  return "box";
 }
 function matchNote() {
   if (state.plan === "year" || state.plan === "month") return "";
@@ -178,7 +179,6 @@ const HELP = [
   ["How do I say a piece is worn with another?", "Open the piece and tap Worn with. Choose the other piece, or None."],
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial. When they are used, and there is no year or month yet, Jewelry, the year screen, Settings, and History say the three matches are used. A year or a month leaves that line off."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
-  ["What does \"Chosen from your jewelry.\" mean?", "Tray picked from the pieces on this iPhone. This does not use a match."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],
   ["If I delete Tray and install it again?", "The three matches do not come back. Your jewelry is gone, because the photos were only on this iPhone. Restore purchase brings a year or a month back."],
   ["If I get a new iPhone?", "A backup brings your jewelry and your saved looks with you. Deleting Tray removes the photos."],
@@ -570,7 +570,6 @@ function screens() {
       return phone(`<div class="nav">${backBtn("box")}<h2>${state.screen === "offline" ? "From your jewelry" : "Wear this"}</h2>
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
-          ${state.screen === "offline" ? `<div class="banner">Chosen from your jewelry. This does not use a match.</div>` : ""}
           <div class="silk outfit-full" style="background-image:url('../assets/outfit-western.jpg')"></div>
           <div class="pair">${tile(first, "stay")}${tile(second, "stay")}</div>
           <p class="reason">${reason}</p>
@@ -602,7 +601,7 @@ function screens() {
     case "looks":
       return phone(`<div class="nav"><h2>Looks</h2><button class="icon-btn" type="button" data-go="calendar" aria-label="Calendar">Calendar</button></div>
         <div class="scroll">
-          <button class="look-card" type="button" data-go="look"><span class="look-outfit"></span><span class="meta">For this outfit.</span><span class="look-pieces"><span class="look-piece">${icon("studs")}<small>Small gold studs</small></span><span class="look-piece">${icon("chain")}<small>Short chain</small></span></span><span class="sentence">Gold with this red. A high neckline, so the short chain and the small studs.</span><span class="day">Today</span></button>
+          <button class="look-card" type="button" data-go="look"><span class="look-outfit"></span><span class="look-pieces"><span class="look-piece">${icon("studs")}<small>Small gold studs</small></span><span class="look-piece">${icon("chain")}<small>Short chain</small></span></span><span class="sentence">Gold with this red. A high neckline, so the short chain and the small studs.</span><span class="day">Today</span></button>
           <button class="btn" type="button" data-match="1">Match an outfit</button>
         </div>`, "Looks");
     case "calendar":
@@ -615,7 +614,6 @@ function screens() {
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
           <div class="silk outfit-full"></div>
-          <p class="meta">For this outfit.</p>
           <div class="pair">${tile(p[0], "piece")}${tile(p[1], "piece")}</div>
           <p class="reason">Gold with this red. A high neckline, so the short chain and the small studs.</p>
           <button class="btn line danger" type="button" data-go="delete-look">Delete look</button>
@@ -732,9 +730,9 @@ function matchGo() {
     go("add-choice");
     return;
   }
+  if (state.screen === "welcome" || state.screen === "how") state.from = "box-empty";
+  else state.from = state.screen || "box";
   if (!state.disclosure) {
-    state.from = state.screen === "welcome" || state.screen === "how" ? "box-empty" : (state.screen || "box");
-    if (state.screen === "looks-empty" || state.screen === "looks") state.from = state.screen;
     go("disclosure");
     return;
   }

@@ -9,7 +9,6 @@ const HELP = [
   ["How do I say a piece is worn with another?", "Open the piece and tap Worn with. Choose the other piece, or None."],
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial. When they are used, and there is no year or month yet, Jewelry, the year screen, Settings, and History say the three matches are used. A year or a month leaves that line off."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
-  ["What does \"Chosen from your jewelry.\" mean?", "Tray picked from the pieces on this iPhone. This does not use a match."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],
   ["If I delete Tray and install it again?", "The three matches do not come back. Your jewelry is gone, because the photos were only on this iPhone. Restore purchase brings a year or a month back."],
   ["If I get a new iPhone?", "A backup brings your jewelry and your saved looks with you. Deleting Tray removes the photos."],

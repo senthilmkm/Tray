@@ -61,8 +61,6 @@ test("visible words stay plain", () => {
   assert.match(PAYWALL.once, /once/);
   assert.match(PAYWALL.lead, /A year is the main choice/);
   assert.match(PAYWALL.renew, /within the day before it renews/);
-  assert.equal(PHRASES.onPhone, "Chosen from your jewelry.");
-  assert.equal(PHRASES.onPhoneDetail, "This does not use a match.");
   assert.equal(PAYWALL.title, "$29.99 a year.");
   const spoken = visibleCopy().concat(HELP.flat());
   ["cropped", "crop", "pdf", "frame", "cloud", "gallery", "box", "set", "sets"].forEach((word) => {
@@ -906,7 +904,8 @@ test("navigation has one destination, and a late answer cannot win", () => {
   state = nav.reduceNav(state, { type: "go", screen: "box" });
   assert.equal(state.entry, "");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "settings" })), "settings");
-  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "match" })), "offline");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "match" })), "box");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "match", returnTo: "looks" })), "looks");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "paywall", paywallFrom: "box" })), "box");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "" })), "suggestion");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "share", shareFrom: "look" })), "look");
@@ -1582,7 +1581,7 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /From your jewelry/);
   assert.match(source, /\$29\.99 a year, or \$4\.99 a month/);
   assert.match(source, /beginChoice\(draft\.tone \|\| "neutral", fitted, ticket, notice\)/);
-  assert.match(source, /look\.onPhone \? PHRASES\.onPhone : "For this outfit\."/);
+  assert.equal(source.includes("This does not use a match."), false);
   assert.match(source, /function OutfitPhoto/);
   assert.match(source, /resizeMode="contain"/);
   assert.match(source, /When each piece was saved/);

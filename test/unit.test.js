@@ -249,14 +249,16 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.screen = "looks";
     assert.match(Tray.screens(), /look-card/);
     assert.match(Tray.screens(), /look-outfit/);
-    assert.match(Tray.screens(), /For this outfit/);
+    assert.doesNotMatch(Tray.screens(), /For this outfit/);
+    assert.doesNotMatch(Tray.screens(), /This does not use a match/);
     assert.match(Tray.screens(), /Small gold studs/);
     assert.match(Tray.screens(), /Match an outfit/);
     Tray.state.screen = "look";
-    assert.match(Tray.screens(), /outfit-full"><\/div>\s*<p class="meta">For this outfit\.<\/p>\s*<div class="pair">/);
+    assert.match(Tray.screens(), /outfit-full"><\/div>\s*<div class="pair">/);
+    assert.doesNotMatch(Tray.screens(), /For this outfit/);
     Tray.state.screen = "offline";
-    assert.match(Tray.screens(), /Chosen from your jewelry\. This does not use a match/);
     assert.match(Tray.screens(), /From your jewelry/);
+    assert.doesNotMatch(Tray.screens(), /This does not use a match/);
     assert.doesNotMatch(Tray.screens(), /Wear this/);
     assert.doesNotMatch(Tray.screens(), /For this outfit/);
     Tray.state.screen = "suggestion";
@@ -429,6 +431,19 @@ test.describe("unit", { concurrency: false }, () => {
       const stale = timers.queued[timers.queued.length - 2];
       stale();
       assert.equal(Tray.state.freeLeft, 2);
+
+      Tray.state.paywallFrom = "match";
+      Tray.state.from = "looks";
+      Tray.state.screen = "paywall";
+      Tray.draw();
+      click('[data-paywall-dismiss="1"]');
+      assert.equal(Tray.state.screen, "looks");
+      Tray.state.paywallFrom = "match";
+      Tray.state.from = "looks-empty";
+      Tray.state.screen = "paywall";
+      Tray.draw();
+      click('[data-paywall-dismiss="1"]');
+      assert.equal(Tray.state.screen, "looks-empty");
     } finally {
       timers.restore();
     }

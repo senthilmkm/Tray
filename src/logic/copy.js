@@ -10,8 +10,6 @@ const PAYWALL = {
 };
 
 const PHRASES = {
-  onPhone: "Chosen from your jewelry.",
-  onPhoneDetail: "This does not use a match.",
   usedMatches: "The three matches are used.",
   savedLook: "Saved to Looks.",
   savedPiece: "Saved with your jewelry.",

@@ -593,8 +593,9 @@
   .month-arrows .icon-btn { font-size: 28px; width: 44px; }
   .look-card {
     display: flex; flex-direction: column; align-items: stretch;
-    width: 100%; text-align: left; background: transparent;
-    border: 0; padding: 0; margin: 0 0 20px; color: inherit; font: inherit;
+    width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--line); border-radius: 18px;
+    padding: 12px; margin: 0 0 28px; color: inherit; font: inherit;
   }
   .look-outfit {
     display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 18px;

@@ -137,10 +137,8 @@ test.describe("regression", { concurrency: false }, () => {
       assert.match(paywall, /Restore purchases/);
       assert.match(paywall, /outfit-western\.jpg/);
       click('[data-paywall-dismiss="1"]');
-      assert.equal(Tray.state.screen, "offline");
-      assert.match(glass(), /Chosen from your jewelry/);
-      assert.match(glass(), /This does not use a match/);
-      assert.match(glass(), /From your jewelry/);
+      assert.equal(Tray.state.screen, "box");
+      assert.doesNotMatch(glass(), /From your jewelry/);
       Tray.state.paywallFrom = "match";
       Tray.state.screen = "paywall";
       Tray.draw();

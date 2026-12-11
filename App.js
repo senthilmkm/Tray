@@ -1432,7 +1432,6 @@ function Tray() {
             } />
           </View>
           <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 24 }}>
-            {nav.screen === "offline" ? <Banner text={PHRASES.onPhone + " " + PHRASES.onPhoneDetail} /> : null}
             {draft && draft.uri ? <OutfitPhoto uri={draft.uri} /> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
               {shown.pieces.map((item) => (
@@ -1502,20 +1501,13 @@ function Tray() {
                 {listed.map((item) => {
                   const pieces = item.pieceIds.map((id) => data.pieces.find((entry) => entry.id === id)).filter(Boolean);
                   const day = friendlyDay(item.savedOn);
-                  const caption = item.onPhone ? PHRASES.onPhone : "For this outfit.";
                   return (
-                    <Tap key={item.id} label={[caption, item.onPhone ? PHRASES.onPhoneDetail : "", item.title, item.sentence, day].filter(Boolean).join(". ")} onPress={() => {
+                    <Tap key={item.id} label={[item.title, item.sentence, day].filter(Boolean).join(". ")} onPress={() => {
                       setLookId(item.id);
                       go({ type: "go", screen: "look", lookFrom: "looks" });
-                    }} style={{ width: "100%", marginBottom: 20, alignItems: "stretch" }}>
-                      <View style={{ width: "100%" }}>
+                    }} style={{ width: "100%", marginBottom: 28, alignItems: "stretch" }}>
+                      <View style={{ width: "100%", padding: 12, borderRadius: 18, borderWidth: 1, borderColor: theme.line, backgroundColor: theme.paper }}>
                         {item.outfit ? <OutfitPhoto uri={item.outfit} /> : null}
-                        {item.outfit || item.onPhone ? (
-                          <View>
-                            <Text style={[soft, item.outfit ? { marginTop: 8 } : null]}>{caption}</Text>
-                            {item.onPhone ? <Text style={[soft, { marginTop: 4 }]}>{PHRASES.onPhoneDetail}</Text> : null}
-                          </View>
-                        ) : null}
                         {pieces.length ? (
                           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
                             {pieces.map((found) => (
@@ -1604,12 +1596,6 @@ function Tray() {
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
           {look.outfit ? <OutfitPhoto uri={look.outfit} /> : null}
-          {look.outfit || look.onPhone ? (
-            <View>
-              <Text style={soft}>{look.onPhone ? PHRASES.onPhone : "For this outfit."}</Text>
-              {look.onPhone ? <Text style={[soft, { marginTop: 4 }]}>{PHRASES.onPhoneDetail}</Text> : null}
-            </View>
-          ) : null}
           <Text style={[soft, { marginTop: 12 }]}>{look.sentence}</Text>
           <Text style={[soft, { marginVertical: 8 }]}>{friendlyDay(look.savedOn)}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap" }}>

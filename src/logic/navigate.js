@@ -67,7 +67,7 @@ function dismissTo(state) {
     case "paywall":
       if (state.paywallFrom === "settings") return "settings";
       if (state.paywallFrom === "box") return "box";
-      return "offline";
+      return startedFrom(state);
     case "calendar":
       return "looks";
     case "delete-look":
