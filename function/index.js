@@ -57,6 +57,11 @@ function oneHeader(value) {
   return String(raw == null ? "" : raw).split(",")[0].trim().toLowerCase();
 }
 
+function headerValue(value) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return String(raw == null ? "" : raw).trim();
+}
+
 function headerLength(value) {
   const raw = Array.isArray(value) ? value[0] : value;
   return String(raw == null ? "" : raw).length;
@@ -283,7 +288,7 @@ async function tray(req, res) {
     const row = attested ? await readRow(requestId) : null;
     const identity = attested ? String(headers["x-tray-key-id"] || "") : "";
     const stamps = attested ? await readStamps(identity) : [];
-    const pending = attested ? askApple(headers["x-tray-app-user"]) : null;
+    const pending = attested ? askApple(headerValue(headers["x-tray-app-user"])) : null;
     let apple = pending && typeof pending.then === "function" ? await pending : pending;
     const paid = apple && (apple.plan === "year" || apple.plan === "month");
     if (attested && !paid && kind === "match") {
@@ -315,7 +320,8 @@ async function tray(req, res) {
       await writeDeviceBits(headers["x-tray-device"], used);
     }
     const left = apple && typeof apple.freeLeft === "number" ? apple.freeLeft : "none";
-    console.error("choice " + [proof, kind || "empty", sets.length, headerLength(headers["x-tray-device"]), left, decision.ok ? "ok" : (decision.reason || "unproven")].join(" "));
+    const planWord = paid ? apple.plan : "none";
+    console.error("choice " + [proof, kind || "empty", sets.length, headerLength(headers["x-tray-device"]), left, planWord, decision.ok ? "ok" : (decision.reason || "unproven")].join(" "));
     reply(res, publicAnswer(decision));
   } catch (error) {
     console.error("proof throw " + (error && error.message ? error.message : "unknown"));

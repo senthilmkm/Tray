@@ -181,7 +181,9 @@ function matchSets(sets) {
     category: set && set.category,
     metal: set && set.metal,
     weight: set && set.weight,
-    line: set && (set.line || set.name || "")
+    name: set && (set.name || ""),
+    line: set && (set.line || ""),
+    note: set && (set.note || "")
   }));
 }
 

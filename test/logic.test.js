@@ -421,6 +421,15 @@ test("the shortlist stays at eight and keeps a light piece, a strong piece, and 
   const lead = eight.map((item) => Object.assign({}, item, { setWith: item.id === "e0" ? "tail" : "" }));
   const swapped = shortlist(lead, ["tail"]);
   assert.equal(swapped[swapped.length - 1].id, "tail");
+  const warmBox = [];
+  for (let i = 0; i < 9; i += 1) {
+    warmBox.push(piece("w" + i, {
+      category: ["Earrings", "Necklace", "Bangles", "Ring", "Nose pin"][i % 5],
+      metal: i === 0 ? "Gold" : "Silver",
+      weight: "Everyday"
+    }));
+  }
+  assert.equal(shortlist(warmBox, [], "warm").find((item) => item.category === "Earrings").metal, "Gold");
 });
 
 test("an on-phone combination, a swap, and not this stay on the phone", () => {
@@ -622,7 +631,7 @@ test("a new build keeps pieces and a paid plan, and a bad file is not overwritte
   assert.equal(storage.keptPlan("month", false, "year"), "month");
   assert.equal(storage.keptPlan("", false, "year"), "");
   assert.equal(storage.keptPlan("lifetime", true, ""), "");
-  assert.equal(storage.keptPlan("year", true, ""), "year");
+  assert.equal(storage.keptPlan("year", true, ""), "");
   assert.equal(storage.keptPlan("", true, "year"), "year");
   assert.equal(storage.keptPlan("month", true, "year"), "year");
   assert.equal(storage.keptPlan("year", true, "month"), "month");
@@ -940,6 +949,7 @@ test("a call is hashed, capped, and refused before the model is armed", async ()
   assert.equal(contract.acceptMatch(["a"]).reason, "refunded");
   assert.equal(contract.describeRequestId(bytes), contract.sha256(bytes));
   assert.equal(contract.modelLines("warm", sets).split("\n")[0], "warm");
+  assert.match(contract.modelLines("warm", [{ id: "a", category: "Earrings", metal: "Gold", weight: "Everyday", name: "Small gold studs", line: "small studs", note: "for a wedding" }]), /Small gold studs\|small studs\|for a wedding/);
   assert.equal(contract.modelLines("cool", null), "cool");
   assert.equal(contract.modelLines("hot", null), "neutral");
   const nine = Array.from({ length: 9 }, (_, index) => ({ id: String(index), category: "Ring", metal: "Gold", weight: "Everyday", line: "band" }));

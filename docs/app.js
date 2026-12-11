@@ -572,7 +572,7 @@ function screens() {
         <div class="scroll">
           ${state.screen === "offline" ? `<div class="banner">Chosen from your jewelry. This does not use a match.</div>` : ""}
           <div class="silk" style="height:240px;background-image:url('../assets/outfit-western.jpg')"></div>
-          <p class="meta">For this outfit.</p>
+          <p class="meta">${state.screen === "offline" ? "Chosen from your jewelry." : "For this outfit."}</p>
           ${state.screen === "suggestion" ? `<div class="ready">Chosen for this outfit.<b>${first.name} and ${second.name}</b></div>` : ""}
           <div class="pair">${tile(first, "stay")}${tile(second, "stay")}</div>
           <p class="reason">${reason}</p>

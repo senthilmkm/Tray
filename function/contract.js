@@ -130,7 +130,15 @@ function outfitKey(bytes, sets) {
 
 function modelLines(tone, sets) {
   const word = tone === "warm" || tone === "cool" ? tone : "neutral";
-  return [word].concat((sets || []).slice(0, 8).map((set) => [set.id, set.category, set.metal, set.weight, cleanLine(set.line)].join("|"))).join("\n");
+  return [word].concat((sets || []).slice(0, 8).map((set) => [
+    set && set.id,
+    set && set.category,
+    set && set.metal,
+    set && set.weight,
+    cleanLine(set && set.name),
+    cleanLine(set && set.line),
+    cleanLine(set && set.note)
+  ].join("|"))).join("\n");
 }
 
 function describeAllowed(stamps, now) {

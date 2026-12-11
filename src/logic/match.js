@@ -34,13 +34,13 @@ function withPartners(picked, all) {
   return result.slice(0, 8);
 }
 
-function shortlist(pieces, lastIds) {
+function shortlist(pieces, lastIds, tone) {
   const list = (pieces || []).filter((piece) => piece && piece.id);
   const last = new Set(lastIds || []);
   if (!list.length) return [];
   if (list.length <= 8) return withPartners(list.slice(), list).slice(0, 8);
   const ranked = [...list].sort((a, b) => {
-    const score = (piece) => (last.has(piece.id) ? 10 : 0) + weightRank(piece.weight);
+    const score = (piece) => (last.has(piece.id) ? 10 : 0) + weightRank(piece.weight) - metalScore(piece.metal, tone) * 3;
     return score(a) - score(b);
   });
   const picked = [];

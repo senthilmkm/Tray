@@ -251,6 +251,7 @@ test.describe("unit", { concurrency: false }, () => {
     assert.match(Tray.screens(), /Chosen from your jewelry\. This does not use a match/);
     assert.match(Tray.screens(), /From your jewelry/);
     assert.doesNotMatch(Tray.screens(), /Wear this/);
+    assert.doesNotMatch(Tray.screens(), /For this outfit/);
     Tray.state.screen = "suggestion";
     assert.match(Tray.screens(), /Wear this/);
     assert.doesNotMatch(Tray.screens(), /Try another piece/);

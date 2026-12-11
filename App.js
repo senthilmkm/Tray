@@ -200,6 +200,19 @@ function Tray() {
     saveBox(next).catch(() => {});
   }
 
+  useEffect(() => {
+    if (nav.screen !== "settings") return undefined;
+    let cancel = false;
+    currentPlan().then((paid) => {
+      if (cancel || !alive.current) return;
+      const latest = dataRef.current;
+      if (!latest) return;
+      const plan = keptPlan(latest.plan, paid.checked === true, paid.plan);
+      if (plan !== latest.plan) commit({ plan });
+    }).catch(() => {});
+    return () => { cancel = true; };
+  }, [nav.screen]);
+
   function boxNow() {
     return dataRef.current || data;
   }
@@ -632,7 +645,7 @@ function Tray() {
       bytes = null;
       return;
     }
-    const listed = shortlist(box.pieces, box.looks[0] ? box.looks[0].pieceIds : []);
+    const listed = shortlist(box.pieces, box.looks[0] ? box.looks[0].pieceIds : [], tone || "neutral");
     let fitted = null;
     try {
     fitted = bytes ? fitJpeg(bytes) : null;
@@ -1424,7 +1437,7 @@ function Tray() {
             {draft && draft.uri ? (
               <View>
                 <Image source={{ uri: draft.uri }} style={{ width: "100%", height: 240, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }} />
-                <Text style={soft}>For this outfit.</Text>
+                <Text style={soft}>{nav.screen === "offline" ? PHRASES.onPhone : "For this outfit."}</Text>
               </View>
             ) : null}
             {nav.screen === "suggestion" ? (

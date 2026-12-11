@@ -29,7 +29,7 @@ function keptPlan(stored, checked, incoming) {
   const local = stored === "year" || stored === "month" ? stored : "";
   if (checked !== true) return local;
   if (incoming === "year" || incoming === "month") return incoming;
-  return local;
+  return "";
 }
 
 function photoFileName(id) {
