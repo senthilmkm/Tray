@@ -253,11 +253,13 @@ test.describe("unit", { concurrency: false }, () => {
     assert.doesNotMatch(Tray.screens(), /This does not use a match/);
     assert.match(Tray.screens(), /Small gold studs/);
     assert.match(Tray.screens(), /Match an outfit/);
+    assert.match(Tray.screens(), /Piece, sentence, or day/);
     Tray.state.screen = "look";
     assert.match(Tray.screens(), /outfit-full"><\/div>\s*<div class="pair">/);
     assert.doesNotMatch(Tray.screens(), /For this outfit/);
     Tray.state.screen = "offline";
     assert.match(Tray.screens(), /From your jewelry/);
+    assert.match(Tray.screens(), /Tray could not finish\. These pieces are on this iPhone\./);
     assert.doesNotMatch(Tray.screens(), /This does not use a match/);
     assert.doesNotMatch(Tray.screens(), /Wear this/);
     assert.doesNotMatch(Tray.screens(), /For this outfit/);

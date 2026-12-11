@@ -58,6 +58,22 @@ function looksOn(looks, key) {
   return (looks || []).filter((look) => look && look.savedOn === key);
 }
 
+function filterLooks(looks, pieces, query) {
+  const list = (Array.isArray(looks) ? looks : []).filter(Boolean);
+  const text = String(query || "").trim().toLowerCase();
+  if (!text) return list;
+  const names = new Map();
+  (Array.isArray(pieces) ? pieces : []).forEach((piece) => {
+    if (piece && piece.id) names.set(String(piece.id), String(piece.name || ""));
+  });
+  return list.filter((look) => {
+    const ids = Array.isArray(look.pieceIds) ? look.pieceIds : [];
+    const pieceNames = ids.map((id) => names.get(String(id)) || "").join(" ");
+    const haystack = [look.title, look.sentence, friendlyDay(look.savedOn), pieceNames].join(" ").toLowerCase();
+    return haystack.includes(text);
+  });
+}
+
 function friendlyDay(key) {
   const parsed = parseKey(key);
   if (!parsed) return key || "";
@@ -113,4 +129,4 @@ function historyOrder(pieces) {
   });
 }
 
-module.exports = { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay, savedWhen, historyOrder };
+module.exports = { dayKey, parseKey, shiftMonth, monthGrid, looksOn, filterLooks, friendlyDay, savedWhen, historyOrder };

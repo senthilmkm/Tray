@@ -150,7 +150,7 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Choosing | Arrives on its own at the suggestion. While any of the three remain, a line counts them: “2 matches left.” If this outfit was already matched with the same sets, Choosing does not open and the saved match is shown. If she cancels, an answer that arrives later is ignored | Cancel → Box. The request is dropped, and the match is not spent |
 | Paywall | $29.99 a year, or $4.99 a month. The screen also says the three matches are once, that deleting a look or deleting Tray does not bring them back, that jewelry stays on the iPhone, and that it renews until she cancels with Apple. Terms and Privacy open those screens | Not now → Jewelry, or Looks if the match started there. Cancelling the Apple sheet returns here. From Settings, Not now → Settings. From the price line on Jewelry, Not now → Jewelry. Terms and Privacy return here when opened from here |
 | Suggestion | Save → stays here, adds to Looks. Share → Share card | Close → Box. Not saved. Outfit photo is not kept |
-| Wear this, on this iPhone | Same as Suggestion. The title stays Wear this. The line is “Chosen from your jewelry. This does not use a match.” | Close → Box |
+| Wear this, on this iPhone | The title is From your jewelry. The line is “Tray could not finish. These pieces are on this iPhone.” Save and share work as on Wear this | Close → Box |
 | Choose a different piece | The button names one category when only that category can change, as in “Choose different earrings.” Otherwise it says “Choose a different piece.” Tap a piece in the list → Suggestion. The photos on Wear this are not buttons | Close → Suggestion |
 | Wear the other pairing | The button names the piece, as in “Wear the jhumkas instead.” | No extra screen |
 
@@ -159,7 +159,7 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
 | Looks, empty | Match → Match flow. Calendar → an empty month | Tabs |
-| Looks | Open one → Look. The row shows the piece photos. Calendar → the month | Tabs |
+| Looks | Type a piece, a sentence, or a day. Open one → Look. Calendar → the month | Tabs |
 | Calendar | A saved day → that look. Previous month and next month move the grid. December’s sample marks the 7th only when a look exists | Close → Looks, or Looks empty if nothing is saved. A day with no look is not a button |
 | Look | Share → Share card | Close → Looks. Delete → Delete look |
 | Delete look | Delete → Looks. The words say this does not give a match back | Cancel → Look |

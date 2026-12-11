@@ -14,7 +14,7 @@ const { CATEGORIES, METALS, WEIGHTS, emptyData, eraseBox, saveLook, removeLook, 
 const { shortlist, choose, describeCombo, swapPiece, filterPieces, changeLine } = require("./src/logic/match");
 const { matchesLeftLine, matchCountLine } = require("./src/logic/allowance");
 const { describedPiece, readAnswer } = require("./src/logic/answer");
-const { monthGrid, shiftMonth, dayKey, friendlyDay, looksOn, savedWhen, historyOrder } = require("./src/logic/calendar");
+const { monthGrid, shiftMonth, dayKey, friendlyDay, looksOn, filterLooks, savedWhen, historyOrder } = require("./src/logic/calendar");
 const { inspectJpeg, fitJpeg } = require("./src/logic/frame");
 const { readyJpeg } = require("./src/io/scale");
 const { photoFileKind } = require("./src/logic/photo");
@@ -75,6 +75,7 @@ function Tray() {
   const [selectedId, setSelectedId] = useState(null);
   const [lookId, setLookId] = useState(null);
   const [lookDay, setLookDay] = useState("");
+  const [lookQuery, setLookQuery] = useState("");
   const [edit, setEdit] = useState(blankEdit());
   const [foundSets, setFoundSets] = useState(() => [blankFound()]);
   const [month, setMonth] = useState(() => {
@@ -1432,6 +1433,7 @@ function Tray() {
             } />
           </View>
           <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 24 }}>
+            {nav.screen === "offline" ? <Text style={[soft, { marginBottom: 8 }]}>{PHRASES.couldNotFinish}</Text> : null}
             {draft && draft.uri ? <OutfitPhoto uri={draft.uri} /> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
               {shown.pieces.map((item) => (
@@ -1478,7 +1480,9 @@ function Tray() {
       );
     }
     if (nav.screen === "looks") {
-      const listed = lookDay ? looksOn(data.looks, lookDay) : data.looks;
+      const dayList = lookDay ? looksOn(data.looks, lookDay) : data.looks;
+      const listed = filterLooks(dayList, data.pieces, lookQuery);
+      const emptyLine = lookDay && dayList.length === 0 ? "No look saved that day." : (String(lookQuery || "").trim() && listed.length === 0 ? "Nothing matches that." : "");
       return (
         <View style={{ flex: 1 }}>
           <View style={{ paddingHorizontal: pad }}>
@@ -1487,6 +1491,16 @@ function Tray() {
                 <Text style={{ fontSize: 16, color: theme.ink }}>Calendar</Text>
               </Tap>
             } />
+            {data.looks.length > 1 ? (
+              <TextInput
+                value={lookQuery}
+                onChangeText={setLookQuery}
+                placeholder="Piece, sentence, or day"
+                placeholderTextColor={theme.soft}
+                accessibilityLabel="Search looks"
+                style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 14, minHeight: 48, paddingHorizontal: 12, color: theme.ink, marginBottom: 8 }}
+              />
+            ) : null}
           </View>
           <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, flexGrow: 1 }}>
             {data.looks.length === 0 ? (
@@ -1497,7 +1511,7 @@ function Tray() {
             ) : (
               <View style={{ flexGrow: 1 }}>
                 {lookDay ? <Text style={[soft, { marginBottom: 12 }]}>{friendlyDay(lookDay)}</Text> : null}
-                {listed.length === 0 ? <Text style={soft}>No look saved that day.</Text> : null}
+                {emptyLine ? <Text style={soft}>{emptyLine}</Text> : null}
                 {listed.map((item) => {
                   const pieces = item.pieceIds.map((id) => data.pieces.find((entry) => entry.id === id)).filter(Boolean);
                   const day = friendlyDay(item.savedOn);
@@ -1710,7 +1724,7 @@ function Tray() {
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: pad }}>
             <Row label="What leaves this iPhone" detail="The outfit photo and the details of your pieces" disabled={!!hold} onPress={() => go({ type: "go", screen: "privacy", legalFrom: "settings" })} />
             <Row label="Photo tips" detail="Clear daylight. One piece, or all of them" disabled={!!hold} onPress={() => go({ type: "go", screen: "tips" })} />
-            <Row label="Face ID" mark={data.faceId ? "On. " : "Off. "} markColor={data.faceId ? "#1B7F4E" : "#8C2F2A"} detail={data.faceId ? "Tray asks when you open it" : "Your jewelry stays unlocked"} disabled={!!hold} onPress={() => {
+            <Row label="Face ID" arrow={false} mark={data.faceId ? "On. " : "Off. "} markColor={data.faceId ? "#1B7F4E" : "#8C2F2A"} detail={data.faceId ? "Tray asks when you open it" : "Your jewelry stays unlocked"} disabled={!!hold} onPress={() => {
               const box = boxNow();
               const faceId = !box.faceId;
               commit({ faceId });
@@ -1732,8 +1746,8 @@ function Tray() {
                 endHold();
               }
             }} />
-            <Row label="Restore purchase" detail="On this iPhone" busy={hold === "restore"} disabled={!!hold} onPress={restorePurchase} />
-            <Row label="Save a copy" detail="A page of your jewelry" busy={hold === "copy"} disabled={!!hold} onPress={async () => {
+            <Row label="Restore purchase" detail="Brings a year or a month back onto this iPhone." busy={hold === "restore"} disabled={!!hold} onPress={restorePurchase} />
+            <Row label="Save a copy" detail="Shares a page of your jewelry." busy={hold === "copy"} disabled={!!hold} onPress={async () => {
               if (!beginHold("copy")) return;
               const mark = flow.current;
               try {
@@ -1749,7 +1763,7 @@ function Tray() {
             <Row label="History" detail="When each piece was saved" disabled={!!hold} onPress={() => go({ type: "go", screen: "history" })} />
             <Row label="Help" detail="Questions, and how to reach us" disabled={!!hold} onPress={() => go({ type: "go", screen: "help" })} />
             <Row label="Terms" disabled={!!hold} onPress={() => go({ type: "go", screen: "terms", legalFrom: "settings" })} />
-            <Row label="Erase everything" danger disabled={!!hold} onPress={() => go({ type: "go", screen: "erase1" })} />
+            <Row label="Erase everything" detail="Pieces and saved looks on this iPhone." danger disabled={!!hold} onPress={() => go({ type: "go", screen: "erase1" })} />
           </ScrollView>
           <Text style={{ textAlign: "center", color: theme.soft, paddingBottom: 8, flexShrink: 0 }}>{build}</Text>
         </View>
@@ -2132,7 +2146,7 @@ function Choice({ label, hint, values, labels, selected, onPick }) {
   );
 }
 
-function Row({ label, detail, mark, markColor, onPress, danger, busy, disabled }) {
+function Row({ label, detail, mark, markColor, onPress, danger, busy, disabled, arrow }) {
   return (
     <Tap label={label} onPress={onPress} disabled={busy || disabled} style={{ marginBottom: 8 }}>
       <View style={{ backgroundColor: theme.paper, borderWidth: 1, borderColor: theme.line, borderRadius: 14, padding: 14, minHeight: 50, flexDirection: "row", alignItems: "center" }}>
@@ -2145,7 +2159,7 @@ function Row({ label, detail, mark, markColor, onPress, danger, busy, disabled }
             </Text>
           ) : null}
         </View>
-        {busy ? <Spinner /> : <Text style={{ color: theme.soft, fontSize: 22, marginLeft: 8 }}>›</Text>}
+        {busy ? <Spinner /> : arrow === false ? null : <Text style={{ color: theme.soft, fontSize: 22, marginLeft: 8 }}>›</Text>}
       </View>
     </Tap>
   );

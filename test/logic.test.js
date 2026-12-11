@@ -6,7 +6,7 @@ const jpeg = require("jpeg-js");
 const { HELP } = require("../src/logic/help");
 const { PAYWALL, PHRASES, WAITING, visibleCopy, jargonIn } = require("../src/logic/copy");
 const { pagePadding, gridColumns, tileWidth, welcomeFrame, exampleFrame, allowPress, markNavigation, pressReady, buildLabel, pieceCountLine, listOverflows } = require("../src/logic/layout");
-const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, friendlyDay, savedWhen, historyOrder } = require("../src/logic/calendar");
+const { dayKey, parseKey, shiftMonth, monthGrid, looksOn, filterLooks, friendlyDay, savedWhen, historyOrder } = require("../src/logic/calendar");
 const { clothingCrop, toneFromAverage, inspectJpeg, fitJpeg } = require("../src/logic/frame");
 const { scalePhoto, readyJpeg } = require("../src/io/scale");
 const contract = require("../src/logic/contract");
@@ -182,6 +182,14 @@ test("calendar math uses the real month", () => {
     { id: "b", savedOn: "2026-12-08" },
     { id: "c", savedOn: "2026-12-07" }
   ], "2026-12-07").map((look) => look.id), ["a", "c"]);
+  const found = [{ id: "a", title: "Studs", sentence: "Gold with this red", savedOn: "2026-12-07", pieceIds: ["p"] }];
+  assert.equal(filterLooks(null, null, "gold").length, 0);
+  assert.equal(filterLooks(found, [], null).length, 1);
+  assert.equal(filterLooks(found, null, "  ").length, 1);
+  assert.equal(filterLooks([null].concat(found), [{ id: "p", name: "Small gold studs" }, null, { name: "skip" }], "studs").length, 1);
+  assert.equal(filterLooks([{ id: "a", title: "Studs", sentence: "Gold", savedOn: "2026-12-07" }], [], "silver").length, 0);
+  assert.equal(filterLooks([{ id: "a", title: "", sentence: "", savedOn: "nope", pieceIds: "nope" }], [{ id: "p", name: "" }], "nope").length, 1);
+  assert.equal(filterLooks(found, [{ id: "missing", name: "Chain" }], "december").length, 1);
   assert.equal(friendlyDay("2026-12-07"), "December 7, 2026");
   assert.equal(friendlyDay("2028-02-29"), "February 29, 2028");
   assert.equal(friendlyDay("nope"), "nope");
@@ -1582,6 +1590,8 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /\$29\.99 a year, or \$4\.99 a month/);
   assert.match(source, /beginChoice\(draft\.tone \|\| "neutral", fitted, ticket, notice\)/);
   assert.equal(source.includes("This does not use a match."), false);
+  assert.match(source, /PHRASES\.couldNotFinish/);
+  assert.match(source, /Brings a year or a month back onto this iPhone\./);
   assert.match(source, /function OutfitPhoto/);
   assert.match(source, /resizeMode="contain"/);
   assert.match(source, /When each piece was saved/);

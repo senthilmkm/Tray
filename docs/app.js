@@ -40,7 +40,7 @@ const SCREENS = [
   ["Match", "offline", "Wear this", "Back → jewelry"],
   ["Match", "swap", "Choose a different piece", "Back → suggestion"],
   ["Looks", "looks-empty", "Looks empty", "Match tab"],
-  ["Looks", "looks", "Looks", "Open a look, or the calendar"],
+  ["Looks", "looks", "Looks", "Open a look, search, or the calendar"],
   ["Looks", "calendar", "Calendar", "Back → looks. Only a saved day opens"],
   ["Looks", "look", "Saved look", "Back → looks"],
   ["Looks", "delete-look", "Delete look", "Cancel → look"],
@@ -185,6 +185,7 @@ const HELP = [
   ["What does it cost after that?", "$29.99 a year, or $4.99 a month. A year is the main choice. It renews until you cancel in your Apple ID settings, at least a day before it renews."],
   ["Can I use it on a plane?", "Yes. Tray still shows jewelry it picked on this iPhone. This does not use one of your three matches."],
   ["Where is the calendar?", "Open Looks, then Calendar. A colored day opens the look saved that day. One look opens it. More than one shows those looks. A plain day has no look."],
+  ["How do I find a saved outfit?", "Open Looks. Type a piece, a sentence, or a day. Calendar opens one day."],
   ["How do I keep a copy of my jewelry?", "Settings, Save a copy. Tray shares a page of the names and metals. The photos stay on this iPhone."],
   ["What does Face ID do?", "It stays off until you turn it on in Settings. On, Tray asks when you open it. Off, your jewelry stays unlocked."],
   ["What does Erase everything do?", "Settings, Erase everything. Tray asks twice. Pieces and saved looks on this iPhone are deleted. Matches already used stay used, and a year or a month is not canceled."],
@@ -570,6 +571,7 @@ function screens() {
       return phone(`<div class="nav">${backBtn("box")}<h2>${state.screen === "offline" ? "From your jewelry" : "Wear this"}</h2>
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
+          ${state.screen === "offline" ? `<p class="meta">Tray could not finish. These pieces are on this iPhone.</p>` : ""}
           <div class="silk outfit-full" style="background-image:url('../assets/outfit-western.jpg')"></div>
           <div class="pair">${tile(first, "stay")}${tile(second, "stay")}</div>
           <p class="reason">${reason}</p>
@@ -601,6 +603,7 @@ function screens() {
     case "looks":
       return phone(`<div class="nav"><h2>Looks</h2><button class="icon-btn" type="button" data-go="calendar" aria-label="Calendar">Calendar</button></div>
         <div class="scroll">
+          <input class="search" placeholder="Piece, sentence, or day" aria-label="Search looks">
           <button class="look-card" type="button" data-go="look"><span class="look-outfit"></span><span class="look-pieces"><span class="look-piece">${icon("studs")}<small>Small gold studs</small></span><span class="look-piece">${icon("chain")}<small>Short chain</small></span></span><span class="sentence">Gold with this red. A high neckline, so the short chain and the small studs.</span><span class="day">Today</span></button>
           <button class="btn" type="button" data-match="1">Match an outfit</button>
         </div>`, "Looks");
@@ -640,12 +643,12 @@ function screens() {
           <button class="rowlink" type="button" data-go="tips">Photo tips<small>Clear daylight. One piece, or all of them</small></button>
           <button class="rowlink" type="button" data-face="1">Face ID<small><span class="${state.face ? "on" : "off"}">${state.face ? "On." : "Off."}</span> ${state.face ? "Tray asks when you open it" : "Your jewelry stays unlocked"}</small></button>
           <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>${state.plan === "year" ? "A year with Tray" : state.plan === "month" ? "A month with Tray" : (matchNote() || "Three matches come first.")}<small>${state.plan === "year" || state.plan === "month" ? "Opens where you pay Apple." : "$29.99 a year, or $4.99 a month."}</small></button>
-          <button class="rowlink" type="button" data-restore="1">Restore purchase<small>On this iPhone</small></button>
-          <button class="rowlink" type="button" data-copy="1">Save a copy<small>A page of your jewelry</small></button>
+          <button class="rowlink" type="button" data-restore="1">Restore purchase<small>Brings a year or a month back onto this iPhone.</small></button>
+          <button class="rowlink" type="button" data-copy="1">Save a copy<small>Shares a page of your jewelry.</small></button>
           <button class="rowlink" type="button" data-go="history">History<small>When each piece was saved</small></button>
           <button class="rowlink" type="button" data-go="help">Help<small>Questions, and how to reach us</small></button>
           <button class="rowlink" type="button" data-go="terms">Terms</button>
-          <button class="rowlink danger" type="button" data-go="erase1">Erase everything</button>
+          <button class="rowlink danger" type="button" data-go="erase1">Erase everything<small>Pieces and saved looks on this iPhone.</small></button>
         </div>
         <p class="build">Tray on this iPhone · 1.0.0 (1)</p>`, "Settings");
     case "privacy":

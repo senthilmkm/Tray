@@ -15,6 +15,7 @@ const HELP = [
   ["What does it cost after that?", "$29.99 a year, or $4.99 a month. A year is the main choice. It renews until you cancel in your Apple ID settings, at least a day before it renews."],
   ["Can I use it on a plane?", "Yes. Tray still shows jewelry it picked on this iPhone. This does not use one of your three matches."],
   ["Where is the calendar?", "Open Looks, then Calendar. A colored day opens the look saved that day. One look opens it. More than one shows those looks. A plain day has no look."],
+  ["How do I find a saved outfit?", "Open Looks. Type a piece, a sentence, or a day. Calendar opens one day."],
   ["How do I keep a copy of my jewelry?", "Settings, Save a copy. Tray shares a page of the names and metals. The photos stay on this iPhone."],
   ["What does Face ID do?", "It stays off until you turn it on in Settings. On, Tray asks when you open it. Off, your jewelry stays unlocked."],
   ["What does Erase everything do?", "Settings, Erase everything. Tray asks twice. Pieces and saved looks on this iPhone are deleted. Matches already used stay used, and a year or a month is not canceled."],

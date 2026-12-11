@@ -11,6 +11,7 @@ const PAYWALL = {
 
 const PHRASES = {
   usedMatches: "The three matches are used.",
+  couldNotFinish: "Tray could not finish. These pieces are on this iPhone.",
   savedLook: "Saved to Looks.",
   savedPiece: "Saved with your jewelry.",
   lastPiece: "This is the last piece that fits.",
