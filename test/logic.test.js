@@ -1583,6 +1583,8 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /\$29\.99 a year, or \$4\.99 a month/);
   assert.match(source, /beginChoice\(draft\.tone \|\| "neutral", fitted, ticket, notice\)/);
   assert.match(source, /look\.onPhone \? PHRASES\.onPhone : "For this outfit\."/);
+  assert.match(source, /function OutfitPhoto/);
+  assert.match(source, /resizeMode="contain"/);
   assert.match(source, /When each piece was saved/);
   assert.match(source, /returnTo: "history"/);
   assert.equal(source.includes("Year or month"), false);

@@ -597,8 +597,12 @@
     border: 0; padding: 0; margin: 0 0 20px; color: inherit; font: inherit;
   }
   .look-outfit {
-    display: block; width: 100%; height: 196px; border-radius: 18px;
-    background: var(--outfit) center 16% / cover no-repeat;
+    display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 18px;
+    background: #1a1614 var(--outfit) center / contain no-repeat;
+  }
+  .silk.outfit-full {
+    height: auto; aspect-ratio: 3 / 4; margin-bottom: 8;
+    background-color: #1a1614; background-size: contain; background-position: center;
   }
   .look-card .meta { margin-top: 8px; }
   .look-pieces { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }

@@ -616,7 +616,7 @@ function screens() {
       return phone(`<div class="nav">${backBtn("looks")}<h2>Look</h2>
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
-          <div class="silk" style="height:240px"></div>
+          <div class="silk outfit-full"></div>
           <p class="meta">For this outfit.</p>
           <div class="pair">${tile(p[0], "piece")}${tile(p[1], "piece")}</div>
           <p class="reason">Gold with this red. A high neckline, so the short chain and the small studs.</p>

@@ -1519,9 +1519,7 @@ function Tray() {
                       go({ type: "go", screen: "look", lookFrom: "looks" });
                     }} style={{ width: "100%", marginBottom: 20, alignItems: "stretch" }}>
                       <View style={{ width: "100%" }}>
-                        {item.outfit ? (
-                          <Image source={{ uri: item.outfit }} resizeMode="cover" style={{ width: "100%", height: 196, borderRadius: 18, backgroundColor: "#1a1614" }} />
-                        ) : null}
+                        {item.outfit ? <OutfitPhoto uri={item.outfit} /> : null}
                         {item.outfit || item.onPhone ? (
                           <View>
                             <Text style={[soft, item.outfit ? { marginTop: 8 } : null]}>{caption}</Text>
@@ -1615,9 +1613,7 @@ function Tray() {
           } />
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
-          {look.outfit ? (
-            <Image source={{ uri: look.outfit }} style={{ width: "100%", height: 240, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }} />
-          ) : null}
+          {look.outfit ? <OutfitPhoto uri={look.outfit} /> : null}
           {look.outfit || look.onPhone ? (
             <View>
               <Text style={soft}>{look.onPhone ? PHRASES.onPhone : "For this outfit."}</Text>
@@ -2005,6 +2001,23 @@ function decode64(base64) {
 
 let foundKey = 0;
 let screenPad = 20;
+
+function OutfitPhoto({ uri }) {
+  const [ratio, setRatio] = useState(3 / 4);
+  return (
+    <Image
+      accessible
+      accessibilityLabel="Outfit"
+      source={{ uri }}
+      resizeMode="contain"
+      onLoad={(event) => {
+        const source = event && event.nativeEvent && event.nativeEvent.source;
+        if (source && source.width > 0 && source.height > 0) setRatio(source.width / source.height);
+      }}
+      style={{ width: "100%", aspectRatio: ratio, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }}
+    />
+  );
+}
 
 function FramedPhoto({ source, label, radius, inset }) {
   const { width } = useWindowDimensions();

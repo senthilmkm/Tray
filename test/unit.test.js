@@ -250,7 +250,7 @@ test.describe("unit", { concurrency: false }, () => {
     assert.match(Tray.screens(), /Small gold studs/);
     assert.match(Tray.screens(), /Match an outfit/);
     Tray.state.screen = "look";
-    assert.match(Tray.screens(), /height:240px"><\/div>\s*<p class="meta">For this outfit\.<\/p>\s*<div class="pair">/);
+    assert.match(Tray.screens(), /outfit-full"><\/div>\s*<p class="meta">For this outfit\.<\/p>\s*<div class="pair">/);
     Tray.state.screen = "offline";
     assert.match(Tray.screens(), /Chosen from your jewelry\. This does not use a match/);
     assert.match(Tray.screens(), /From your jewelry/);
