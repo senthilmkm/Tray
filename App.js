@@ -638,7 +638,7 @@ function Tray() {
     });
   }
 
-  async function beginChoice(tone, bytes, ticket) {
+  async function beginChoice(tone, bytes, ticket, notice) {
     const box = dataRef.current;
     if (!box || !alive.current || ticket !== photoTicket.current) {
       releaseBytes(bytes);
@@ -666,7 +666,7 @@ function Tray() {
       apply({ type: "go", screen: "box" });
       return;
     }
-    apply({ type: "go", screen: "waiting" });
+    apply({ type: "go", screen: "waiting", toast: notice || "" });
     const answer = fitted ? await sendCall({ kind: "match", bytes: fitted, sets: listed, tone }) : readAnswer(null);
     if (!alive.current || ticket !== photoTicket.current) return;
     const picked = answer.ok && answer.ids
@@ -914,9 +914,9 @@ function Tray() {
     if (nav.screen === "disclosure") {
       return page(
         dismiss,
-        <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>BEFORE A MATCH</Text>,
-        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>The outfit photo leaves this iPhone, with the details of your pieces.</Text>,
-        <Text style={soft}>Tray uses the outfit and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</Text>,
+        <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>{data.pieces.length ? "BEFORE A MATCH" : "TO START"}</Text>,
+        <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>{data.pieces.length ? "The outfit photo leaves this iPhone, with the details of your pieces." : "Add your jewelry. Then photograph an outfit."}</Text>,
+        <Text style={soft}>{data.pieces.length ? "Tray uses the outfit and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again." : "The outfit photo leaves this iPhone, with the details of your pieces. Tray uses the outfit and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again."}</Text>,
         <Button label={data.pieces.length ? "Photograph the outfit" : "Add your jewelry"} onPress={() => {
           const next = Object.assign({}, boxNow(), { disclosure: true, seenWelcome: true });
           commit({ disclosure: true, seenWelcome: true });
@@ -942,8 +942,9 @@ function Tray() {
               ) : null}
             />
             {nav.screen === "box" && !data.plan && data.matchesLeft === 0 ? (
-              <Tap label={PHRASES.usedMatches} onPress={() => go({ type: "go", screen: "paywall", paywallFrom: "box" })} style={{ alignItems: "center", paddingBottom: 8 }}>
-                <Text style={{ textAlign: "center", color: theme.deep, fontSize: 15 }}>{PHRASES.usedMatches}</Text>
+              <Tap label={PHRASES.usedMatches + " $29.99 a year."} onPress={() => go({ type: "go", screen: "paywall", paywallFrom: "box" })} style={{ alignItems: "center", paddingBottom: 8 }}>
+                <Text style={{ textAlign: "center", color: theme.ink, fontSize: 15 }}>{PHRASES.usedMatches}</Text>
+                <Text style={{ textAlign: "center", color: theme.deep, fontSize: 15, marginTop: 2 }}>$29.99 a year</Text>
               </Tap>
             ) : null}
             {nav.screen === "box" && !chips.length && data.pieces.length > 0 ? (
@@ -978,7 +979,7 @@ function Tray() {
             ) : null}
             {data.pieces.length === 0 ? (
               <View style={{ flexGrow: 1, justifyContent: "space-between" }}>
-                <Text style={soft}>Photograph a piece you own. Tray matches it to an outfit.</Text>
+                <Text style={soft}>Add a piece you own. Then photograph an outfit. Tray chooses what to wear with it.</Text>
                 <Button label="Add a piece" onPress={() => go({ type: "go", screen: "add-choice", returnTo: "box" })} />
               </View>
             ) : shown.length === 0 ? (
@@ -1017,7 +1018,7 @@ function Tray() {
           <NavBar title="Add" onClose={() => go({ type: "go", screen: nav.returnTo === "looks" ? "looks" : "box" })} />
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
-          <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>How do you want to add them?</Text>
+          <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>How do you want to add your jewelry?</Text>
           {nav.entry === "match" ? <Text style={[soft, { marginTop: 8 }]}>Match needs a piece first. Add one, then photograph the outfit.</Text> : null}
           <ChoiceCard
             source={arrangeOne}
@@ -1223,7 +1224,7 @@ function Tray() {
             <Image source={{ uri: draft.uri }} style={{ width: "100%", aspectRatio: 1, borderRadius: 18, backgroundColor: "#F7F1E8", marginBottom: 4 }} />
           ) : null}
           <Field label="Name" placeholder={editing ? "" : "Studs, a chain, a ring"} value={edit.name} onChange={(name) => setEdit(Object.assign({}, edit, { name, dirty: true }))} />
-          <Field label="Note" value={edit.note} onChange={(note) => setEdit(Object.assign({}, edit, { note, dirty: true }))} />
+          <Field label="Note" placeholder="Optional. A wedding, or a day you wear it." value={edit.note} onChange={(note) => setEdit(Object.assign({}, edit, { note, dirty: true }))} />
           <Choice label="Category" values={CATEGORIES} selected={edit.category} onPick={(category) => setEdit(Object.assign({}, edit, { category, dirty: true }))} />
           <Choice label="Metal" values={METALS} selected={edit.metal} onPick={(metal) => setEdit(Object.assign({}, edit, { metal, dirty: true }))} />
           <Choice label="How it looks" hint={WEIGHT_HINT} values={WEIGHTS} labels={WEIGHT_LABELS} selected={edit.weight} onPick={(weight) => setEdit(Object.assign({}, edit, { weight, dirty: true }))} />
@@ -1231,7 +1232,7 @@ function Tray() {
             <View style={{ marginTop: 16 }}>
               <Row label="Worn with" detail={(() => {
                 const partner = data.pieces.find((item) => item.id === edit.setWith);
-                return partner ? partner.name : "None yet";
+                return partner ? partner.name : "None yet. A piece you wear with this one.";
               })()} onPress={() => go({ type: "go", screen: "set", afterSet: nav.screen })} />
             </View>
           ) : null}
@@ -1313,7 +1314,7 @@ function Tray() {
           {(() => {
             const partner = data.pieces.find((item) => item.id === piece.setWith);
             return (
-              <Row label="Worn with" detail={partner ? partner.name : "None yet"} onPress={() => {
+              <Row label="Worn with" detail={partner ? partner.name : "None yet. A piece you wear with this one."} onPress={() => {
                 setEdit({
                   existing: piece.id,
                   name: piece.name,
@@ -1505,36 +1506,52 @@ function Tray() {
                 <Button label="Match an outfit" onPress={() => startMatch("looks")} />
               </View>
             ) : (
-              <View>
-                <Button label="Match an outfit" onPress={() => startMatch("looks")} />
-                {lookDay ? <Text style={[soft, { marginTop: 8 }]}>{friendlyDay(lookDay)}</Text> : null}
-                {listed.length === 0 ? <Text style={[soft, { marginTop: 8 }]}>No look saved that day.</Text> : null}
+              <View style={{ flexGrow: 1 }}>
+                {lookDay ? <Text style={[soft, { marginBottom: 12 }]}>{friendlyDay(lookDay)}</Text> : null}
+                {listed.length === 0 ? <Text style={soft}>No look saved that day.</Text> : null}
                 {listed.map((item) => {
-                  const names = item.pieceIds.map((id) => {
-                    const found = data.pieces.find((entry) => entry.id === id);
-                    return found ? found.name : "";
-                  }).filter(Boolean);
+                  const pieces = item.pieceIds.map((id) => data.pieces.find((entry) => entry.id === id)).filter(Boolean);
                   const day = friendlyDay(item.savedOn);
-                  const detail = [item.sentence, names.join(" and "), day].filter(Boolean).join(" · ");
+                  const caption = item.onPhone ? PHRASES.onPhone : "For this outfit.";
                   return (
-                  <Tap key={item.id} label={item.title} onPress={() => {
-                    setLookId(item.id);
-                    go({ type: "go", screen: "look", lookFrom: "looks" });
-                  }} style={{ marginBottom: 12 }}>
-                    <View style={{ flexDirection: "row", alignItems: "center" }}>
-                      {item.outfit ? <Image source={{ uri: item.outfit }} style={{ width: 56, height: 72, borderRadius: 10, marginRight: 8, backgroundColor: "#1a1614" }} /> : null}
-                      {item.pieceIds.slice(0, 2).map((id) => {
-                        const found = data.pieces.find((entry) => entry.id === id);
-                        return found ? <Image key={id} source={{ uri: found.photo }} style={{ width: 48, height: 48, borderRadius: 10, marginRight: 6 }} /> : null;
-                      })}
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ color: theme.ink, fontWeight: "600" }}>{item.title}</Text>
-                        {detail ? <Text style={soft}>{detail}</Text> : null}
+                    <Tap key={item.id} label={[caption, item.onPhone ? PHRASES.onPhoneDetail : "", item.title, item.sentence, day].filter(Boolean).join(". ")} onPress={() => {
+                      setLookId(item.id);
+                      go({ type: "go", screen: "look", lookFrom: "looks" });
+                    }} style={{ width: "100%", marginBottom: 20, alignItems: "stretch" }}>
+                      <View style={{ width: "100%" }}>
+                        {item.outfit ? (
+                          <Image source={{ uri: item.outfit }} resizeMode="cover" style={{ width: "100%", height: 196, borderRadius: 18, backgroundColor: "#1a1614" }} />
+                        ) : null}
+                        {item.outfit || item.onPhone ? (
+                          <View>
+                            <Text style={[soft, item.outfit ? { marginTop: 8 } : null]}>{caption}</Text>
+                            {item.onPhone ? <Text style={[soft, { marginTop: 4 }]}>{PHRASES.onPhoneDetail}</Text> : null}
+                          </View>
+                        ) : null}
+                        {pieces.length ? (
+                          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
+                            {pieces.map((found) => (
+                              <View key={found.id} style={{ width: 72 }}>
+                                {found.photo ? (
+                                  <Image source={{ uri: found.photo }} resizeMode="cover" style={{ width: 72, height: 72, borderRadius: 14, backgroundColor: "#F7F1E8" }} />
+                                ) : (
+                                  <View style={{ width: 72, height: 72, borderRadius: 14, backgroundColor: "#F7F1E8" }} />
+                                )}
+                                <Text numberOfLines={2} style={[soft, { fontSize: 13, lineHeight: 17, marginTop: 4 }]}>{found.name}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        ) : (
+                          <Text style={{ color: theme.ink, fontWeight: "600", marginTop: 12 }}>{item.title}</Text>
+                        )}
+                        {item.sentence ? <Text style={[serif, { fontSize: 17, lineHeight: 23, marginTop: 12 }]}>{item.sentence}</Text> : null}
+                        {day ? <Text style={[soft, { fontSize: 13, marginTop: 4 }]}>{day}</Text> : null}
                       </View>
-                    </View>
-                  </Tap>
+                    </Tap>
                   );
                 })}
+                <View style={{ flexGrow: 1 }} />
+                <Button label="Match an outfit" onPress={() => startMatch("looks")} />
               </View>
             )}
           </ScrollView>
@@ -1599,9 +1616,12 @@ function Tray() {
         </View>
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 32 }}>
           {look.outfit ? (
+            <Image source={{ uri: look.outfit }} style={{ width: "100%", height: 240, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }} />
+          ) : null}
+          {look.outfit || look.onPhone ? (
             <View>
-              <Image source={{ uri: look.outfit }} style={{ width: "100%", height: 240, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }} />
-              <Text style={soft}>For this outfit.</Text>
+              <Text style={soft}>{look.onPhone ? PHRASES.onPhone : "For this outfit."}</Text>
+              {look.onPhone ? <Text style={[soft, { marginTop: 4 }]}>{PHRASES.onPhoneDetail}</Text> : null}
             </View>
           ) : null}
           <Text style={[soft, { marginTop: 12 }]}>{look.sentence}</Text>
@@ -1708,8 +1728,8 @@ function Tray() {
       );
     }
     if (nav.screen === "settings") {
-      const planLabel = data.plan === "year" ? "A year with Tray" : data.plan === "month" ? "A month with Tray" : "$29.99 a year";
-      const planLine = data.plan === "year" || data.plan === "month" ? "Opens where you pay Apple." : (matchCountLine(data.matchesLeft) || "Or $4.99 a month. Three matches come first.");
+      const planLabel = data.plan === "year" ? "A year with Tray" : data.plan === "month" ? "A month with Tray" : (matchCountLine(data.matchesLeft) || "Three matches come first.");
+      const planLine = data.plan === "year" || data.plan === "month" ? "Opens where you pay Apple." : "$29.99 a year, or $4.99 a month.";
       return (
         <View style={{ flex: 1 }}>
           <View style={{ paddingHorizontal: pad }}>
@@ -1929,11 +1949,23 @@ function Tray() {
         if (paidPlan === "year" || paidPlan === "month") {
           const box = dataRef.current;
           if (box) commit({ plan: paidPlan });
+          const notice = paidPlan === "year" ? PHRASES.yearToast : PHRASES.monthToast;
+          const from = navRef.current.paywallFrom;
+          if (from !== "settings" && from !== "box" && draft && draft.uri && draft.kind === "outfit") {
+            const ticket = ++photoTicket.current;
+            const bytes = await readBytes(draft.uri);
+            const fitted = bytes ? fitJpeg(bytes) : null;
+            if (bytes && bytes !== fitted) releaseBytes(bytes);
+            if (fitted) {
+              beginChoice(draft.tone || "neutral", fitted, ticket, notice);
+              return;
+            }
+          }
           go({
             type: "go",
             fromApp: true,
-            screen: navRef.current.paywallFrom === "settings" ? "settings" : navRef.current.paywallFrom === "box" ? "box" : "offline",
-            toast: paidPlan === "year" ? PHRASES.yearToast : PHRASES.monthToast
+            screen: from === "settings" ? "settings" : from === "box" ? "box" : "offline",
+            toast: notice
           });
           return;
         }

@@ -105,7 +105,7 @@ test.describe("regression", { concurrency: false }, () => {
       assert.equal(Tray.state.freeLeft, 2);
 
       click('[data-jump="looks"]');
-      click(".look-row");
+      click(".look-card");
       click('[data-go="delete-look"]');
       click('[data-clear-save="1"]');
       assert.equal(Tray.state.saved, false);
@@ -379,7 +379,7 @@ test.describe("regression", { concurrency: false }, () => {
     assert.equal(Tray.state.boxCount, 0);
     press('<button type="button" data-go="how"><span>Continue</span></button>');
     assert.equal(Tray.state.screen, "how");
-    const row = document.querySelector(".look-row span");
+    const row = document.querySelector(".look-card");
     if (row) row.click();
   });
 
@@ -440,7 +440,7 @@ test.describe("regression", { concurrency: false }, () => {
 
     Tray.state.screen = "box-empty";
     Tray.draw();
-    assert.match(glass(), /Photograph a piece you own/);
+    assert.match(glass(), /Add a piece you own\. Then photograph an outfit/);
 
     Tray.state.screen = "box";
     Tray.state.boxCount = 8;

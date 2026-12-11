@@ -591,14 +591,22 @@
   }
   .month-arrows { display: flex; }
   .month-arrows .icon-btn { font-size: 28px; width: 44px; }
-  .look-row { display: flex; align-items: center; gap: 10px; text-align: left; }
-  .look-row > span:last-child { flex: 1; min-width: 0; }
+  .look-card {
+    display: flex; flex-direction: column; align-items: stretch;
+    width: 100%; text-align: left; background: transparent;
+    border: 0; padding: 0; margin: 0 0 20px; color: inherit; font: inherit;
+  }
   .look-outfit {
-    width: 56px; height: 72px; border-radius: 10px; flex-shrink: 0;
+    display: block; width: 100%; height: 196px; border-radius: 18px;
     background: var(--outfit) center 16% / cover no-repeat;
   }
-  .look-photos { display: flex; gap: 6px; flex-shrink: 0; }
-  .look-photos .jewel { width: 48px; height: 48px; border-radius: 10px; }
+  .look-card .meta { margin-top: 8px; }
+  .look-pieces { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .look-piece { width: 72px; }
+  .look-piece .jewel { width: 72px; height: 72px; border-radius: 14px; }
+  .look-piece small { display: block; margin-top: 4px; color: var(--soft); font-size: 12px; line-height: 1.3; }
+  .look-card .sentence { margin-top: 12px; font-family: var(--serif); font-size: 17px; line-height: 1.35; }
+  .look-card .day { margin-top: 4px; color: var(--soft); font-size: 13px; }
   .build {
     text-align: center;
     color: var(--soft);

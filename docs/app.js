@@ -289,9 +289,9 @@ function screens() {
     case "disclosure":
       return phone(`<div class="nav">${backBtn(state.from || "box-empty")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-        <p class="word">BEFORE A MATCH</p>
-        <h1 class="t">The outfit photo leaves this iPhone, with the details of your pieces.</h1>
-        <p class="lead">Tray uses the outfit and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</p>
+        <p class="word">${state.boxCount < 1 ? "TO START" : "BEFORE A MATCH"}</p>
+        <h1 class="t">${state.boxCount < 1 ? "Add your jewelry. Then photograph an outfit." : "The outfit photo leaves this iPhone, with the details of your pieces."}</h1>
+        <p class="lead">${state.boxCount < 1 ? "The outfit photo leaves this iPhone, with the details of your pieces. " : ""}Tray uses the outfit and leaves your face out. Jewelry photos leave only when Tray writes those details. The same outfit, with the same pieces, does not leave again.</p>
         <div class="stack">
           <button class="btn" type="button" ${state.boxCount < 1 ? `data-go="add-choice"` : `data-accept="1"`}>${state.boxCount < 1 ? "Add your jewelry" : "Photograph the outfit"}</button>
           <button class="btn ghost" type="button" data-go="${state.from || "box-empty"}">Not now</button>
@@ -300,14 +300,14 @@ function screens() {
     case "box-empty":
       return phone(`<div class="nav"><h2>Jewelry</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-          <p class="lead">Photograph a piece you own. Tray matches it to an outfit.</p>
+          <p class="lead">Add a piece you own. Then photograph an outfit. Tray chooses what to wear with it.</p>
           <div style="flex:1;display:grid;place-items:center">${icon("studs")}</div>
           <button class="btn" type="button" data-go="add-choice">Add a piece</button>
         </div>`, "Jewelry");
     case "box": {
       const countLine = previewPieceCount(state.size, p.length);
       const usedLine = !state.plan && state.matchesLeft === 0
-        ? `<button class="count" type="button" data-go="paywall" data-paywall-from="box">The three matches are used.</button>`
+        ? `<button class="count" type="button" data-go="paywall" data-paywall-from="box">The three matches are used.<br>$29.99 a year</button>`
         : "";
       return phone(`<div class="nav"><h2>Jewelry</h2>
           <button class="icon-btn" type="button" data-go="search" aria-label="Search">Search</button></div>
@@ -346,7 +346,7 @@ function screens() {
     case "add-choice":
       return phone(`<div class="nav">${backBtn(state.boxCount < 1 ? "box-empty" : "box")}<h2>Add</h2><span style="width:44px"></span></div>
         <div class="scroll">
-          <h1 class="t">How do you want to add them?</h1>
+          <h1 class="t">How do you want to add your jewelry?</h1>
           <button class="choice" type="button" data-go="camera">
             <img src="../assets/arrange-one.jpg" alt="One piece on plain cloth, in clear daylight">
             <b>One piece</b>
@@ -442,11 +442,11 @@ function screens() {
         <div class="scroll">
           <div class="banner">Read from this photo. Name, category, metal, and how it looks are filled in. Change any of them, then save.<br><b>Earrings · Gold · Simple</b></div>
           <div class="field"><label>Name</label><input placeholder="Studs, a chain, a ring" value="Small gold studs"></div>
-          <div class="field"><label>Note</label><input value=""></div>
+          <div class="field"><label>Note</label><input placeholder="Optional. A wedding, or a day you wear it." value=""></div>
           <div class="field"><label>Category</label><div class="opts"><button class="mini on" type="button" data-pick="one">Earrings</button><button class="mini" type="button" data-pick="one">Necklace</button><button class="mini" type="button" data-pick="one">Bangles</button><button class="mini" type="button" data-pick="one">Ring</button><button class="mini" type="button" data-pick="one">Nose pin</button></div></div>
           <div class="field"><label>Metal</label><div class="opts"><button class="mini on" type="button" data-pick="one">Gold</button><button class="mini" type="button" data-pick="one">Silver</button><button class="mini" type="button" data-pick="one">Rose gold</button></div></div>
           <div class="field"><label>How it looks</label><p class="meta">Fine is small. Simple is for most days. Celebration is dressy. Bold is the one people notice.</p><div class="opts"><button class="mini" type="button" data-pick="one">Fine</button><button class="mini on" type="button" data-pick="one">Simple</button><button class="mini" type="button" data-pick="one">Celebration</button><button class="mini" type="button" data-pick="one">Bold</button></div></div>
-          ${state.boxCount > 0 ? `<button class="rowlink" type="button" data-go="set">Worn with<small>None yet</small></button>` : ""}
+          ${state.boxCount > 0 ? `<button class="rowlink" type="button" data-go="set">Worn with<small>None yet. A piece you wear with this one.</small></button>` : ""}
           <button class="btn" type="button" data-go="box" data-toast="Saved with your jewelry">Save</button>
         </div>`, null);
     case "discard": {
@@ -604,8 +604,8 @@ function screens() {
     case "looks":
       return phone(`<div class="nav"><h2>Looks</h2><button class="icon-btn" type="button" data-go="calendar" aria-label="Calendar">Calendar</button></div>
         <div class="scroll">
+          <button class="look-card" type="button" data-go="look"><span class="look-outfit"></span><span class="meta">For this outfit.</span><span class="look-pieces"><span class="look-piece">${icon("studs")}<small>Small gold studs</small></span><span class="look-piece">${icon("chain")}<small>Short chain</small></span></span><span class="sentence">Gold with this red. A high neckline, so the short chain and the small studs.</span><span class="day">Today</span></button>
           <button class="btn" type="button" data-match="1">Match an outfit</button>
-          <button class="rowlink look-row" type="button" data-go="look"><span class="look-outfit"></span><span class="look-photos">${icon("studs")}${icon("chain")}</span><span>Red silk<small>Studs and short chain · today</small></span></button>
         </div>`, "Looks");
     case "calendar":
       return phone(`<div class="nav">${backBtn(state.calendarHasLook ? "looks" : "looks-empty")}<h2>${monthTitle()}</h2><span class="month-arrows"><button class="icon-btn" type="button" data-month="-1" aria-label="Previous month">‹</button><button class="icon-btn" type="button" data-month="1" aria-label="Next month">›</button></span></div>
@@ -643,7 +643,7 @@ function screens() {
           <button class="rowlink" type="button" data-go="privacy">What leaves this iPhone<small>The outfit photo and the details of your pieces</small></button>
           <button class="rowlink" type="button" data-go="tips">Photo tips<small>Clear daylight. One piece, or all of them</small></button>
           <button class="rowlink" type="button" data-face="1">Face ID<small><span class="${state.face ? "on" : "off"}">${state.face ? "On." : "Off."}</span> ${state.face ? "Tray asks when you open it" : "Your jewelry stays unlocked"}</small></button>
-          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>${state.plan === "year" ? "A year with Tray" : state.plan === "month" ? "A month with Tray" : "$29.99 a year"}<small>${state.plan === "year" || state.plan === "month" ? "Opens where you pay Apple." : (matchNote() || "Or $4.99 a month. Three matches come first.")}</small></button>
+          <button class="rowlink" type="button" ${state.plan ? `data-manage="1"` : `data-go="paywall" data-from-settings="1"`}>${state.plan === "year" ? "A year with Tray" : state.plan === "month" ? "A month with Tray" : (matchNote() || "Three matches come first.")}<small>${state.plan === "year" || state.plan === "month" ? "Opens where you pay Apple." : "$29.99 a year, or $4.99 a month."}</small></button>
           <button class="rowlink" type="button" data-restore="1">Restore purchase<small>On this iPhone</small></button>
           <button class="rowlink" type="button" data-copy="1">Save a copy<small>A page of your jewelry</small></button>
           <button class="rowlink" type="button" data-go="history">History<small>When each piece was saved</small></button>

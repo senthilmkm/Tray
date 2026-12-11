@@ -244,7 +244,11 @@ test.describe("unit", { concurrency: false }, () => {
     assert.doesNotMatch(Tray.screens(), /You have one piece/);
     assert.match(Tray.screens(), /For this outfit/);
     Tray.state.screen = "looks";
+    assert.match(Tray.screens(), /look-card/);
     assert.match(Tray.screens(), /look-outfit/);
+    assert.match(Tray.screens(), /For this outfit/);
+    assert.match(Tray.screens(), /Small gold studs/);
+    assert.match(Tray.screens(), /Match an outfit/);
     Tray.state.screen = "look";
     assert.match(Tray.screens(), /height:240px"><\/div>\s*<p class="meta">For this outfit\.<\/p>\s*<div class="pair">/);
     Tray.state.screen = "offline";
@@ -260,8 +264,8 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.face = false;
     Tray.state.plan = "";
     assert.match(Tray.screens(), /class="off">Off\.<\/span> Your jewelry stays unlocked/);
-    assert.match(Tray.screens(), /\$29\.99 a year/);
-    assert.match(Tray.screens(), /Or \$4\.99 a month\. Three matches come first/);
+    assert.match(Tray.screens(), /Three matches come first/);
+    assert.match(Tray.screens(), /\$29\.99 a year, or \$4\.99 a month/);
     assert.match(Tray.screens(), /When each piece was saved/);
     assert.match(Tray.screens(), /data-go="paywall"/);
     assert.match(Tray.screens(), /Tray on this iPhone · 1\.0\.0 \(1\)/);
