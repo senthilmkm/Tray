@@ -352,16 +352,6 @@ function Tray() {
     return null;
   }
 
-  async function saveJpeg(bytes) {
-    const legacy = require("expo-file-system/legacy");
-    if (!bytes || !legacy || !legacy.cacheDirectory || !legacy.writeAsStringAsync || !legacy.EncodingType) return "";
-    const encoded = require("./src/io/call").encode64(bytes);
-    if (!encoded) return "";
-    const path = legacy.cacheDirectory + "tray-pick-" + Date.now() + ".jpg";
-    await legacy.writeAsStringAsync(path, encoded, { encoding: legacy.EncodingType.Base64 });
-    return path;
-  }
-
   async function acceptPhoto(kind, uri) {
     const ticket = ++photoTicket.current;
     let tone = "neutral";
@@ -391,6 +381,15 @@ function Tray() {
       bytes = null;
       go({ type: "go", screen: kind === "outfit" ? "bad" : "quality", fromApp: true });
       return;
+    }
+    if (kind === "outfit") {
+      setReading(false);
+      apply({ type: "go", screen: "waiting" });
+      await new Promise((resolve) => setTimeout(resolve, 32));
+      if (!alive.current || ticket !== photoTicket.current) {
+        releaseBytes(bytes);
+        return;
+      }
     }
     const source = bytes;
     const fitted = source ? fitJpeg(source) : null;
@@ -544,10 +543,9 @@ function Tray() {
   async function chosenUri(library) {
     try {
       const ImagePicker = require("expo-image-picker");
-      const options = { quality: 0.5, base64: true };
+      const options = { quality: 0.5 };
       if (library) {
         options.mediaTypes = ["images"];
-        options.base64 = true;
         options.quality = 0.2;
         const modes = ImagePicker.UIImagePickerPreferredAssetRepresentationMode;
         if (modes && modes.Compatible) options.preferredAssetRepresentationMode = modes.Compatible;
@@ -557,25 +555,7 @@ function Tray() {
         : await ImagePicker.launchCameraAsync(options);
       if (!result || result.canceled || !result.assets || !result.assets[0]) return "";
       const asset = result.assets[0];
-      if (library && photoFileKind(asset) === "other") {
-        asset.base64 = "";
-        incoming.current = null;
-        return "unsupported";
-      }
-      if (asset.base64) {
-        const raw = jpegBytes(asset.base64);
-        asset.base64 = "";
-        const fitted = raw ? readyJpeg(raw) : null;
-        if (fitted || raw) {
-          incoming.current = fitted || raw;
-          if (fitted) {
-            try {
-              const saved = await saveJpeg(fitted);
-              if (saved) return saved;
-            } catch (error) {}
-          }
-        }
-      }
+      if (library && photoFileKind(asset) === "other") return "unsupported";
       return asset.uri || "";
     } catch (error) {
       if (library) setToast("Tray could not open your photos.");
@@ -626,17 +606,22 @@ function Tray() {
         return;
       }
       const opened = await presentNative(() => chosenUri(false));
-      await pauseSheet();
       if (!alive.current || !opened) {
+        await pauseSheet();
         if (alive.current) setPreviewReady(true);
         return;
       }
       const uri = opened.value || "";
-      if (uri || incoming.current) {
-        setPhotoHold("shutter");
-        setReading(true);
-        await acceptPhoto(kind, uri || "");
-      } else if (alive.current) setPreviewReady(true);
+      if (!(uri || incoming.current)) {
+        await pauseSheet();
+        if (alive.current) setPreviewReady(true);
+        return;
+      }
+      setPhotoHold("shutter");
+      setReading(true);
+      await pauseSheet();
+      await new Promise((resolve) => setTimeout(resolve, 32));
+      await acceptPhoto(kind, uri || "");
     } catch (error) {
       if (alive.current) {
         setCameraBlocked(true);
@@ -654,15 +639,20 @@ function Tray() {
     await holdPhoto(async () => {
       const opened = await presentNative(() => chosenUri(library));
       if (!alive.current || !opened) return;
-      await pauseSheet();
       const uri = opened.value || "";
       if (uri === "unsupported") {
+        await pauseSheet();
         go({ type: "go", screen: "formats", formatFrom: kind === "outfit" ? "outfit" : "camera", fromApp: true });
         return;
       }
-      if (!(uri || incoming.current)) return;
+      if (!(uri || incoming.current)) {
+        await pauseSheet();
+        return;
+      }
       setPhotoHold(library ? "photos" : "shutter");
       setReading(true);
+      await pauseSheet();
+      await new Promise((resolve) => setTimeout(resolve, 32));
       await acceptPhoto(kind, uri || "");
     });
   }
@@ -929,7 +919,7 @@ function Tray() {
           </View>
         </View>
       ) : null}
-      {reading && nav.screen !== "outfit" ? (
+      {reading ? (
         <View accessibilityLabel="Reading this photo." style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: theme.ivory, alignItems: "center", justifyContent: "center", padding: pad }}>
           <Spinner size="large" />
           <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 16, textAlign: "center" }]}>Reading this photo.</Text>

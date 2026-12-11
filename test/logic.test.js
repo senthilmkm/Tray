@@ -1490,8 +1490,18 @@ test("the iPhone app is valid JavaScript", () => {
   assert.equal(holdPhoto.includes("setReading(true)"), false);
   const pickPhoto = source.slice(source.indexOf("async function pickPhoto"), source.indexOf("async function beginChoice"));
   assert.ok(pickPhoto.indexOf("chosenUri") < pickPhoto.indexOf("setReading(true)"));
+  assert.ok(pickPhoto.indexOf("setReading(true)") < pickPhoto.indexOf("setTimeout(resolve, 32)"));
+  assert.ok(pickPhoto.indexOf("setTimeout(resolve, 32)") < pickPhoto.indexOf("acceptPhoto"));
   const takeFrame = source.slice(source.indexOf("async function takeFrame"), source.indexOf("async function pickPhoto"));
   assert.ok(takeFrame.indexOf("chosenUri(false)") < takeFrame.indexOf("setReading(true)"));
+  assert.ok(takeFrame.indexOf("setReading(true)") < takeFrame.indexOf("setTimeout(resolve, 32)"));
+  const chosen = source.slice(source.indexOf("async function chosenUri"), source.indexOf("async function holdPhoto"));
+  assert.equal(chosen.includes("base64: true"), false);
+  assert.equal(chosen.includes("readyJpeg"), false);
+  assert.equal(source.includes('reading && nav.screen !== "outfit"'), false);
+  const acceptPhoto = source.slice(source.indexOf("async function acceptPhoto"), source.indexOf("function openCamera"));
+  assert.ok(acceptPhoto.indexOf('screen: "waiting"') < acceptPhoto.indexOf("fitJpeg"));
+  assert.ok(acceptPhoto.indexOf("setReading(false)") < acceptPhoto.indexOf('screen: "waiting"'));
   assert.match(source, /Match needs a piece first/);
   assert.match(source, />Search</);
   assert.equal(source.includes("⌕"), false);
@@ -1548,7 +1558,7 @@ test("the iPhone app is valid JavaScript", () => {
   assert.equal(appConfig.expo.updates.enabled, true);
   assert.match(source, /welcomeFrame\(width\)/);
   assert.match(source, /exampleFrame\(width, inset\)/);
-  assert.match(source, /options\.base64 = true/);
+  assert.equal(source.includes("options.base64 = true"), false);
   assert.match(source, /label="Choose Photo"/);
   assert.match(source, /onCameraReady/);
   assert.match(source, /setPreviewReady\(false\)/);
@@ -1562,8 +1572,8 @@ test("the iPhone app is valid JavaScript", () => {
   assert.equal(source.includes('pictureSize="1280x720"'), false);
   assert.equal(source.includes('label="Photos"'), false);
   assert.match(source, /modes\.Compatible/);
-  assert.match(source, /tray-pick-/);
-  assert.match(source, /encode64\(bytes\)/);
+  assert.equal(source.includes("tray-pick-"), false);
+  assert.equal(source.includes("encode64(bytes)"), false);
   assert.match(source, /Proof assertion/);
   assert.match(source, /showFault\(missed \? \(report && report\.detail\)/);
   assert.match(fs.readFileSync(path.join(__dirname, "../src/logic/frame.js"), "utf8"), /installBuffer\(\)/);
