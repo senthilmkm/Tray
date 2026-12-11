@@ -879,8 +879,11 @@ test("navigation has one destination, and a late answer cannot win", () => {
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "waiting", returnTo: "looks" })), "looks");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "tip" })), "tip");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "add-choice" })), "add-choice");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "looks" })), "add-choice");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "box" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "camera", returnTo: "table-tip" })), "table-tip");
-  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "denied", returnTo: "box" })), "box");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "denied", returnTo: "box" })), "add-choice");
+  assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "denied", returnTo: "looks" })), "add-choice");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "look", lookFrom: "suggestion" })), "suggestion");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "look", lookFrom: "offline" })), "offline");
   assert.equal(nav.dismissTo(Object.assign({}, nav.initialNav(), { screen: "look" })), "looks");
@@ -1583,6 +1586,9 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /label="Next pieces"/);
   assert.match(source, /onLongPress=\{\(\) => setPendingDelete\(item\.id\)\}/);
   assert.match(source, /go\(\{ type: "go", screen: "how" \}\)/);
+  assert.equal(source.slice(source.indexOf('nav.screen === "welcome"'), source.indexOf('nav.screen === "how"')).includes("seenWelcome"), false);
+  assert.match(source, /screen: "camera", entry:/);
+  assert.match(source, /function keptToday/);
   assert.match(source, /label="Continue"[\s\S]{0,180}screen: "add-choice"/);
   assert.match(source, /PHRASES\.unsavedLook/);
   assert.match(source, /PHRASES\.pieceRemoved/);

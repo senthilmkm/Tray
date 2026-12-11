@@ -32,7 +32,8 @@ function dismissTo(state) {
       return "box";
     case "camera":
     case "denied":
-      return state.returnTo === "tip" || state.returnTo === "table-tip" || state.returnTo === "add-choice" ? state.returnTo : "box";
+      if (state.returnTo === "tip" || state.returnTo === "table-tip") return state.returnTo;
+      return "add-choice";
     case "outfit":
     case "bad":
     case "suggestion":

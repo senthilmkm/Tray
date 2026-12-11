@@ -422,7 +422,13 @@ function Tray() {
 
   function openCamera(kind) {
     photoKind.current = kind;
-    go({ type: "go", screen: "camera", returnTo: "add-choice" });
+    const current = navRef.current || {};
+    go({ type: "go", screen: "camera", entry: current.entry || "" });
+  }
+
+  function keptToday(pieces) {
+    const id = (pieces || []).map((piece) => piece.id).join("-") + "-" + dayKey(new Date());
+    return (boxNow().looks || []).some((look) => look.id === id);
   }
 
   async function shareText(lines) {
@@ -678,6 +684,7 @@ function Tray() {
       const saved = savedMatch(box, outfitKey(fitted, listed));
       if (saved) {
         showCombo(saved);
+        if (keptToday(saved.pieces)) setLookKept(true);
         apply({ type: "go", screen: "suggestion" });
         return;
       }
@@ -950,10 +957,7 @@ function Tray() {
         <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 8 }]}>The jewelry you already own.</Text>,
         <Text style={soft}>Add it once, in clear daylight. Then photograph the outfit. Tray chooses what to wear with it, from the jewelry on this iPhone.</Text>,
         <WelcomeClip />,
-        <Button label="Continue" onPress={() => {
-          commit({ seenWelcome: true });
-          go({ type: "go", screen: "how" });
-        }} />
+        <Button label="Continue" onPress={() => go({ type: "go", screen: "how" })} />
       );
     }
     if (nav.screen === "how") {
@@ -1229,7 +1233,7 @@ function Tray() {
     if (nav.screen === "formats") {
       const back = nav.formatFrom === "outfit" ? "outfit" : "camera";
       return page(
-        () => go({ type: "go", screen: back }),
+        () => go({ type: "go", screen: back, entry: nav.entry || "" }),
         <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>PHOTO</Text>,
         <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>{PHRASES.unsupportedFile}</Text>,
         <Text style={soft}>{PHRASES.unsupportedLead}</Text>,
@@ -1239,7 +1243,7 @@ function Tray() {
     }
     if (nav.screen === "quality") {
       return page(
-        () => go({ type: "go", screen: "camera" }),
+        () => go({ type: "go", screen: "camera", entry: nav.entry || "" }),
         <Text style={{ fontFamily: theme.serif, letterSpacing: 3, fontSize: 12, color: theme.gold, marginTop: 8 }}>CHECK</Text>,
         <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>This photo is very dark.</Text>,
         <Text style={soft}>A brighter photo makes the piece easier to find later. You can keep this one.</Text>,
@@ -1252,7 +1256,7 @@ function Tray() {
             go({ type: "go", screen: "confirm", toast: PHRASES.couldNotRead });
           }
         }} />,
-        <Button kind="ghost" label="Retake" onPress={() => go({ type: "go", screen: "camera" })} />
+        <Button kind="ghost" label="Retake" onPress={() => go({ type: "go", screen: "camera", entry: nav.entry || "" })} />
       );
     }
     if (nav.screen === "bad") {
