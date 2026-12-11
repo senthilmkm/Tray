@@ -68,9 +68,8 @@ function filterLooks(looks, pieces, query) {
   });
   return list.filter((look) => {
     const ids = Array.isArray(look.pieceIds) ? look.pieceIds : [];
-    const pieceNames = ids.map((id) => names.get(String(id)) || "").join(" ");
-    const haystack = [look.title, look.sentence, friendlyDay(look.savedOn), pieceNames].join(" ").toLowerCase();
-    return haystack.includes(text);
+    const pieceNames = ids.map((id) => names.get(String(id)) || "").join(" ").toLowerCase();
+    return pieceNames.includes(text);
   });
 }
 

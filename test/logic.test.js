@@ -188,8 +188,9 @@ test("calendar math uses the real month", () => {
   assert.equal(filterLooks(found, null, "  ").length, 1);
   assert.equal(filterLooks([null].concat(found), [{ id: "p", name: "Small gold studs" }, null, { name: "skip" }], "studs").length, 1);
   assert.equal(filterLooks([{ id: "a", title: "Studs", sentence: "Gold", savedOn: "2026-12-07" }], [], "silver").length, 0);
-  assert.equal(filterLooks([{ id: "a", title: "", sentence: "", savedOn: "nope", pieceIds: "nope" }], [{ id: "p", name: "" }], "nope").length, 1);
-  assert.equal(filterLooks(found, [{ id: "missing", name: "Chain" }], "december").length, 1);
+  assert.equal(filterLooks([{ id: "a", title: "", sentence: "", savedOn: "nope", pieceIds: "nope" }], [{ id: "p", name: "" }], "nope").length, 0);
+  assert.equal(filterLooks(found, [{ id: "p", name: "Small gold studs" }], "red").length, 0);
+  assert.equal(filterLooks(found, [{ id: "missing", name: "Chain" }], "december").length, 0);
   assert.equal(friendlyDay("2026-12-07"), "December 7, 2026");
   assert.equal(friendlyDay("2028-02-29"), "February 29, 2028");
   assert.equal(friendlyDay("nope"), "nope");
@@ -1576,6 +1577,12 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /returnTo: nav\.screen/);
   assert.match(source, /zIndex: 40/);
   assert.match(source, /Nothing matches that\./);
+  assert.match(source, /label="Next pieces"/);
+  assert.match(source, /onLongPress=\{\(\) => setPendingDelete\(item\.id\)\}/);
+  assert.match(source, /setPendingLook\(item\.id\)/);
+  assert.match(source, /label="Previous pieces"/);
+  assert.match(source, /Keyboard\.dismiss\(\)/);
+  assert.match(source, /5000/);
   assert.match(source, /No look saved that day\./);
   assert.match(source, /A colored day opens the look saved that day\./);
   assert.match(source, /resizeMode="cover"/);

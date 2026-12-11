@@ -606,7 +606,7 @@
     background-color: #1a1614; background-size: contain; background-position: center;
   }
   .look-card .meta { margin-top: 8px; }
-  .look-pieces { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .look-pieces { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 10px; margin-top: 12px; }
   .look-piece { width: 72px; }
   .look-piece .jewel { width: 72px; height: 72px; border-radius: 14px; }
   .look-piece small { display: block; margin-top: 4px; color: var(--soft); font-size: 12px; line-height: 1.3; }

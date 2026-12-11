@@ -138,7 +138,7 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Storage full | OK → Confirm, nothing was saved | The only action is OK |
 | Piece | Edit. Share is not here | Close → Box |
 | Edit | Save → Piece. She can change the name, the note, the category, the metal, and the weight | Close → Piece, changes dropped, no question if she did not type. If she typed, same discard pattern as Confirm |
-| Delete piece | Delete → Box | Cancel → Piece |
+| Delete piece | Delete → Box. Press and hold a card in Jewelry opens the same words in a popup. Cancel leaves the piece | Cancel → Piece |
 | Choose a set | Save the link → Confirm or Edit | Close → the screen underneath |
 
 ### Match
@@ -159,10 +159,10 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
 | Looks, empty | Match → Match flow. Calendar → an empty month | Tabs |
-| Looks | Type a piece, a sentence, or a day. Open one → Look. Calendar → the month | Tabs |
+| Looks | Type a piece name. Under the photo, matched pieces sit side by side, two at a time. › shows the next two for that same photo. Open the photo → Look. Calendar → the month | Tabs |
 | Calendar | A saved day → that look. Previous month and next month move the grid. December’s sample marks the 7th only when a look exists | Close → Looks, or Looks empty if nothing is saved. A day with no look is not a button |
 | Look | Share → Share card | Close → Looks. Delete → Delete look |
-| Delete look | Delete → Looks. The words say this does not give a match back | Cancel → Look |
+| Delete look | Delete → Looks. The words say this does not give a match back. Press and hold the outfit photo in Looks opens the same words in a popup. Cancel leaves the look | Cancel → Look |
 
 ### Share
 
@@ -254,7 +254,7 @@ The text sent to the model is a stable instruction plus a short list. The instru
 
 Describe instruction: “JSON only. sets run left to right. A pair sitting together is one set. A gap is not a set. category is Earrings, Necklace, Bangles, Ring, or Nose pin. metal is Gold, Silver, or Rose gold. weight is Delicate, Everyday, Festive, or Statement. line is at most 8 words, shape and size only. slot starts at 1. No other keys.”
 
-Match instruction: “JSON only. ids is one id, or two ids from different categories, chosen from the list. No other keys.”
+Match instruction: “JSON only. ids is one id, or two ids from different categories, chosen from the list. line is at most 8 words on why these pieces suit this outfit, and it names the outfit color. No other keys.”
 
 Match list, one word for the tone, then one line per set:
 

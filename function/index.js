@@ -2,7 +2,7 @@ const { run, modelLines, MAX_BODY, stored } = require("./contract");
 const { askApple, explainInstall, readDeviceBits, writeDeviceBits, docId } = require("./apple");
 
 const DESCRIBE_INSTRUCTION = "JSON only. sets run left to right. A pair sitting together is one set. A gap is not a set. category is Earrings, Necklace, Bangles, Ring, or Nose pin. metal is Gold, Silver, or Rose gold. weight is Delicate, Everyday, Festive, or Statement. line is at most 8 words, shape and size only. slot starts at 1. No other keys.";
-const MATCH_INSTRUCTION = "JSON only. ids is one id, or two ids from different categories, chosen from the list. line is at most 8 words on why these pieces suit this outfit. No other keys.";
+const MATCH_INSTRUCTION = "JSON only. ids is one id, or two ids from different categories, chosen from the list. line is at most 8 words on why these pieces suit this outfit, and it names the outfit color. No other keys.";
 
 const DESCRIBE_SCHEMA = {
   type: "object",

@@ -1,6 +1,6 @@
 const React = require("react");
 const { useEffect, useRef, useState } = React;
-const { View, Text, TextInput, Image, Linking, Share, KeyboardAvoidingView, useWindowDimensions, AccessibilityInfo, AppState } = require("react-native");
+const { View, Text, TextInput, Image, Linking, Share, Keyboard, KeyboardAvoidingView, useWindowDimensions, AccessibilityInfo, AppState } = require("react-native");
 const { GestureHandlerRootView, LegacyScrollView: ScrollView } = require("react-native-gesture-handler");
 const { SafeAreaProvider, SafeAreaView } = require("react-native-safe-area-context");
 const { StatusBar } = require("expo-status-bar");
@@ -76,6 +76,9 @@ function Tray() {
   const [lookId, setLookId] = useState(null);
   const [lookDay, setLookDay] = useState("");
   const [lookQuery, setLookQuery] = useState("");
+  const [piecePage, setPiecePage] = useState({});
+  const [pendingDelete, setPendingDelete] = useState("");
+  const [pendingLook, setPendingLook] = useState("");
   const [edit, setEdit] = useState(blankEdit());
   const [foundSets, setFoundSets] = useState(() => [blankFound()]);
   const [month, setMonth] = useState(() => {
@@ -98,8 +101,22 @@ function Tray() {
   const holdRef = useRef("");
   const nativeClosed = useRef(0);
   const faultRef = useRef("");
+  const quietKeys = useRef(null);
   const [hold, setHold] = useState("");
   const [waitLine, setWaitLine] = useState(0);
+
+  useEffect(() => () => {
+    if (quietKeys.current) clearTimeout(quietKeys.current);
+    quietKeys.current = null;
+  }, [nav.screen]);
+
+  function noteTyping() {
+    if (quietKeys.current) clearTimeout(quietKeys.current);
+    quietKeys.current = setTimeout(() => {
+      quietKeys.current = null;
+      Keyboard.dismiss();
+    }, 5000);
+  }
 
   useEffect(() => {
     if (nav.screen !== "waiting") return undefined;
@@ -845,6 +862,8 @@ function Tray() {
   }
 
   const piece = data.pieces.find((item) => item.id === selectedId) || null;
+  const removing = data.pieces.find((item) => item.id === pendingDelete) || null;
+  const removingLook = data.looks.find((item) => item.id === pendingLook) || null;
   const look = data.looks.find((item) => item.id === lookId) || null;
   const screen = body();
 
@@ -855,6 +874,36 @@ function Tray() {
       {toast ? (
         <View pointerEvents="none" style={{ marginHorizontal: pad, marginBottom: 8, backgroundColor: theme.ink, borderRadius: 14, padding: 12 }}>
           <Text style={{ color: theme.paper }}>{toast}</Text>
+        </View>
+      ) : null}
+      {removing ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: "rgba(42,33,24,0.28)", justifyContent: "center", padding: 24 }}>
+          <View style={{ backgroundColor: theme.paper, borderRadius: 22, padding: 20 }}>
+            <Text style={[serif, { fontSize: 22, lineHeight: 28 }]}>Delete {removing.name}?</Text>
+            <Text style={[soft, { marginTop: 8 }]}>The photo and the details are removed from this iPhone.</Text>
+            <Button label="Delete" onPress={() => {
+              const box = boxNow();
+              commit({ pieces: box.pieces.filter((item) => item.id !== removing.id) });
+              if (selectedId === removing.id) setSelectedId(null);
+              setPendingDelete("");
+            }} />
+            <Button kind="ghost" label="Cancel" onPress={() => setPendingDelete("")} />
+          </View>
+        </View>
+      ) : null}
+      {removingLook ? (
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: "rgba(42,33,24,0.28)", justifyContent: "center", padding: 24 }}>
+          <View style={{ backgroundColor: theme.paper, borderRadius: 22, padding: 20 }}>
+            <Text style={[serif, { fontSize: 22, lineHeight: 28 }]}>Delete {removingLook.title}?</Text>
+            <Text style={[soft, { marginTop: 8 }]}>This does not give a match back.</Text>
+            <Button label="Delete" onPress={() => {
+              const box = boxNow();
+              commit({ looks: removeLook(box.looks, removingLook.id) });
+              if (lookId === removingLook.id) setLookId(null);
+              setPendingLook("");
+            }} />
+            <Button kind="ghost" label="Cancel" onPress={() => setPendingLook("")} />
+          </View>
         </View>
       ) : null}
       {fault ? (
@@ -961,7 +1010,7 @@ function Tray() {
             {nav.screen === "search" ? (
               <TextInput
                 value={query}
-                onChangeText={setQuery}
+                onChangeText={(text) => { setQuery(text); noteTyping(); }}
                 placeholder="Name or note"
                 placeholderTextColor={theme.soft}
                 style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 14, minHeight: 48, paddingHorizontal: 12, color: theme.ink, marginBottom: 12 }}
@@ -991,7 +1040,7 @@ function Tray() {
                   <PieceTile key={item.id} piece={item} width={tileWidth(width, columns)} onPress={() => {
                     setSelectedId(item.id);
                     go({ type: "go", screen: "piece", returnTo: "box" });
-                  }} />
+                  }} onLongPress={() => setPendingDelete(item.id)} />
                 ))}
               </View>
             )}
@@ -1494,10 +1543,10 @@ function Tray() {
             {data.looks.length > 1 ? (
               <TextInput
                 value={lookQuery}
-                onChangeText={setLookQuery}
-                placeholder="Piece, sentence, or day"
+                onChangeText={(text) => { setLookQuery(text); noteTyping(); }}
+                placeholder="Piece name"
                 placeholderTextColor={theme.soft}
-                accessibilityLabel="Search looks"
+                accessibilityLabel="Piece name"
                 style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 14, minHeight: 48, paddingHorizontal: 12, color: theme.ink, marginBottom: 8 }}
               />
             ) : null}
@@ -1515,33 +1564,53 @@ function Tray() {
                 {listed.map((item) => {
                   const pieces = item.pieceIds.map((id) => data.pieces.find((entry) => entry.id === id)).filter(Boolean);
                   const day = friendlyDay(item.savedOn);
+                  const pages = Math.max(1, Math.ceil(pieces.length / 2));
+                  const page = Math.min(piecePage[item.id] || 0, pages - 1);
+                  const shownPieces = pieces.slice(page * 2, page * 2 + 2);
+                  const openLook = () => {
+                    setLookId(item.id);
+                    go({ type: "go", screen: "look", lookFrom: "looks" });
+                  };
+                  const shiftPieces = (delta) => setPiecePage((current) => {
+                    const now = Math.min(current[item.id] || 0, pages - 1);
+                    return Object.assign({}, current, { [item.id]: Math.min(pages - 1, Math.max(0, now + delta)) });
+                  });
                   return (
-                    <Tap key={item.id} label={[item.title, item.sentence, day].filter(Boolean).join(". ")} onPress={() => {
-                      setLookId(item.id);
-                      go({ type: "go", screen: "look", lookFrom: "looks" });
-                    }} style={{ width: "100%", marginBottom: 28, alignItems: "stretch" }}>
-                      <View style={{ width: "100%", padding: 12, borderRadius: 18, borderWidth: 1, borderColor: theme.line, backgroundColor: theme.paper }}>
+                    <View key={item.id} style={{ width: "100%", marginBottom: 28, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: theme.line, backgroundColor: theme.paper }}>
+                      <Tap label={[item.title, item.sentence, day].filter(Boolean).join(". ")} onPress={openLook} onLongPress={item.outfit ? () => setPendingLook(item.id) : undefined} style={{ width: "100%", alignItems: "stretch" }}>
                         {item.outfit ? <OutfitPhoto uri={item.outfit} /> : null}
-                        {pieces.length ? (
-                          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
-                            {pieces.map((found) => (
-                              <View key={found.id} style={{ width: 72 }}>
-                                {found.photo ? (
-                                  <Image source={{ uri: found.photo }} resizeMode="cover" style={{ width: 72, height: 72, borderRadius: 14, backgroundColor: "#F7F1E8" }} />
-                                ) : (
-                                  <View style={{ width: 72, height: 72, borderRadius: 14, backgroundColor: "#F7F1E8" }} />
-                                )}
-                                <Text numberOfLines={2} style={[soft, { fontSize: 13, lineHeight: 17, marginTop: 4 }]}>{found.name}</Text>
-                              </View>
-                            ))}
-                          </View>
-                        ) : (
-                          <Text style={{ color: theme.ink, fontWeight: "600", marginTop: 12 }}>{item.title}</Text>
-                        )}
+                      </Tap>
+                      {pieces.length ? (
+                        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 12 }}>
+                          {page > 0 ? (
+                            <Tap label="Previous pieces" onPress={() => shiftPieces(-1)} style={{ width: 44, height: 72, alignItems: "center", justifyContent: "center" }}>
+                              <Text style={{ fontSize: 28, color: theme.ink }}>‹</Text>
+                            </Tap>
+                          ) : null}
+                          {shownPieces.map((found) => (
+                            <View key={found.id} style={{ width: 72 }}>
+                              {found.photo ? (
+                                <Image source={{ uri: found.photo }} resizeMode="cover" style={{ width: 72, height: 72, borderRadius: 14, backgroundColor: "#F7F1E8" }} />
+                              ) : (
+                                <View style={{ width: 72, height: 72, borderRadius: 14, backgroundColor: "#F7F1E8" }} />
+                              )}
+                              <Text numberOfLines={2} style={[soft, { fontSize: 13, lineHeight: 17, marginTop: 4 }]}>{found.name}</Text>
+                            </View>
+                          ))}
+                          {page < pages - 1 ? (
+                            <Tap label="Next pieces" onPress={() => shiftPieces(1)} style={{ width: 44, height: 72, alignItems: "center", justifyContent: "center" }}>
+                              <Text style={{ fontSize: 28, color: theme.ink }}>›</Text>
+                            </Tap>
+                          ) : null}
+                        </View>
+                      ) : (
+                        <Text style={{ color: theme.ink, fontWeight: "600", marginTop: 12 }}>{item.title}</Text>
+                      )}
+                      <Tap label={[item.sentence, day].filter(Boolean).join(". ") || item.title} onPress={openLook} style={{ width: "100%", alignItems: "stretch" }}>
                         {item.sentence ? <Text style={[serif, { fontSize: 17, lineHeight: 23, marginTop: 12 }]}>{item.sentence}</Text> : null}
                         {day ? <Text style={[soft, { fontSize: 13, marginTop: 4 }]}>{day}</Text> : null}
-                      </View>
-                    </Tap>
+                      </Tap>
+                    </View>
                   );
                 })}
                 <View style={{ flexGrow: 1 }} />

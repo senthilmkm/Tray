@@ -4,15 +4,23 @@ const { LegacyPressable: Pressable } = require("react-native-gesture-handler");
 const { theme } = require("../theme");
 const { pagePadding, gridColumns, pressReady } = require("../logic/layout");
 
-function Tap({ label, onPress, style, children, disabled, hitSlop }) {
+function Tap({ label, onPress, onLongPress, style, children, disabled, hitSlop }) {
   const began = React.useRef(0);
+  const held = React.useRef(false);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled || !onPress}
-      onPressIn={() => { began.current = Date.now(); }}
+      delayLongPress={450}
+      onPressIn={() => { began.current = Date.now(); held.current = false; }}
+      onLongPress={() => {
+        if (!onLongPress) return;
+        held.current = true;
+        onLongPress();
+      }}
       onPress={() => {
+        if (held.current) return;
         if (!pressReady(began.current)) return;
         if (onPress) onPress();
       }}
@@ -132,7 +140,7 @@ function Chip({ label, on, onPress }) {
   );
 }
 
-function PieceTile({ piece, onPress, width }) {
+function PieceTile({ piece, onPress, onLongPress, width }) {
   const body = (
     <View style={{ backgroundColor: theme.paper, borderRadius: 18, borderWidth: 1, borderColor: theme.line, overflow: "hidden" }}>
       {piece.photo ? (
@@ -146,7 +154,7 @@ function PieceTile({ piece, onPress, width }) {
   );
   if (!onPress) return <View style={{ width }}>{body}</View>;
   return (
-    <Tap label={piece.name} onPress={onPress} style={{ width }}>
+    <Tap label={piece.name} onPress={onPress} onLongPress={onLongPress} style={{ width }}>
       {body}
     </Tap>
   );
