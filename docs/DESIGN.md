@@ -110,7 +110,7 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Screen | Primary | Skip or dismiss |
 | --- | --- | --- |
 | Welcome | Continue → How it works | Skip → Box, empty |
-| How it works | Continue → Disclosure | Skip → Box, empty |
+| How it works | Pictures of one piece and of all of them, then Continue → Disclosure | Back → Welcome |
 | Disclosure | Continue → Outfit camera, and remember the yes | Not now → the screen she came from. Match will ask again |
 
 ### Box
@@ -162,7 +162,7 @@ Skip and Dismiss always have a destination. Nothing dead-ends.
 | Looks | Type a piece name. Under the photo, matched pieces sit side by side, two at a time. › shows the next two for that same photo. Open the photo → Look. Calendar → the month | Tabs |
 | Calendar | A saved day → that look. Previous month and next month move the grid. December’s sample marks the 7th only when a look exists | Close → Looks, or Looks empty if nothing is saved. A day with no look is not a button |
 | Look | Share → Share card | Close → Looks. Delete → Delete look |
-| Delete look | Delete → Looks. The words say this does not give a match back. Press and hold the outfit photo in Looks opens the same words in a popup. Cancel leaves the look | Cancel → Look |
+| Delete look | Delete → Looks. The words say this does not give a match back, and the pieces stay in Jewelry. Press and hold the outfit photo in Looks opens the same words in a popup. Cancel leaves the look | Cancel → Look |
 
 ### Share
 

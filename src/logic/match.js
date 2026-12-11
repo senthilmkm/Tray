@@ -82,11 +82,8 @@ function fillPartner(combo, all) {
   return next;
 }
 
-function sentence(pieces, tone) {
-  const metal = pieces[0].metal;
-  if (tone === "warm") return metal + " with this warm color.";
-  if (tone === "cool") return metal + " with this cool color.";
-  return metal + " with this color.";
+function sentence(pieces) {
+  return pieces[0].metal + " for this outfit.";
 }
 
 function alternate(ranked, combo) {
@@ -106,7 +103,7 @@ function choose(pieces, tone) {
       pieces: [list[0]],
       onePiece: true,
       alt: null,
-      sentence: sentence(list, tone),
+      sentence: sentence(list),
       onPhone: true
     };
   }
@@ -118,14 +115,14 @@ function choose(pieces, tone) {
     pieces: combo,
     onePiece: false,
     alt: alternate(ranked, combo),
-    sentence: sentence(combo, tone),
+    sentence: sentence(combo),
     onPhone: true
   };
 }
 
-function describeCombo(pieces, tone) {
+function describeCombo(pieces) {
   if (!pieces || !pieces.length || !pieces[0] || !pieces[0].metal) return "";
-  return sentence(pieces, tone);
+  return sentence(pieces);
 }
 
 function swapPiece(combo, chosen) {

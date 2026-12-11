@@ -64,6 +64,8 @@ test.describe("regression", { concurrency: false }, () => {
     assert.equal(document.getElementById("story").hidden, true);
     assert.equal(Tray.state.screen, "how");
     assert.match(glass(), /In clear daylight/);
+    assert.match(glass(), /A pair of earrings is one piece/);
+    assert.match(glass(), /A pair worn together stays together/);
     click('[data-go="disclosure"]');
     assert.equal(Tray.state.screen, "disclosure");
     assert.match(glass(), /The outfit photo leaves this iPhone/);

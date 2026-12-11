@@ -181,7 +181,7 @@ const HELP = [
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial. When they are used, and there is no year or month yet, Jewelry, the year screen, Settings, and History say the three matches are used. A year or a month leaves that line off."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],
-  ["How do I delete a saved look?", "Press and hold the outfit photo in Looks. Delete removes that look. This does not give a match back. Cancel leaves the look. Opening the look also has Delete look."],
+  ["How do I delete a saved look?", "Press and hold the outfit photo in Looks. Delete removes that look. This does not give a match back. The pieces stay in Jewelry. Cancel leaves the look. Opening the look also has Delete look."],
   ["If I delete Tray and install it again?", "The three matches do not come back. Your jewelry is gone, because the photos were only on this iPhone. Restore purchase brings a year or a month back."],
   ["If I get a new iPhone?", "A backup brings your jewelry and your saved looks with you. Deleting Tray removes the photos."],
   ["What does it cost after that?", "$29.99 a year, or $4.99 a month. A year is the main choice. It renews until you cancel in your Apple ID settings, at least a day before it renews."],
@@ -284,7 +284,10 @@ function screens() {
       return phone(`<div class="nav">${backBtn("welcome")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
         <h1 class="t">In clear daylight.</h1>
-        <p class="lead">One piece, or all of them with space between.</p>
+        <img class="example" src="../assets/arrange-one.jpg" alt="One piece on plain cloth, in clear daylight">
+        <p class="lead">One piece fills the photo. A pair of earrings is one piece. A stack of bangles in one photo is one piece.</p>
+        <img class="example" src="../assets/arrange-all.jpg" alt="Pieces spaced on a plain table, in clear daylight">
+        <p class="lead">All of them sit apart. A pair worn together stays together, with a gap before the next piece.</p>
         <div class="stack">
           <button class="btn" type="button" data-go="disclosure" data-from="how">Continue</button>
         </div>
@@ -627,7 +630,7 @@ function screens() {
       return phone(`<div class="nav">${backBtn("look")}<span style="width:44px"></span><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column;justify-content:flex-end">
         <h1 class="t">Delete Small gold studs and Short chain?</h1>
-        <p class="lead">This does not give a match back.</p>
+        <p class="lead">This does not give a match back. The pieces stay in Jewelry.</p>
         <button class="btn" type="button" data-go="looks-empty" data-clear-save="1">Delete</button>
         <button class="btn ghost" type="button" data-go="look">Cancel</button>
       </div>`, null);

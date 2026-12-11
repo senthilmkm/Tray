@@ -11,7 +11,7 @@ const HELP = [
   ["How many matches are included?", "Three, once, with your Apple ID. They are not a free trial. When they are used, and there is no year or month yet, Jewelry, the year screen, Settings, and History say the three matches are used. A year or a month leaves that line off."],
   ["Does naming a piece use a match?", "No. A match is only used when Tray chooses jewelry for an outfit."],
   ["If I delete a saved look, do I get a match back?", "No. This does not give a match back."],
-  ["How do I delete a saved look?", "Press and hold the outfit photo in Looks. Delete removes that look. This does not give a match back. Cancel leaves the look. Opening the look also has Delete look."],
+  ["How do I delete a saved look?", "Press and hold the outfit photo in Looks. Delete removes that look. This does not give a match back. The pieces stay in Jewelry. Cancel leaves the look. Opening the look also has Delete look."],
   ["If I delete Tray and install it again?", "The three matches do not come back. Your jewelry is gone, because the photos were only on this iPhone. Restore purchase brings a year or a month back."],
   ["If I get a new iPhone?", "A backup brings your jewelry and your saved looks with you. Deleting Tray removes the photos."],
   ["What does it cost after that?", "$29.99 a year, or $4.99 a month. A year is the main choice. It renews until you cancel in your Apple ID settings, at least a day before it renews."],

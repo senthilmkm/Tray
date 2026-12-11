@@ -13,6 +13,7 @@ const PHRASES = {
   usedMatches: "The three matches are used.",
   couldNotFinish: "Tray could not finish. These pieces are on this iPhone.",
   pieceRemoved: "The photo and the details are removed from this iPhone. A saved look that used only this piece is removed. A saved look that used it with other pieces keeps the pieces that remain.",
+  lookRemoved: "This does not give a match back. The pieces stay in Jewelry.",
   savedLook: "Saved to Looks.",
   savedPiece: "Saved with your jewelry.",
   lastPiece: "This is the last piece that fits.",

@@ -79,6 +79,7 @@ test("visible words stay plain", () => {
   assert.equal(PHRASES.fromPhoto, "This photo shows the other pieces too.");
   assert.equal(PHRASES.typeName, "Type a name, then save.");
   assert.equal(PHRASES.pieceRemoved, "The photo and the details are removed from this iPhone. A saved look that used only this piece is removed. A saved look that used it with other pieces keeps the pieces that remain.");
+  assert.equal(PHRASES.lookRemoved, "This does not give a match back. The pieces stay in Jewelry.");
 });
 
 test("layout, presses, and the build line", () => {
@@ -445,7 +446,7 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(choose([], "warm"), null);
   const only = choose([piece("one")], "warm");
   assert.equal(only.onePiece, true);
-  assert.equal(only.sentence, "Gold with this warm color.");
+  assert.equal(only.sentence, "Gold for this outfit.");
   const box = [
     piece("studs", { metal: "Gold", weight: "Everyday", setWith: "bangles" }),
     piece("chain", { category: "Necklace", metal: "Gold", weight: "Everyday" }),
@@ -456,15 +457,15 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(warm.onPhone, true);
   assert.ok(warm.pieces.some((item) => item.id === "bangles"));
   assert.ok(warm.alt);
-  assert.match(warm.sentence, /warm color/);
+  assert.equal(warm.sentence, "Gold for this outfit.");
   const cool = choose([piece("hoops", { metal: "Silver" }), piece("studs")], "cool");
-  assert.match(cool.sentence, /cool color/);
+  assert.equal(cool.sentence, "Silver for this outfit.");
   const neutral = choose([
     piece("a", { category: "Earrings", setWith: "gone" }),
     piece("b", { category: "Necklace", setWith: "a" }),
     piece("c", { category: "Necklace" })
   ], "neutral");
-  assert.match(neutral.sentence, /with this color/);
+  assert.equal(neutral.sentence, "Gold for this outfit.");
   assert.equal(metalScore("Rose gold", "warm"), 2);
   assert.equal(metalScore("Gold", "warm"), 2);
   assert.equal(metalScore("Silver", "warm"), 0);
@@ -498,10 +499,10 @@ test("an on-phone combination, a swap, and not this stay on the phone", () => {
   assert.equal(changeLine([piece("only")], [piece("only")]), null);
   assert.equal(changeLine(null, null), null);
   assert.equal(changeLine([null, { id: "bare" }, piece("studs"), piece("studs")], [null, piece("hoops")]).label, "Choose different earrings");
-  assert.equal(describeCombo([piece("a", { metal: "Gold" })]), "Gold with this color.");
-  assert.equal(describeCombo([piece("a", { metal: "Gold" })], "warm"), "Gold with this warm color.");
-  assert.equal(describeCombo([piece("a", { metal: "Silver" })], "cool"), "Silver with this cool color.");
-  assert.equal(describeCombo([piece("a", { metal: "Gold" })], "neutral"), "Gold with this color.");
+  assert.equal(describeCombo([piece("a", { metal: "Gold" })]), "Gold for this outfit.");
+  assert.equal(describeCombo([piece("a", { metal: "Gold" })], "warm"), "Gold for this outfit.");
+  assert.equal(describeCombo([piece("a", { metal: "Silver" })], "cool"), "Silver for this outfit.");
+  assert.equal(describeCombo([piece("a", { metal: "Gold" })], "neutral"), "Gold for this outfit.");
   const swapped = swapPiece(
     [piece("studs"), piece("hoops"), piece("chain", { category: "Necklace" }), null],
     piece("jhumka")
@@ -1582,6 +1583,8 @@ test("the iPhone app is valid JavaScript", () => {
   assert.match(source, /onLongPress=\{\(\) => setPendingDelete\(item\.id\)\}/);
   assert.match(source, /go\(\{ type: "go", screen: "how" \}\)/);
   assert.match(source, /PHRASES\.pieceRemoved/);
+  assert.match(source, /PHRASES\.lookRemoved/);
+  assert.match(source, /A pair of earrings is one piece/);
   assert.match(source, /setPendingLook\(item\.id\)/);
   assert.match(source, /label="Previous pieces"/);
   assert.match(source, /Keyboard\.dismiss\(\)/);

@@ -895,7 +895,7 @@ function Tray() {
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40, backgroundColor: "rgba(42,33,24,0.28)", justifyContent: "center", padding: 24 }}>
           <View style={{ backgroundColor: theme.paper, borderRadius: 22, padding: 20 }}>
             <Text style={[serif, { fontSize: 22, lineHeight: 28 }]}>Delete {removingLook.title}?</Text>
-            <Text style={[soft, { marginTop: 8 }]}>This does not give a match back.</Text>
+            <Text style={[soft, { marginTop: 8 }]}>{PHRASES.lookRemoved}</Text>
             <Button label="Delete" onPress={() => {
               const box = boxNow();
               commit({ looks: removeLook(box.looks, removingLook.id) });
@@ -954,7 +954,14 @@ function Tray() {
       return page(
         () => go({ type: "go", screen: "welcome" }),
         <Text style={[serif, { fontSize: 32, lineHeight: 40, marginTop: 8 }]}>In clear daylight.</Text>,
-        <Text style={soft}>One piece, or all of them with space between.</Text>,
+        <View style={{ marginTop: 16 }}>
+          <Arrangement source={arrangeOne} label="One piece on plain cloth, in clear daylight" />
+        </View>,
+        <Text style={[soft, { marginTop: 12 }]}>One piece fills the photo. A pair of earrings is one piece. A stack of bangles in one photo is one piece.</Text>,
+        <View style={{ marginTop: 16 }}>
+          <Arrangement source={arrangeAll} label="Pieces spaced on a plain table, in clear daylight" />
+        </View>,
+        <Text style={[soft, { marginTop: 12 }]}>All of them sit apart. A pair worn together stays together, with a gap before the next piece.</Text>,
         <Button label="Continue" onPress={() => {
           commit({ seenWelcome: true });
           go({ type: "go", screen: "disclosure", returnTo: "box" });
@@ -1711,7 +1718,7 @@ function Tray() {
         page.end,
         () => go({ type: "go", screen: "look" }),
         <Text style={[serif, { fontSize: 32, lineHeight: 40 }]}>Delete {look.title}?</Text>,
-        <Text style={soft}>This does not give a match back.</Text>,
+        <Text style={soft}>{PHRASES.lookRemoved}</Text>,
         <Button label="Delete" onPress={() => {
           const box = boxNow();
           commit({ looks: removeLook(box.looks, lookId) });
