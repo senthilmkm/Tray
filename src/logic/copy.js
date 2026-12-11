@@ -1,6 +1,6 @@
 const PAYWALL = {
-  title: "A year with Tray.",
-  lead: "$29.99 a year, or $4.99 a month. A year is the main choice.",
+  title: "$29.99 a year.",
+  lead: "Or $4.99 a month. A year is the main choice.",
   once: "Three matches come with Tray, once. They are not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.",
   renew: "Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your Apple ID is charged for the renewal within the day before it renews. Your jewelry stays on this iPhone.",
   year: "$29.99 a year",
@@ -29,7 +29,6 @@ const PHRASES = {
   tooDark: "That photo is too dark to read.",
   couldNotRead: "Tray could not read this photo. Type the details, then save.",
   readPhoto: "Read from this photo. Name, category, metal, and how it looks are filled in. Change any of them, then save.",
-  chosen: "Chosen for this outfit.",
   unsupportedFile: "Tray cannot use this file.",
   unsupportedLead: "Choose a photo in one of these kinds.",
   photoFormats: "JPEG, HEIC, or PNG.",

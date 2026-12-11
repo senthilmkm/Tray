@@ -63,16 +63,16 @@ test("visible words stay plain", () => {
   assert.match(PAYWALL.renew, /within the day before it renews/);
   assert.equal(PHRASES.onPhone, "Chosen from your jewelry.");
   assert.equal(PHRASES.onPhoneDetail, "This does not use a match.");
-  assert.equal(PAYWALL.title, "A year with Tray.");
+  assert.equal(PAYWALL.title, "$29.99 a year.");
   const spoken = visibleCopy().concat(HELP.flat());
   ["cropped", "crop", "pdf", "frame", "cloud", "gallery", "box", "set", "sets"].forEach((word) => {
     spoken.forEach((line) => assert.equal(new RegExp("\\b" + word + "\\b", "i").test(line), false, word + " in " + line));
   });
   assert.equal(PHRASES.couldNotRead, "Tray could not read this photo. Type the details, then save.");
   assert.equal(PHRASES.readPhoto, "Read from this photo. Name, category, metal, and how it looks are filled in. Change any of them, then save.");
-  assert.equal(PHRASES.chosen, "Chosen for this outfit.");
   assert.match(fs.readFileSync(path.join(__dirname, "../App.js"), "utf8"), /PHRASES\.readPhoto/);
-  assert.match(fs.readFileSync(path.join(__dirname, "../App.js"), "utf8"), /PHRASES\.chosen/);
+  assert.equal(fs.readFileSync(path.join(__dirname, "../App.js"), "utf8").includes("Chosen for this outfit."), false);
+  assert.equal(fs.readFileSync(path.join(__dirname, "../docs/app.js"), "utf8").includes("Chosen for this outfit."), false);
   assert.match(fs.readFileSync(path.join(__dirname, "../docs/app.js"), "utf8"), /Read from this photo\. Name, category, metal, and how it looks are filled in/);
   assert.equal(PHRASES.unsupportedFile, "Tray cannot use this file.");
   assert.equal(PHRASES.photoFormats, "JPEG, HEIC, or PNG.");

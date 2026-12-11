@@ -1387,9 +1387,7 @@ function Tray() {
             <NavBar title={PAYWALL.title} onClose={paying ? null : dismiss} />
           </View>
           <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 16 }}>
-            {draft && draft.uri && nav.paywallFrom !== "settings" ? (
-              <Image source={{ uri: draft.uri }} style={{ width: "100%", height: 168, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 16 }} />
-            ) : null}
+            {draft && draft.uri && nav.paywallFrom !== "settings" ? <OutfitPhoto uri={draft.uri} /> : null}
             {!data.plan && matchCountLine(data && data.matchesLeft) ? <Text style={[soft, { marginBottom: 8 }]}>{matchCountLine(data.matchesLeft)}</Text> : null}
             <Text style={soft}>{PAYWALL.lead}</Text>
             <Text style={[soft, { marginTop: 8 }]}>{PAYWALL.once}</Text>
@@ -1435,15 +1433,7 @@ function Tray() {
           </View>
           <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad, paddingBottom: 24 }}>
             {nav.screen === "offline" ? <Banner text={PHRASES.onPhone + " " + PHRASES.onPhoneDetail} /> : null}
-            {draft && draft.uri ? (
-              <View>
-                <Image source={{ uri: draft.uri }} style={{ width: "100%", height: 240, borderRadius: 18, backgroundColor: "#1a1614", marginBottom: 8 }} />
-                <Text style={soft}>{nav.screen === "offline" ? PHRASES.onPhone : "For this outfit."}</Text>
-              </View>
-            ) : null}
-            {nav.screen === "suggestion" ? (
-              <ReadNote text={PHRASES.chosen} detail={shown.pieces.map((item) => item.name).filter(Boolean).join(" and ")} />
-            ) : null}
+            {draft && draft.uri ? <OutfitPhoto uri={draft.uri} /> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
               {shown.pieces.map((item) => (
                 <PieceTile key={item.id} piece={item} width={tileWidth(width, shown.pieces.length > 1 ? 2 : 1)} onPress={() => {

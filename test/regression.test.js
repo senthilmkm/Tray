@@ -292,7 +292,8 @@ test.describe("regression", { concurrency: false }, () => {
     assert.equal(Tray.state.screen, "outfit");
     Tray.state.screen = "suggestion";
     Tray.draw();
-    assert.match(glass(), /For this outfit/);
+    assert.match(glass(), /Wear this/);
+    assert.doesNotMatch(glass(), /For this outfit/);
     assert.doesNotMatch(glass(), /You have one piece/);
     assert.doesNotMatch(glass(), />Swap</);
   });
@@ -450,7 +451,8 @@ test.describe("regression", { concurrency: false }, () => {
 
     Tray.state.screen = "suggestion";
     Tray.draw();
-    assert.match(glass(), /For this outfit/);
+    assert.match(glass(), /Wear this/);
+    assert.doesNotMatch(glass(), /For this outfit/);
     assert.match(glass(), /outfit-western.jpg/);
     assert.doesNotMatch(glass(), /Save this look if you want this outfit again/);
     assert.match(glass(), /Save this look/);

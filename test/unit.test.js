@@ -200,7 +200,9 @@ test.describe("unit", { concurrency: false }, () => {
     Tray.state.waitStep = 0;
     assert.doesNotMatch(Tray.screens(), /match left/);
     Tray.state.screen = "suggestion";
-    assert.match(Tray.screens(), /Chosen for this outfit/);
+    assert.match(Tray.screens(), /Wear this/);
+    assert.doesNotMatch(Tray.screens(), /Chosen for this outfit/);
+    assert.doesNotMatch(Tray.screens(), /For this outfit/);
     assert.match(Tray.screens(), /1 match left/);
     Tray.state.plan = "year";
     assert.doesNotMatch(Tray.screens(), /match left/);
@@ -242,7 +244,8 @@ test.describe("unit", { concurrency: false }, () => {
     assert.doesNotMatch(Tray.screens(), /You have one piece/);
     Tray.state.boxCount = 1;
     assert.doesNotMatch(Tray.screens(), /You have one piece/);
-    assert.match(Tray.screens(), /For this outfit/);
+    assert.match(Tray.screens(), /Wear this/);
+    assert.doesNotMatch(Tray.screens(), /For this outfit/);
     Tray.state.screen = "looks";
     assert.match(Tray.screens(), /look-card/);
     assert.match(Tray.screens(), /look-outfit/);

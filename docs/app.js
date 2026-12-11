@@ -526,11 +526,11 @@ function screens() {
         </div>
       </div>`, null);
     case "paywall":
-      return phone(`<div class="nav">${backBtn(paywallBack())}<h2>A year with Tray.</h2><span style="width:44px"></span></div>
+      return phone(`<div class="nav">${backBtn(paywallBack())}<h2>$29.99 a year.</h2><span style="width:44px"></span></div>
         <div class="scroll" style="display:flex;flex-direction:column">
-        ${state.paywallFrom === "settings" ? "" : `<div class="silk" style="background-image:url('../assets/outfit-western.jpg');margin-bottom:12px"></div>`}
+        ${state.paywallFrom === "settings" ? "" : `<div class="silk outfit-full" style="background-image:url('../assets/outfit-western.jpg')"></div>`}
         ${matchNote() ? `<p class="lead">${matchNote()}</p>` : ""}
-        <p class="lead">$29.99 a year, or $4.99 a month. A year is the main choice.</p>
+        <p class="lead">Or $4.99 a month. A year is the main choice.</p>
         <p class="meta">Three matches come with Tray, once. They are not a free trial. Deleting a look, or deleting Tray, does not bring them back. Naming a piece does not use a match.</p>
         <p class="meta">Payment is charged to your Apple ID. A year or a month renews until you cancel, at least a day before it renews, in your Apple ID settings. Your Apple ID is charged for the renewal within the day before it renews. Your jewelry stays on this iPhone.</p>
         <div class="stack">
@@ -571,9 +571,7 @@ function screens() {
           <button class="icon-btn" type="button" data-share="1" aria-label="Share">↗</button></div>
         <div class="scroll">
           ${state.screen === "offline" ? `<div class="banner">Chosen from your jewelry. This does not use a match.</div>` : ""}
-          <div class="silk" style="height:240px;background-image:url('../assets/outfit-western.jpg')"></div>
-          <p class="meta">${state.screen === "offline" ? "Chosen from your jewelry." : "For this outfit."}</p>
-          ${state.screen === "suggestion" ? `<div class="ready">Chosen for this outfit.<b>${first.name} and ${second.name}</b></div>` : ""}
+          <div class="silk outfit-full" style="background-image:url('../assets/outfit-western.jpg')"></div>
           <div class="pair">${tile(first, "stay")}${tile(second, "stay")}</div>
           <p class="reason">${reason}</p>
           ${state.screen === "suggestion" && !state.plan ? `<p class="meta">${leftLine(state.freeLeft)}</p>` : ""}
